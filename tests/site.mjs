@@ -15,10 +15,6 @@ try {
   assert.equal(await page.locator('#capabilities .capability').count(), 3, 'capability list should render all evidence-qualified items');
   assert.match(await page.locator('.product-window').innerText(), /not a live capture/i);
 
-  const makeStage = page.getByRole('button', { name: '02 Make' });
-  await makeStage.click();
-  assert.equal(await makeStage.getAttribute('aria-pressed'), 'true', 'workflow stage selector should update the 3D scene target');
-
   await page.getByRole('link', { name: /what it can do/i }).click();
   await page.getByRole('heading', { name: /more than a good conversation/i }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });

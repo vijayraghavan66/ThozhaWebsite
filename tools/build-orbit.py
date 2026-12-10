@@ -66,8 +66,6 @@ def pearl(name, location, radius, mat):
 
 
 def main():
-    BLEND_PATH.parent.mkdir(parents=True, exist_ok=True)
-    GLB_PATH.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     for collection in (bpy.data.materials, bpy.data.curves, bpy.data.meshes):
@@ -75,10 +73,10 @@ def main():
             if datablock.users == 0:
                 collection.remove(datablock)
 
-    forest = material("01 · deep forest enamel", (0.025, 0.11, 0.065), 0.24, 0.26)
-    persimmon = material("02 · persimmon lacquer", (0.46, 0.075, 0.025), 0.12, 0.28)
-    brass = material("03 · brushed warm brass", (0.48, 0.28, 0.045), 0.62, 0.24)
-    honey = material("04 · honeyed ceramic", (0.72, 0.38, 0.095), 0.12, 0.23)
+    forest = material("01 · deep forest enamel", (0.105, 0.255, 0.19), 0.38, 0.22)
+    persimmon = material("02 · persimmon lacquer", (0.72, 0.19, 0.09), 0.25, 0.24)
+    brass = material("03 · brushed warm brass", (0.72, 0.49, 0.19), 0.72, 0.2)
+    honey = material("04 · honeyed ceramic", (0.92, 0.58, 0.25), 0.18, 0.19)
 
     ring("Orbit · forest", (1.05, 0.79), 0.2, (0.52, -0.15, 0.38), forest)
     ring("Orbit · persimmon", (0.91, 0.72), 2.1, (1.12, 0.2, -0.62), persimmon)

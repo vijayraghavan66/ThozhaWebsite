@@ -1,20 +1,24 @@
 {
-  "name": "thozha-website",
+  "name": "thozha-experience",
   "version": "1.0.0",
-  "description": "A premium product introduction for Thozha",
+  "description": "",
+  "main": "index.js",
   "scripts": {
-    "test": "npm run build && node tests/site.mjs",
+    "test": "npm run build && node tests/beyond.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "model": "blender --background --python tools/build-orbit.py",
-    "research": "node tools/references-v2.mjs"
+    "research": "node tools/references-v2.mjs",
+    "assets": "node tools/skin.mjs",
+    "record": "node tools/record-v4.mjs",
+    "speech": "node tools/speech-v3.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "module",
+  "type": "commonjs",
   "dependencies": {
+    "gsap": "3.15.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
