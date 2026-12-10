@@ -1,2 +1,2 @@
 import {defineConfig} from 'vite';
-export default defineConfig({build:{rollupOptions:{input:{main:'index.html',hero:'hero.html',contour:'contour.html'}}}});
+export default defineConfig({build:{rollupOptions:{input:{main:'index.html',hero:'hero.html',contour:'contour.html',optics:'optics.html'}}}});

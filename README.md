@@ -2,6 +2,8 @@
 
 Nine-act interactive film (Three.js + TypeScript). Status and evidence: `docs/PRODUCTION_LEDGER.md`.
 
+**The Listening Chamber** is a separate four-beat optical sequence at `/optics.html` (not a replacement for the main film). Build and preview, then open <http://127.0.0.1:4200/optics.html> if the preview is running on port 4200. Reproduction, evidence and rendering limitations are in [the optical production notes](docs/optics-production.md).
+
 ```
 npm ci
 npm run build

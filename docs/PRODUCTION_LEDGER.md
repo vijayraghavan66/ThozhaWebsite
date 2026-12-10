@@ -85,3 +85,18 @@ Branch `feature/beyond-the-screen` on https://github.com/vijayraghavan66/ThozhaW
 | Mobile framing tuned | Pending (captures only) | `docs/evidence/contour/mobile-*.jpg` |
 | Full film with sound; extending Contour to acts II–IX | Pending | — |
 | Physical trackpad feel | Pending (needs a human) | — |
+
+## The Listening Chamber — cinematic optical sequence (`/optics.html`)
+
+| Item | State | Evidence |
+|---|---|---|
+| Preserve Contour, Tide and the nine-act film | Verified | Separate Vite entry; baseline `3892847`; [main regression](evidence/optics/beyond-regression.txt) |
+| Original swept optical sculpture, gallery, baked morph and Blender camera choreography | Verified | `production/scripts/optics.py`, `public/models/optics/`, [Cycles frame](evidence/optics/cycles-transition.jpg) |
+| Live transmission, local GPU deformation, planar water reflection and approximate caustic light | Verified | [Optical implementation and approximation notes](optics-production.md), [warp](evidence/optics/warp.jpg) |
+| One deliberate gesture per beat, reversing, touch, opt-in sound, fallback including context loss | Verified in Chrome | [Chrome JSON](evidence/optics/acceptance.json), `tools/shots-optics.mjs`, [gesture regression](evidence/cinema/gesture.txt) |
+| Visual recording and motion self-review | Verified (extracted frames; not watched playback) | `artifacts/optics/sequence.webm` (local, video only), [motion sheet](evidence/optics/motion-sheet.jpg) |
+| Motion performance, small-sample input submission latency | Verified on desktop Chrome | [Chrome JSON and measurement scope](optics-production.md#verification-and-review) |
+| Runtime ambient sound and chapter cues | Implemented | `src/optics/optics.ts`; no voice, sound-enabled film recording or interaction Foley |
+| Fresh independent visual/reference review and physical trackpad | Pending | Reviewer and physical input not available in this pass |
+| Broader optical stack prototypes (WebGPU/TSL, Theatre.js, Rapier, alternatives) | Pending | Only WebGL built-in transmission, reflection and custom shader effects exercised in the new route |
+| Distinct destination environment and extension to the full film | Pending | Same gallery at destination; sequence remains isolated (not promoted) |

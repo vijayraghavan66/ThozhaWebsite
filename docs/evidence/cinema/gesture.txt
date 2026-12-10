@@ -6,7 +6,7 @@ PASS two separate deliberate swipes → two beats
 PASS three wheel notches (mouse) → three beats
 PASS direction change mid-transition retargets back
 PASS reverse gesture → previous beat
-PASS transition plays authored duration across frames (0,2,24,87,214,386,544,628)
+PASS transition plays authored duration across frames (0,2,24,87,215,414,544,628)
 PASS wheel interrupts autoplay
 PASS keyboard ArrowDown/ArrowUp step beats
 PASS Home/End
