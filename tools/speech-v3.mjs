@@ -10,6 +10,6 @@ function run(command,args,input){const p=spawnSync(command,args,{input,encoding:
 mkdirSync('public/voice',{recursive:true});
 for(const [s,shot] of story.entries())for(const [i,[,speaker,text]] of shot.lines.entries()){
  const name=`${s}-${i}`,wav=`${root}/${name}.wav`;
- run(python,['-m','piper','--model',model,'--speaker',speaker==='Thozha'?'19':'85','--length-scale','1.02','--output-file',wav],text.replace('Vijay','Vijay').replace('Codex','Code-ex'));
+ run(python,['-m','piper','--model',model,'--speaker',speaker==='Thozha'?'19':'85','--length-scale','1.02','--output-file',wav],text.replace('Codex','Code-ex'));
  run('ffmpeg',['-loglevel','error','-y','-i',wav,'-af','highpass=f=85,lowpass=f=8500,alimiter=limit=0.85','-codec:a','libmp3lame','-b:a','80k',`public/voice/${name}.mp3`]);
 }

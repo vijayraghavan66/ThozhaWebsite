@@ -1,12 +1,13 @@
 import './film.css';
 import './v5-stage.css';
-import {story,agents,workflow,project,capabilities} from './story';
+import {story,agents,workflow,project,capabilities,source,reel} from './story';
 import {Atmosphere} from './audio';
 import {Voice} from './voice';
 import {edition,files,verify,getFile,highlight,type Result} from './workbench';
 import type {World} from './world';
 
 const N=story.length;
+const T=(p:number,a:number,b:number)=>Math.min(1,Math.max(0,(p-a)/(b-a)));
 const findLast=<V>(a:readonly V[],f:(v:V)=>boolean)=>{for(let j=a.length-1;j>=0;j--)if(f(a[j]))return j;return -1;};
 const num=(n:number)=>String(n).padStart(2,'0');
 const id=(i:number)=>`scene-${num(i)}`;
@@ -17,31 +18,25 @@ const tabs=(scope:string)=>`<div class="tabs" role="group" aria-label="Project f
 
 /** Each scene owns a distinct layout. No headlines: the frame, the dialogue, then optional detail. */
 const moments:Record<number,string>={
- 0:`<div class="title-card"><p class="eyebrow">An interactive film in eleven scenes</p><p class="mark-text">Thozha</p><a class="begin" href="#${id(1)}">Begin</a></div>`,
- 2:`<div class="minds" aria-label="Two systems"><p class="mind mind-a"><b>Gemini Live</b>voice, turn-taking, intent</p><p class="mind mind-b"><b>GPT · Codex</b>planning and execution</p></div>
-   <ol class="brief" aria-label="Objective extracted from the conversation"><li>Portfolio · architectural photographer</li><li>Quiet, editorial</li><li>Gallery · about</li><li>Works on a phone</li></ol>`,
- 3:`<div class="agents">${agents.map((a,i)=>`<button type="button" class="agent" data-agent="${i}" style="--i:${i}" aria-pressed="${i===0}"><span>${num(i+1)}</span>${a[0]}</button>`).join('')}</div><p class="agent-role" id="role" aria-live="polite">${agents[0][1]}</p>`,
- 4:`<div class="codewall"><div class="codewall-head">${tabs('build')}<span class="terminal" id="build-step"></span></div><pre class="editor" id="build" tabindex="0" aria-label="File contents"></pre></div>`,
- 5:`<div class="screen" id="remote"><div class="screen-bar"><span class="dots"><i></i><i></i><i></i></span><form id="remote-form" class="address"><button type="button" id="open-browser">Browser</button><input id="address" aria-label="Fictional browser address" placeholder="address" autocomplete="off" disabled><button id="open-address" disabled>Go</button></form><span class="tag">Fictional desktop</span></div><div class="screen-view"><div id="remote-view" hidden>${frame('ghost-frame')}</div><p class="screen-empty">Studio desktop</p></div><span class="ghost" aria-hidden="true"><svg viewBox="0 0 20 24"><path d="M2 2l15 11-7 1-3 7z" fill="#f2f2f4" stroke="#0a0a0b" stroke-width="1.2"/></svg></span><div class="screen-foot"><output id="remote-status">Desktop ready.</output>${btn('Replay cursor','replay-cursor')}</div></div>`,
- 6:`<div class="lanes" aria-label="Background task"><p class="lane"><i></i>Research <output id="concurrent-0">Complete</output></p><p class="lane"><i></i>Build <output id="concurrent-1">Draft ready</output></p><p class="lane live"><i></i>Verification <output id="concurrent-2">Sizing fixture</output></p></div>`,
- 7:`<div class="phones"><figure class="phone" id="phone-draft"><div class="phone-glass">${frame('draft-frame','Draft build at 390 px')}</div><figcaption><span>Draft</span><output id="check-before">Queued</output></figcaption></figure>
-   <div class="fix"><span class="fix-line"></span><code id="check-fix-code">menu.addEventListener('click', …)</code><output id="check-fix">Queued</output></div>
-   <figure class="phone" id="phone-final"><div class="phone-glass">${frame('final-frame','Fixed build at 390 px')}</div><figcaption><span>Retest</span><output id="check-after">Queued</output></figcaption></figure></div>
-   <div class="check-foot"><p id="check-detail"></p>${btn('Run both checks','check-run')}${btn('Inspect fix','check-files')}</div>`,
- 8:`<div class="reveal"><div class="reveal-frame">${frame('handoff-frame')}</div><div class="reveal-meta"><p><b>Field Notes</b> Responsive portfolio · 3 files · verified at 390 px</p><div class="row">${btn('Open demo','show-site')}${btn('Inspect files','show-code')}${btn('Verification','show-check')}${download}</div></div></div>`,
- 9:`<div class="learn"><p class="learn-head">Proposed workflow · draft</p><ol class="steps">${workflow.map((s,i)=>`<li><button type="button" data-step="${i}">${s}</button></li>`).join('')}</ol><div class="row">${btn('Approve draft','approve')}${btn('Reset','unapprove')}</div><output id="approval" aria-live="polite"></output><p class="status-note">Thozha’s Teach Mode has draft and owner-review support; device acceptance is pending. Nothing here is saved.</p></div>`,
- 11:`<div class="finale"><p class="tagline">Conversation. Action. Intelligence.</p><nav class="row" aria-label="Project">${'<a class="link" href="/portfolio/index.html" target="_blank" rel="noopener">The finished sample ↗</a>'}<a class="link" href="${capabilities}">Verified capabilities ↗</a><a class="link" href="${project}/tree/thozha-3.0">Source ↗</a><a class="link" href="#${id(8)}">Back to the handoff</a></nav><footer>Thozha is a personal project. This film is a browser-only demonstration; it does not connect to the assistant, your microphone or your desktop.</footer></div>`,
+ 0:`<div class="title-card"><p class="mark-text">Thozha</p><p class="eyebrow">Beyond the screen</p><p class="hint">Move through the stream</p><a class="begin" href="#${id(1)}">Begin</a></div>`,
+ 2:`<div class="minds" aria-label="Two systems"><p class="mind mind-a"><b>Gemini Live</b>conversation</p><p class="mind mind-b"><b>GPT · Codex</b>reasoning and execution</p></div>`,
+ 3:`<div class="agents">${agents.map((a,i)=>`<button type="button" class="agent" data-agent="${i}" style="--i:${i}" aria-pressed="${i===0}"><span>${num(i+1)}</span>${a[0]}</button>`).join('')}</div><p class="agent-role" id="role" aria-live="polite">${agents[0][1]}</p><p class="reel" aria-hidden="true">${reel.map((r,i)=>`<span data-reel="${i}">${r}</span>`).join('')}</p>`,
+ 4:`<div class="lanes" aria-label="Background work"><p class="lane"><i></i>Research <output id="concurrent-0">Complete</output></p><p class="lane"><i></i>Build <output id="concurrent-1">Writing</output></p><p class="lane live"><i></i>Verify <output id="concurrent-2">Waiting</output></p><p class="lane-note">Drag the agents. The work keeps going.</p></div>`,
+ 5:`<div class="screen" id="remote"><div class="screen-bar"><span class="dots"><i></i><i></i><i></i></span><form id="remote-form" class="address"><button type="button" id="open-browser">Browser</button><input id="address" aria-label="Fictional browser address" placeholder="address" autocomplete="off" disabled><button id="open-address" disabled>Go</button></form><span class="tag">Fictional desktop</span></div><div class="screen-view"><div id="remote-view" hidden>${frame('ghost-frame')}</div><p class="screen-empty">Desktop</p></div><span class="ghost" aria-hidden="true"><svg viewBox="0 0 20 24"><path d="M2 2l15 11-7 1-3 7z" fill="#f2f2f4" stroke="#0a0a0b" stroke-width="1.2"/></svg></span><div class="screen-foot"><output id="remote-status">Thozha proposes: open the result in the browser.</output>${btn('Allow','allow')}${btn('Replay','replay-cursor')}</div></div>`,
+ 6:`<div class="reveal"><div class="reveal-frame">${frame('handoff-frame')}</div><div class="reveal-meta"><p><b>Field Notes</b> sample site · <output id="verified-badge">checking…</output></p><div class="row">${btn('Open','show-site')}${btn('Files','show-code')}${btn('Verification','show-check')}${download}</div></div></div>`,
+ 7:`<div class="learn"><p class="learn-head">Proposed workflow · draft</p><ol class="steps">${workflow.map((s,i)=>`<li><button type="button" data-step="${i}">${s}</button></li>`).join('')}</ol><div class="row">${btn('Approve draft','approve')}${btn('Reset','unapprove')}</div><output id="approval" aria-live="polite"></output><p class="status-note">Thozha’s Teach Mode has draft and owner-review support; device acceptance is pending. Nothing here is saved.</p></div>`,
+ 8:`<div class="finale"><p class="tagline">Beyond the screen.</p><nav class="row" aria-label="Project"><a class="link" href="${project}/tree/thozha-3.0">Thozha ↗</a><a class="link" href="${capabilities}">Capabilities ↗</a><a class="link" href="${source}">Website source ↗</a><a class="link" href="#${id(6)}">Demonstrations</a></nav><footer>A personal project. Browser-only film; it does not connect to the assistant, your microphone or your desktop.</footer></div>`,
 };
 const $=<T extends HTMLElement=HTMLElement>(q:string)=>document.querySelector<T>(q)!;
 const all=<T extends HTMLElement=HTMLElement>(q:string)=>[...document.querySelectorAll<T>(q)];
 $('#app').innerHTML=`
 <div class="world" aria-hidden="true"><div class="poster"></div><canvas id="world"></canvas><div class="veil"></div></div>
-<div class="loader" id="loader" role="status"><span class="loader-mark">Thozha</span><span class="loader-bar"><i id="load-bar"></i></span><span id="load-label">Preparing the hall</span>${btn('Continue without 3D','skip-3d')}</div>
+<div class="loader" id="loader" role="status"><span class="loader-mark">Thozha</span><span class="loader-bar"><i id="load-bar"></i></span><span id="load-label">Preparing</span>${btn('Continue without 3D','skip-3d')}</div>
 <header class="top"><a class="brand" href="#${id(0)}" aria-label="Thozha, back to beginning">Thozha</a><p class="where"><span id="shot-current">00</span><span id="shot-name">${story[0].name}</span></p>
 <div class="tools">${btn('Play','play','aria-pressed="false"')}${btn('<span id="sound-label">Sound off</span>','sound','aria-pressed="false"')}${btn('Scenes','index-toggle','aria-expanded="false" aria-controls="index"')}</div></header>
 <div class="index" id="index" hidden><nav aria-label="Scenes">${story.map((s,i)=>`<a href="#${id(i)}"><span>${num(i)}</span>${s.name}<em>${s.shot}</em></a>`).join('')}</nav>
 <div class="prefs"><label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6"></label>${btn('Still mode','graphics','aria-pressed="false"')}${btn('Transcript','transcript')}${btn('Replay film','replay')}</div></div>
-<main id="film"><h1 class="sr">Thozha — One Request, an interactive film</h1>
+<main id="film"><h1 class="sr">Thozha — Beyond the Screen, an interactive film</h1>
 <div class="beats">${story.map((s,i)=>`<section class="beat" id="${id(i)}" aria-label="Scene ${num(i)}: ${s.name}"><h2 class="sr">${s.name}</h2>${s.lines.map(l=>`<p class="sr">${l[1]}: ${l[2]}</p>`).join('')}</section>`).join('')}</div>
 <div class="stage">${story.map((_,i)=>`<div class="moment" data-scene="${i}" ${i?'hidden':''}>${moments[i]??''}</div>`).join('')}</div>
 <div class="subtitle" aria-hidden="true"><span class="who"></span><span class="wave">${'<i></i>'.repeat(9)}</span><p class="said"></p></div>
@@ -59,19 +54,18 @@ const root=document.documentElement,motion=matchMedia('(prefers-reduced-motion: 
 const voice=new Voice(),ambient=new Atmosphere();
 let world:World|undefined,ticket=0,still=new URLSearchParams(location.search).get('graphics')==='off';
 let scene=-1,line=-2,playing=false,raf=0,playFrame=0,prevY=scrollY,phase=0,wavef=0,lastInstant=0,elapsed=0,cursorOverride=false,autoGhost=-1,ghostEpoch=0;
-let volume=.6,approved=false,agent=0,manualCheck=false,results:[Result|null,Result|null]|null=null,checkPromise:Promise<void>|null=null,checkError=false;
+let allowed=false,volume=.6,approved=false,agent=0,manualCheck=false,results:[Result|null,Result|null]|null=null,checkPromise:Promise<void>|null=null,checkError=false;
 const durations=story.map(s=>s.duration),starts=durations.map((_,i)=>durations.slice(0,i).reduce((a,b)=>a+b,0)),finish=starts.at(-1)!+durations.at(-1)!;
 const play=$<HTMLButtonElement>('#play'),sound=$<HTMLButtonElement>('#sound'),dialog=$<HTMLDialogElement>('#artifact');
 const write=(q:string,t:string)=>{const e=$(q);if(e.textContent!==t)e.textContent=t;};
-const editor=new Map<string,string>();let buildStage=-1,manualBuild=false;
+const editor=new Map<string,string>();
 function loadCode(scope:string,file:typeof files[number]){editor.set(scope,file);const t=$(`#${scope}`);all(`[data-editor="${scope}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.file===file)));
  t.textContent='Opening…';void getFile(file).then(s=>{if(editor.get(scope)===file){t.innerHTML=highlight(s);t.scrollTop=0;}}).catch(()=>{if(editor.get(scope)===file)t.textContent='Source unavailable.';});}
-all<HTMLButtonElement>('[data-file]').forEach(b=>b.onclick=()=>{if(b.dataset.editor==='build')manualBuild=true;loadCode(b.dataset.editor!,b.dataset.file as typeof files[number]);});
+all<HTMLButtonElement>('[data-file]').forEach(b=>b.onclick=()=>{loadCode(b.dataset.editor!,b.dataset.file as typeof files[number]);});
 function setFrame(key:string,src:string){const f=$<HTMLIFrameElement>(`#${key}`);if(f.getAttribute('src')!==src)f.src=src;}
 function show(kind:string,title:string){stop();toggleIndex(false);write('#artifact-title',title);all('.view').forEach(n=>n.hidden=n.id!==`artifact-${kind}`);if(!dialog.open)dialog.showModal();}
 $('#show-site').onclick=()=>{setFrame('artifact-frame',edition());show('site','Field Notes');};
 $('#show-code').onclick=()=>{loadCode('code','index.html');show('files','Project files');};
-$('#check-files').onclick=()=>{loadCode('code','menu.js');show('files','The menu fix');};
 $('#show-check').onclick=()=>{show('verification','Verification');void runChecks();};
 $('#transcript').onclick=()=>show('transcript','Transcript');
 dialog.addEventListener('close',()=>setFrame('artifact-frame','about:blank'));
@@ -90,9 +84,9 @@ $('#unapprove').onclick=()=>{approved=false;walked=0;walk(0);};
 
 // HeyClicky desktop study.
 const addr=$<HTMLInputElement>('#address'),browser=$<HTMLButtonElement>('#open-browser'),go=$<HTMLButtonElement>('#open-address'),remote=$('#remote'),remoteView=$('#remote-view');
-const resetDesk=()=>{addr.disabled=go.disabled=true;addr.value='';remoteView.hidden=true;remote.classList.remove('open');setFrame('ghost-frame','about:blank');write('#remote-status','Desktop ready.');};
+const resetDesk=()=>{addr.disabled=go.disabled=true;addr.value='';remoteView.hidden=true;remote.classList.remove('open');setFrame('ghost-frame','about:blank');if(autoGhost!==-2){allowed=false;drawAllow();}write('#remote-status',allowed?'Allowed.':'Thozha proposes: open the result in the browser.');};
 function browserOn(){addr.disabled=go.disabled=false;remote.classList.add('open');write('#remote-status','Browser opened.');}
-function visit(){if(!/^\/?portfolio(?:\/index\.html)?\/?$/i.test(addr.value.trim())){write('#remote-status','Use the sample path: /portfolio');return;}remoteView.hidden=false;setFrame('ghost-frame',edition(false));write('#remote-status','Draft loaded in the fictional browser.');world?.pulse();}
+function visit(){if(!/^\/?portfolio(?:\/index\.html)?\/?$/i.test(addr.value.trim())){write('#remote-status','Use the sample path: /portfolio');return;}remoteView.hidden=false;setFrame('ghost-frame',edition());write('#remote-status','Opened in the fictional browser. Nothing on your computer was touched.');world?.pulse();}
 browser.onclick=()=>{if(autoGhost!==-2){cursorOverride=true;ghostEpoch++;}browserOn();};
 addr.oninput=()=>{cursorOverride=true;ghostEpoch++;};
 $('#remote-form').onsubmit=e=>{e.preventDefault();if(autoGhost!==-2){cursorOverride=true;ghostEpoch++;}visit();};
@@ -105,7 +99,10 @@ function ghostStep(step:number){if(step===autoGhost)return;const prev=autoGhost;
  autoGhost=step;}
 const delay=(ms:number)=>new Promise<void>(r=>setTimeout(r,ms));
 const ghostAt=(x:number,y:number)=>{remote.style.setProperty('--gx',`${x*100}%`);remote.style.setProperty('--gy',`${y*100}%`);};
-$('#replay-cursor').onclick=async()=>{stop();cursorOverride=true;const token=++ghostEpoch;autoGhost=-1;ghostStep(0);
+function drawAllow(){const b=$<HTMLButtonElement>('#allow');b.disabled=allowed;b.textContent=allowed?'Allowed':'Allow';if(allowed&&autoGhost<1)write('#remote-status','Allowed. Opening the browser…');}
+$('#allow').onclick=async()=>{stop();allowed=true;drawAllow();cursorOverride=true;const token=++ghostEpoch;autoGhost=-1;ghostStep(0);
+ for(let j=1;j<=3;j++){ghostAt([.07,.45,.62][j-1],.06);await delay(motion.matches?0:600);if(token!==ghostEpoch||scene!==5)return;ghostStep(j);}};
+$('#replay-cursor').onclick=async()=>{stop();allowed=true;drawAllow();cursorOverride=true;const token=++ghostEpoch;autoGhost=-1;ghostStep(0);
  for(let j=1;j<=3;j++){ghostAt([.07,.45,.62][j-1],.06);await delay(motion.matches?0:600);if(token!==ghostEpoch||scene!==5)return;ghostStep(j);}};
 
 // Verification: the same DOM interaction against draft and fixed builds.
@@ -113,22 +110,17 @@ function runChecks(refresh=false){if(checkPromise)return checkPromise;if(results
  checkPromise=verify(false).then(async before=>{results=[before,null];drawCheck();const after=await verify(true);results=[before,after];}).catch(()=>{checkError=true;}).finally(()=>{checkPromise=null;drawCheck();});return checkPromise;}
 const pass=(r:Result|null|undefined)=>!!(r?.opens&&r.linksResolve&&r.closes);
 function out(q:string,v:string){write(q,v);$(q).classList.toggle('bad',v==='FAIL');$(q).classList.toggle('good',v==='PASS');}
-function drawCheck(){const [b,a]=results??[null,null];const sb=manualCheck||phase>=.22,sf=manualCheck||phase>=.46,sa=manualCheck||phase>=.70;
- out('#check-before',sb?(b?(pass(b)?'PASS':'FAIL'):'Testing…'):'Queued');out('#check-fix',sf?'Listener added':'Queued');out('#check-after',sa?(a?(pass(a)?'PASS':'FAIL'):'Testing…'):'Queued');
- $('#phone-draft').classList.toggle('failed',sb&&!!b&&!pass(b));$('#phone-final').classList.toggle('passed',sa&&pass(a));$('.fix').classList.toggle('on',sf);
- write('#check-detail',checkError?'The fixture did not respond. Run both checks to retry.':a&&sa?`Retest at ${a.viewport} px: ${a.opens?'menu opened':'menu stayed closed'}, ${a.linksResolve?'gallery link resolved':'link failed'}, ${a.closes?'menu closed after selection':'menu did not close'}.`:b&&sb?'Finding: tapping Menu did not open navigation.':'Same interaction, both builds, 390 px.');
- write('#verification-report',checkError?'The browser check did not respond.':`Draft: ${b?(pass(b)?'PASS':'FAIL — menu did not open'):'pending'}. Final: ${a?(pass(a)?`PASS — menu opened, gallery link resolved, and menu closed at ${a.viewport} px`:'FAIL — interaction check did not pass'):'pending'}.`);}
-$('#check-run').onclick=()=>{stop();manualCheck=true;void runChecks(true);};
+function drawCheck(){const [b,a]=results??[null,null];
+ write('#verified-badge',checkError?'check unavailable':a?(pass(a)&&!pass(b)?'verified in your browser':'check failed'):'checking…');
+ write('#verification-report',checkError?'The browser check did not respond.':`Draft revision: ${b?(pass(b)?'PASS':'FAIL — menu did not open'):'pending'}. Fixed revision: ${a?(pass(a)?`PASS — menu opened, gallery link resolved, and menu closed at ${a.viewport} px`:'FAIL'):'pending'}.`);}
 $('#rerun').onclick=()=>void runChecks(true);
 
 function drawState(){
- if(scene===2)all('.brief li').forEach((li,i)=>li.classList.toggle('on',phase>.18+i*.12));
- if(scene===4){const s=phase<.2?0:phase<.48?1:phase<.73?2:3;write('#build-step',['references → structure','writing gallery + type','preparing preview','draft ready at /portfolio'][s]);if(s!==buildStage){buildStage=s;if(!manualBuild)loadCode('build',files[Math.max(0,s-1)]);}}
- if(scene===5&&!cursorOverride){const s=phase<.21?0:phase<.43?1:phase<.70?2:3;const a=[[.8,.85],[.07,.06],[.45,.06],[.62,.06]];const from=a[s],to=a[Math.min(3,s+1)];const t=Math.max(0,Math.min(1,(phase-[0,.21,.43,.70][s])*6));
-  ghostAt(from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t);ghostStep(s);if(s===2)addr.value='/portfolio'.slice(0,Math.ceil(Math.min(1,(phase-.43)/.2)*10));}
- if(scene===6)out('#concurrent-2',phase<.3?'Sizing fixture':phase<.59?'Opening draft':'Checking menu');
- if(scene===7){drawCheck();all('.phone-glass').forEach(g=>g.style.setProperty('--pw',String(g.clientWidth-(innerWidth<=760?10:14))));}
- if(scene===8)$('.reveal').style.setProperty('--open',String(Math.min(1,Math.max(0,(phase-.05)/.35))));
+ if(scene===3)all('[data-reel]').forEach((r,i)=>r.classList.toggle('on',Math.min(reel.length-1,Math.floor(phase*reel.length))===i));
+ if(scene===5&&!cursorOverride){const s=phase<.3?0:phase<.5?1:phase<.72?2:3;const a=[[.8,.85],[.07,.06],[.45,.06],[.62,.06]];const from=a[s],to=a[Math.min(3,s+1)];const t=Math.max(0,Math.min(1,(phase-[0,.3,.5,.72][s])*6));
+  ghostAt(from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t);if(s>0&&!allowed){allowed=true;drawAllow();}ghostStep(s);if(s===2)addr.value='/portfolio'.slice(0,Math.ceil(Math.min(1,(phase-.5)/.15)*10));}
+ if(scene===4){out('#concurrent-1',phase<.5?'Writing':'Draft ready');out('#concurrent-2',phase<.4?'Waiting':phase<.75?'Checking':'Passed');}
+ if(scene===6)$('.reveal').style.setProperty('--open',String(Math.min(1,Math.max(0,(phase-.05)/.35))));
 }
 function enter(i:number){
  const prior=scene;scene=i;line=-2;voice.pause();voice.warm(i);voice.warm(i+1);ambient.cue(i);
@@ -136,10 +128,8 @@ function enter(i:number){
  moments$.forEach((m,j)=>m.hidden=i!==j);
  chapters.forEach((a,j)=>j===i?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current'));
  if(prior===5||i===5){ghostEpoch++;cursorOverride=false;autoGhost=-1;resetDesk();}
- if(i===4){buildStage=-1;manualBuild=false;}
- if(i===7){manualCheck=false;setFrame('draft-frame',edition(false));setFrame('final-frame',edition());void runChecks();}else{setFrame('draft-frame','about:blank');setFrame('final-frame','about:blank');}
- setFrame('handoff-frame',i===8||i===11?edition():'about:blank');if(i===8)void runChecks();
- if(i!==9)world?.setPath(0);else walk(walked);
+ setFrame('handoff-frame',i===6?edition():'about:blank');if(i===6)void runChecks();
+ if(i!==7)world?.setPath(0);else walk(walked);
  const subtitle=$('.subtitle');subtitle.classList.remove('on');
 }
 function sync(){
@@ -152,7 +142,7 @@ function sync(){
  else if(line!==n){line=n;sub.querySelector('.who')!.textContent=list[n][1];sub.querySelector('.said')!.textContent=list[n][2];sub.dataset.who=list[n][1];sub.classList.remove('on');void sub.offsetWidth;sub.classList.add('on');}
  if(back)voice.pause();else if(n>=0){const seek=(p-list[n][0])*durations[i]/1000;if(playing||seek<1.05)voice.play(i,n,playing?seek:0,playing);}
  // Scenes hold their shot, then hand over to the next keyframe in the last 30%.
- const v=i+(i===N-1?0:Math.max(0,(p-.7)/.3));world?.setScroll(v);root.style.setProperty('--phase',p.toFixed(3));
+ const v=i===N-1?i+T(p,.3,.85):i+T(p,.7,1);world?.setScroll(v,i===0?.04+T(p,.08,.62)*.96:1);root.style.setProperty('--phase',p.toFixed(3));
  drawState();root.style.setProperty('--progress',`${Math.min(100,(starts[i]+p*durations[i])/finish*100)}%`);
 }
 const queue=()=>{if(!raf)raf=requestAnimationFrame(sync);};

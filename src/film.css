@@ -1,4 +1,4 @@
-/* THOZHA V4 — "The Hall". Obsidian, titanium, off-white. One violet thread for intelligence. */
+/* THOZHA — Beyond the Screen. Obsidian, titanium, off-white. One violet thread for intelligence. */
 @font-face{font-family:Fraunces;src:url('/fonts/fraunces.woff2') format('woff2');font-weight:300 400;font-display:swap}
 @font-face{font-family:Fraunces;src:url('/fonts/fraunces-italic.woff2') format('woff2');font-style:italic;font-weight:300 400;font-display:swap}
 @font-face{font-family:Space;src:url('/fonts/space.woff2') format('woff2');font-display:swap}
@@ -37,7 +37,7 @@ a,button{color:inherit;font:inherit}a{text-decoration:none}button{cursor:pointer
 [data-shot='0'] .demo-flag{opacity:0}
 
 /* Scroll + stage */
-.beats{position:relative;z-index:1}.beat{height:130svh}.beat:last-child{height:180svh}
+.beats{position:relative;z-index:1}.beat{height:120svh}.beat:last-child{height:220svh}
 .stage{position:fixed;inset:0;z-index:4;pointer-events:none}.moment{position:absolute;inset:0;animation:enter .9s cubic-bezier(.2,.7,.1,1) both}
 .moment :is(a,button,input,iframe,pre,output,.screen,.reveal,.learn,.phones,dialog){pointer-events:auto}
 @keyframes enter{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}
@@ -48,15 +48,21 @@ a,button{color:inherit;font:inherit}a{text-decoration:none}button{cursor:pointer
 @keyframes said{from{clip-path:inset(0 100% 0 0);opacity:.2}to{clip-path:inset(0 0 0 0);opacity:1}}
 .who{font:10px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--dim)}.subtitle[data-who=Thozha] .who{color:var(--violet)}
 .said{margin:8px 0 0;font:300 clamp(21px,2.3vw,34px)/1.22 var(--serif);text-wrap:balance;text-shadow:0 2px 24px #000}
-.subtitle[data-who=Vijay] .said{font-style:italic;color:#d9dae0}
+.subtitle[data-who=You] .said{font-style:italic;color:#d9dae0}
 .wave{display:inline-flex;gap:3px;height:12px;align-items:center;margin-left:12px;vertical-align:middle}.wave i{width:1px;height:100%;background:var(--violet);transform:scaleY(var(--amp,.12));transition:transform .06s}
-.subtitle[data-who=Vijay] .wave{display:none}
-[data-shot='11'] .subtitle{opacity:0}
+.subtitle[data-who=You] .wave{display:none}
+[data-shot='8'] .subtitle{opacity:calc(1 - var(--phase,0)*2.5)}
 
-/* 00 — title card */
-.title-card{position:absolute;left:var(--pad);bottom:clamp(110px,17vh,180px);max-width:600px}
+/* 00 — title card: small, low, out of the stream's way */
+.hint{font:10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin:18px 0 22px}
+.lane-note{margin:14px 0 0;font:10px var(--mono);letter-spacing:.08em;color:var(--faint);text-transform:none}
+/* 03 — match-cut capability reel: one line at a time, hard cuts */
+.reel{position:absolute;left:var(--pad);top:96px;margin:0;font:300 italic clamp(22px,2.4vw,34px) var(--serif)}
+.reel span{position:absolute;white-space:nowrap;opacity:0;clip-path:inset(0 0 100% 0);transition:opacity .25s,clip-path .35s cubic-bezier(.2,.7,.1,1)}.reel span.on{opacity:1;clip-path:inset(0)}
+#verified-badge{color:var(--good)}
+.title-card{position:absolute;left:var(--pad);bottom:clamp(90px,14vh,150px);max-width:600px}
 .eyebrow{font:10px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--dim);margin:0}
-.mark-text{font:300 clamp(72px,11vw,176px)/.86 var(--serif);letter-spacing:-.035em;margin:12px 0 26px;opacity:calc(1 - var(--phase,0)*1.6)}
+.mark-text{font:300 clamp(56px,7vw,112px)/.86 var(--serif);letter-spacing:-.035em;margin:12px 0 26px;opacity:calc(1 - var(--phase,0)*1.6)}
 .begin{font:11px var(--mono);letter-spacing:.18em;text-transform:uppercase;border-bottom:1px solid var(--ink);padding-bottom:4px}
 
 /* 02 — two minds, labelled where they float */
@@ -125,7 +131,7 @@ output{font:inherit}.good{color:var(--good)!important}.bad{color:var(--bad)!impo
 #approval{display:block;margin-top:14px;font:11px var(--mono);color:var(--violet)}.status-note{font:10px/1.5 var(--mono);color:var(--faint);margin:10px 0 0}
 
 /* 11 — finale */
-.finale{position:absolute;left:0;right:0;bottom:clamp(40px,8vh,90px);display:grid;justify-items:center;gap:22px;text-align:center;padding:0 var(--pad);opacity:min(1,calc(var(--phase,0)*3))}
+.finale{position:absolute;left:0;right:0;bottom:clamp(40px,8vh,90px);display:grid;justify-items:center;gap:22px;text-align:center;padding:0 var(--pad);opacity:clamp(0,calc((var(--phase,0) - .7)*5),1)}
 .tagline{margin:0;font:300 italic clamp(20px,2vw,28px) var(--serif);color:var(--ink)}.finale footer{font:10px/1.6 var(--mono);color:var(--faint);max-width:540px}
 .still .finale,.graphics-fallback .finale{opacity:1}
 
@@ -151,6 +157,7 @@ dialog iframe{width:100%;height:62vh;border:0;background:#ece7dc}dialog .editor{
  .check-foot{left:18px;right:18px;top:auto;bottom:150px;flex-wrap:wrap;gap:8px}.check-foot p{font-size:10px}
  .reveal{left:14px;right:14px;width:auto;top:64px;bottom:auto;height:58vh}.reveal-meta{flex-direction:column;gap:8px}.reveal-meta b{font-size:18px}
  .learn{left:18px;right:18px;top:68px;transform:none;width:auto}.steps button{font-size:16px;padding:7px 0}
- [data-shot='7'] .subtitle,[data-shot='8'] .subtitle,[data-shot='9'] .subtitle{bottom:36px}[data-shot='8'] .subtitle .said,[data-shot='7'] .subtitle .said{font-size:16px}
+ [data-shot='6'] .subtitle,[data-shot='7'] .subtitle{bottom:36px}[data-shot='6'] .subtitle .said,[data-shot='7'] .subtitle .said{font-size:16px}
+ .reel{left:18px;right:18px;top:80px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}

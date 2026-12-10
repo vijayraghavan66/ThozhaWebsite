@@ -12,16 +12,14 @@ const P:Key[][]=[
  /*01 lifts, regards */      [[-.02,.18,.02],[.0,.08,0],[0,.05,0],[0,.04,0],[0,0,0],[0,0,0],[.12,0,-.47],[.10,0,.48],[-.18,0,.06],[-.15,0,-.06],[.08,0,0],[.06,0,0]],
  /*02 listening, tilt */     [[.06,-.32,.09],[.03,-.12,0],[0,-.04,0],[0,-.06,0],[0,0,0],[0,0,0],[.10,0,-.46],[.12,0,.47],[-.22,0,.05],[-.18,0,-.06],[.06,0,0],[.06,0,0]],
  /*03 opens chest, arms out */[[-.14,0,0],[-.05,0,0],[-.06,0,0],[-.08,0,0],[0,0,.12],[0,0,-.12],[-.05,.18,-.12],[-.05,-.18,.12],[-.35,0,.12],[-.35,0,-.12],[-.1,.4,0],[-.1,-.4,0]],
- /*04 turns away, works */   [[.10,.45,0],[.05,.2,0],[0,.35,0],[0,.2,0],[0,0,0],[0,0,0],[.20,0,-.40],[.16,0,.44],[-.42,0,.10],[-.30,0,-.10],[.1,0,0],[.1,0,0]],
- /*05 reaches to desktop */  [[.20,.30,.02],[.06,.12,0],[.05,.08,0],[.04,.1,0],[0,0,0],[0,.08,-.06],[.10,0,-.46],[-.85,-.30,.25],[-.18,0,.05],[-.30,.1,-.12],[.06,0,0],[-.18,-.3,.2]],
  /*06 talks over shoulder */ [[.0,-.50,-.04],[0,-.18,0],[0,-.08,0],[0,-.08,0],[0,0,0],[0,0,0],[.12,0,-.47],[-.40,-.2,.32],[-.16,0,.06],[-.70,0,-.2],[.06,0,0],[-.1,0,.1]],
- /*07 inspects, hand to chin*/[[.18,.1,0],[.06,0,0],[.06,0,0],[.04,0,0],[0,0,0],[0,0,0],[.12,0,-.47],[-.55,.38,.05],[-.18,0,.06],[-1.65,.25,-.25],[.06,0,0],[.1,.2,0]],
+ /*05 reaches to desktop */  [[.20,.30,.02],[.06,.12,0],[.05,.08,0],[.04,.1,0],[0,0,0],[0,.08,-.06],[.10,0,-.46],[-.85,-.30,.25],[-.18,0,.05],[-.30,.1,-.12],[.06,0,0],[-.18,-.3,.2]],
  /*08 offers, palm up */     [[.10,.25,0],[.03,.1,0],[0,.08,0],[.02,.06,0],[0,0,-.05],[0,0,0],[-.90,.35,-.28],[.10,0,.48],[-.50,-.35,.12],[-.15,0,-.06],[.1,1.2,.1],[.06,0,0]],
  /*09 hands lowered, calm */ [[.32,0,0],[.12,0,0],[.02,0,0],[.02,0,0],[0,0,0],[0,0,0],[-.20,.25,-.40],[-.20,-.25,.40],[-.80,0,.1],[-.80,0,-.1],[0,.2,0],[0,-.2,0]],
  /*10 frontal, gaze */       [[-.02,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[.06,0,-.50],[.06,0,.50],[-.10,0,.05],[-.10,0,-.05],[.04,0,0],[.04,0,0]],
  /*11 at rest */             [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[.06,0,-.50],[.06,0,.50],[-.10,0,.05],[-.10,0,-.05],[.04,0,0],[.04,0,0]],
 ];
-const fingerCurl=[.45,.25,.55,.35,.6,.0,.45,.55,.0,.15,.35,.4]; // per scene, right/left relaxed vs open
+const fingerCurl=[0.45,0.25,0.55,0.35,0.45,0.0,0.0,0.15,0.35,0.4]; // per scene, right/left relaxed vs open
 export function performer(joints:Joint[]){
  const bones=joints.map(j=>{const b=new T.Bone();b.name=j.name;b.position.fromArray(j.p);if(j.parent>=0)b.position.sub(new T.Vector3().fromArray(joints[j.parent].p));return b;});
  const root=new T.Group();joints.forEach((j,i)=>(j.parent<0?root:bones[j.parent]).add(bones[i]));
@@ -37,7 +35,7 @@ export function performer(joints:Joint[]){
   const br=Math.sin(time*1.15),sway=Math.sin(time*.69);
   by.spine03.rotation.x-=br*.018;by.spine01.rotation.z+=sway*.012;by['clavicle.L'].rotation.z+=Math.sin(time*1.15-1)*.012;by['clavicle.R'].rotation.z-=Math.sin(time*1.15-1)*.012;
   // Micro-saccades + awareness of the visitor (strongest in the conversational scenes).
-  const aware=.35+.65*(1-T.MathUtils.smoothstep(Math.abs(v-1.5),.6,2.2))+.6*(1-T.MathUtils.smoothstep(Math.abs(v-10),.3,1));
+  const aware=.35+.65*(1-T.MathUtils.smoothstep(Math.abs(v-1.5),.6,2.2))+.6*(1-T.MathUtils.smoothstep(Math.abs(v-8),.3,1));
   const sac=Math.sin(time*.37)*Math.sin(time*1.9)*.02;
   by.head.rotation.y+=look.x*.22*aware+sac;by.head.rotation.x+=-look.y*.10*aware-voice*.03+Math.sin(time*.5)*.012;
   by.neck01.rotation.y+=look.x*.08*aware;
@@ -114,8 +112,10 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
   // Formation: particles condense from a curl-noise field, feet-to-crown with per-particle lag.
   float order=.62*clamp(position.y/4.1,0.,1.)+.38*aSeed.z;
   float f=smoothstep(0.,1.,clamp((uForm*1.4-order)*2.2,0.,1.));
-  vec3 field=vec3(aSeed.x-.5,aSeed.y,aSeed.z-.5)*vec3(9.,6.,7.)+vec3(0.,.2,-2.);
-  field+=curl(field*.22+uTime*.05)*.9;
+  // Unformed state: one long luminous stream drifting across the void (not a box of dust).
+  float sx=(aSeed.x-.5)*13.;float ph=sx*.42+uTime*.35;
+  vec3 field=vec3(sx,3.1+sin(ph)*.55+sin(sx*.9-uTime*.2)*.2,-.6+cos(ph*.7)*.9)+(vec3(aSeed.y,aSeed.z,fract(aSeed.y*7.3))-.5)*vec3(.3,.16+.1*abs(sin(ph)),.4);
+  field+=curl(field*.35+uTime*.08)*.12;
   vec3 p=mix(field,body,f);
   // Dissolve (scene 04): the surface sheds into a coherent stream that drifts toward the corridor.
   float shed=smoothstep(0.,1.,clamp(uDissolve*1.6-aSeed.y*.6,0.,1.));
@@ -144,6 +144,7 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
   float eye=min(eyeL,eyeR);
   float face=smoothstep(3.45,3.6,rest.y)*smoothstep(.0,.12,rest.z);
   vLight=(.06+key*.95+rim*.75+fill*.08)+edge*.22*smoothstep(.03,.07,eye);
+  float lid=smoothstep(.012,.045,eye);vLight*=mix(.35,1.,lid);
   vLight*=mix(1.,1.12,face);
   vLight=mix(.4+aSeed.z*.3,vLight,f*(1.-m));
   vLight+=uPulse*fall*.4;
@@ -151,7 +152,7 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
   float lowFade=smoothstep(.05,.9,rest.y);
   vAlpha=mix(.22,.52,f)*uPresence*(1.-shed*.75)*lowFade*(.86+.14*aSeed.y);
   vAlpha*=mix(1.,mix(.29,.12,face),smoothstep(.82,1.,uForm)*(1.-uDissolve));
-  vAlpha=mix(vAlpha,.78*(.85+.15*aSeed.y),m);vLight+=swirl*.35;
+  vAlpha*=mix(.45,1.,lid);vAlpha=mix(vAlpha,.78*(.85+.15*aSeed.y),m);vLight+=swirl*.35;
   gl_PointSize=clamp((1.05+aSeed.y*.3)*uPixel*(4.6/max(1.4,-mv.z))*(1.-face*.2),1.,4.2);
  }`,fragmentShader:`in float vAlpha,vLight,vSignal,vCool;out vec4 result;
  void main(){vec2 v=gl_PointCoord-.5;float d=length(v);if(d>.5)discard;float e=1.-smoothstep(.22,.5,d);

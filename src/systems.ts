@@ -39,6 +39,21 @@ export function systems(){
  for(let k=0;k<6;k++){const m=fallback(.12+k*.07);voice.add(m);}
  for(let k=0;k<7;k++){const m=new T.Mesh(new T.CylinderGeometry(.3,.3,.03,6),metal(0x7d828a,.34));m.position.y=(k-3)*.11;exec.add(m);}
  sats.forEach(s=>{const m=fallback(.16);s.add(m);});
+ // ── Voice ribbon (Act II): a thin elastic sheet that leaves the mouth. Amplitude comes from the
+ //    analysed speech; the cursor bends it with a Gaussian well that springs back (per-vertex, in shader).
+ const ru={uTime:{value:0},uAmp:{value:0},uAlpha:{value:0},uHit:{value:new T.Vector3(40,40,40)},uBend:{value:0},uOrigin:{value:new T.Vector3()}};
+ const ribbon=new T.Mesh(new T.PlaneGeometry(2.4,.22,360,6),new T.ShaderMaterial({uniforms:ru,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+  vertexShader:`uniform float uTime,uAmp,uBend;uniform vec3 uHit,uOrigin;varying float vS,vE;
+  void main(){vec3 p=position;float s=uv.x;vS=s;vE=abs(uv.y-.5)*2.;
+   float env=smoothstep(0.,.12,s)*(1.-smoothstep(.75,1.,s));
+   float w=sin(s*22.-uTime*5.)*.55+sin(s*47.-uTime*8.3)*.25+sin(s*9.+uTime*1.7)*.2;
+   p.y=p.y*(.25+uAmp*1.6*env)+w*env*(.025+uAmp*.22);p.z+=sin(s*6.+uTime*.8)*.08*env;
+   vec4 wp=modelMatrix*vec4(p,1.);vec3 d=wp.xyz-uHit;float r=length(d);float g=exp(-r*r*5.);
+   wp.xyz+=normalize(d+vec3(0.,.001,0.))*g*.28*uBend;vE+=g*uBend*.4;
+   gl_Position=projectionMatrix*viewMatrix*wp;}`,
+  fragmentShader:`uniform float uAlpha,uAmp;varying float vS,vE;void main(){float a=(1.-smoothstep(.2,1.,vE))*smoothstep(0.,.08,vS)*(1.-smoothstep(.7,1.,vS));
+   gl_FragColor=vec4(mix(vec3(.88,.9,.96),vec3(.78,.74,1.),vE*.6),a*uAlpha*(.18+uAmp*.7));}`}));
+ ribbon.frustumCulled=false;ribbon.renderOrder=5;root.add(ribbon);
  async function load(signal:AbortSignal){
   const geo=async(name:string)=>{const r=await fetch(`/models/${name}.glb`,{signal});if(!r.ok)throw Error(name);
    const {scene}=await new GLTFLoader().parseAsync(await r.arrayBuffer(),'');scene.updateMatrixWorld(true);
@@ -58,7 +73,10 @@ export function systems(){
  // swing back toward their anchor (stiffness 38, damping 7 → one soft overshoot, then rest).
  const off=sats.map(()=>new T.Vector3()),vel=sats.map(()=>new T.Vector3()),pull=new T.Vector3(),tmp=new T.Vector3();
  let held=-1;const grab=new T.Vector3();
- function update(t:number,dt:number,w:{minds:number,agents:number,learning:number},selected:number,chest:T.Vector3,cursor?:T.Vector3,force=0){
+ function update(t:number,dt:number,w:{minds:number,agents:number,learning:number,voice:number},selected:number,chest:T.Vector3,cursor?:T.Vector3,force=0,amp=0,head?:T.Vector3){
+  ribbon.visible=w.voice>.01;ru.uAlpha.value=w.voice;ru.uTime.value=t;ru.uAmp.value=T.MathUtils.damp(ru.uAmp.value,amp,14,dt);
+  if(head)ribbon.position.set(head.x+1.35,head.y-.12,head.z+.25);
+  ru.uHit.value.copy(cursor??ru.uHit.value.set(40,40,40));ru.uBend.value=T.MathUtils.damp(ru.uBend.value,cursor?.6+force*1.4:0,cursor?10:3,dt);
   weight(minds,w.minds);weight(agents,w.agents);weight(learning,w.learning);
   voice.children.forEach((c,k)=>{c.rotation.set(Math.PI/2+Math.sin(t*.4+k)*.25,0,t*(.1+k*.03)*(k%2?1:-1));const s=1+Math.sin(t*1.3-k*.6)*.04;c.scale.setScalar((.28+k*.13)*s);});
   exec.children.forEach((c,k)=>{const step=Math.floor(t*.8+k*.37);c.rotation.y=T.MathUtils.damp(c.rotation.y,step*Math.PI/3,6,dt);});

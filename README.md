@@ -1,3 +1,15 @@
+# THOZHA — Beyond the Screen
+
+Nine-act interactive film (Three.js + TypeScript). Status and evidence: `docs/PRODUCTION_LEDGER.md`.
+
+```
+npm ci
+npm run build
+npx vite preview --host 127.0.0.1 --port 4197
+npm test            # build + Chrome acceptance (tests/beyond.mjs)
+```
+
+---
 # THOZHA — The Hall / V4
 
 A scroll-directed short film about asking a personal assistant to build a photography portfolio. Follow the request from the first greeting through delegation, concurrent conversation, a failed mobile check, a fix, and the handoff. This site uses a deterministic, fictional browser task; it does not connect to Thozha, a provider, a microphone, or your desktop.

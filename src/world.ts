@@ -11,7 +11,7 @@ import {direct,envelope} from './camera';
 import {systems,disposeTree} from './systems';
 import {flowField} from './fluid';
 import {cue,studies} from './direction';
-export interface World{setScroll(v:number):void;setAgent(i:number):void;setPath(n:number):void;setVoice(level:number):void;pulse():void;start():void;dispose():void}
+export interface World{setScroll(v:number,form?:number):void;setAgent(i:number):void;setPath(n:number):void;setVoice(level:number):void;pulse():void;start():void;dispose():void}
 /** Final grade: vignette, lifted blacks and a local refraction warp from the pointer flow field. No grain. */
 const Grade={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:1},uFlow:{value:null}},
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -46,7 +46,7 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  const bloomPass=new UnrealBloomPass(new T.Vector2(256,256),.22,.4,.86);composer.addPass(bloomPass);
  const grade=new ShaderPass(Grade);composer.addPass(grade);composer.addPass(new OutputPass());
  const ndc=new T.Vector2(9,9),prevNdc=new T.Vector2(),look=new T.Vector2(),ray=new T.Raycaster(),hit=new T.Vector3(20,20,20),aim=new T.Vector3(),vel=new T.Vector3(),last3=new T.Vector3(),plane=new T.Plane(),floorHit=new T.Vector3(0,0,40),screen=new T.Vector3();
- let dragging=-1,force=0,hold=0,power=0,pressed=false,active=false,target=0,v=0,charge=0,time=0,raf=0,last=0,stopped=false,started=false,streak=0,sample=0,voice=0,voiceTarget=0,sel=-1,ripple=0;
+ let formTarget=1,formV=1,dragging=-1,force=0,hold=0,power=0,pressed=false,active=false,target=0,v=0,charge=0,time=0,raf=0,last=0,stopped=false,started=false,streak=0,sample=0,voice=0,voiceTarget=0,sel=-1,ripple=0;
  const born=performance.now(),root=document.documentElement;
  const submitted={pointer:[] as number[],scroll:[] as number[],render:[] as number[]};
  let pointerAt:number|undefined,scrollAt:number|undefined;
@@ -74,18 +74,18 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
   vel.copy(hit).sub(last3).multiplyScalar(1/Math.max(dt,.008)*.02).clampLength(0,.25);last3.copy(hit);
   power=T.MathUtils.damp(power,0,3.6,dt);force=T.MathUtils.damp(force,power,10,dt);hold=T.MathUtils.damp(hold,pressed?1:0,7,dt);charge=T.MathUtils.damp(charge,0,1.8,dt);ripple=T.MathUtils.damp(ripple,0,1.4,dt);
   voice=T.MathUtils.damp(voice,voiceTarget,12,dt);rig.pose(v,time,look,hold,voice);
-  const u=body.u;u.uTime.value=time;u.uForm.value=shot.form+(v<1?(1-shot.form)*.0:0);u.uPresence.value=shot.presence*(look0[2]+(1-look0[2])*(1-T.MathUtils.smoothstep(u.uForm.value,.9,1)));u.uMorph.value=shot.morph;
+  const u=body.u;u.uTime.value=time;formV=T.MathUtils.damp(formV,formTarget,9,dt);u.uForm.value=shot.form*formV;u.uPresence.value=shot.presence*(look0[2]+(1-look0[2])*(1-T.MathUtils.smoothstep(u.uForm.value,.9,1)));u.uMorph.value=shot.morph;
   const blink=(time+.75)%4.7;
   u.uBlink.value=T.MathUtils.smoothstep(blink,4.43,4.50)*(1-T.MathUtils.smoothstep(blink,4.51,4.63));
-  u.uDissolve.value=envelope(v,4,.75);u.uSignal.value=.18+envelope(v,2)*.9+envelope(v,6)*.5+voice*.6+charge*.4;
+  u.uDissolve.value=envelope(v,2.5,.6)*.55;u.uSignal.value=.18+envelope(v,2)*.9+envelope(v,4)*.5+voice*.6+charge*.4;
   u.uLook.value=look0[0];u.uFil.value=look0[1];u.uHit.value.copy(hit);u.uVel.value.copy(vel);u.uHold.value=hold;u.uForce.value=force;u.uPulse.value=charge;
   const op=T.MathUtils.smoothstep(u.uForm.value,.85,1)*shot.presence*(1-shot.morph)*(1-u.uDissolve.value*.9);
   body.filaments.visible=op>.02&&look0[1]>0;body.shell.visible=op>.04;body.shellOpacity.value=op*.97;body.shell.material.depthWrite=op>.6;
   const wings=cue(v,hall.key.color,hall.rim.color,hall.practical,study);
   u.uKeyTone.value.copy(hall.key.color);u.uRimTone.value.copy(hall.rim.color);
-  hall.dress(shot.hall,time,floorHit,ripple+force*.5,shot.morph*.8,ndc,force+hold,camera.aspect,renderer.getPixelRatio(),wings,envelope(v,4,.85));
+  hall.dress(shot.hall,time,floorHit,ripple+force*.5,shot.morph*.8,ndc,force+hold,camera.aspect,renderer.getPixelRatio(),wings,0);
   if(dragging>=0&&active){ray.setFromCamera(ndc,camera);const dp=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(aim).negate(),sys.sats[dragging].position);if(ray.ray.intersectPlane(dp,aim))sys.hold(dragging,aim);}
-  sys.update(time,dt,{minds:shot.systems,agents:Math.max(envelope(v,3,1.1),envelope(v,6,.8)*.8,envelope(v,7,.7)*.6),learning:envelope(v,9,.8)},sel,rig.chest,active?hit:undefined,force);
+  sys.update(time,dt,{minds:shot.systems,agents:Math.max(envelope(v,3,1.1),envelope(v,4,.9)*.9,envelope(v,6,.7)*.5),learning:envelope(v,7,.8),voice:envelope(v,1,.9)},sel,rig.chest,active?hit:undefined,force,voice,rig.head);
   flow.step(dt,ndc,active,hold,camera.aspect);body.u.uFlow.value=flow.texture;grade.uniforms.uFlow.value=flow.texture;
   grade.uniforms.uTime.value=time%10;
   anchor('hand',rig.hand);anchor('head',rig.head);anchor('chest',rig.chest);
@@ -104,8 +104,8 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  function move(e:PointerEvent){if(e.pointerType==='touch'&&!pressed)return;pointer(e);}
  function down(e:PointerEvent){if(e.button!==0||ui(e))return;pressed=true;pointer(e);ripple=1;
   // Agent satellites are pickable in delegation scenes.
-  if(Math.abs(v-3)<.6||Math.abs(v-6)<.6){ray.setFromCamera(ndc,camera);const s=new T.Sphere();let best=-1,dist=Infinity;sys.sats.forEach((o,i)=>{s.set(o.position,.4);const p=ray.ray.intersectSphere(s,aim);if(p&&p.distanceTo(ray.ray.origin)<dist){dist=p.distanceTo(ray.ray.origin);best=i;}});if(best>=0){sel=best;charge=1;dragging=best;canvas.dataset.drag=String(best);dispatchEvent(new CustomEvent('world-agent',{detail:best}));}}
-  if(Math.abs(v-9)<.6){ray.setFromCamera(ndc,camera);const s=new T.Sphere();sys.nodes.forEach((n,i)=>{s.set(n.position,.3);if(ray.ray.intersectsSphere(s))dispatchEvent(new CustomEvent('world-node',{detail:i}));});}
+  if(Math.abs(v-3)<.6||Math.abs(v-4)<.6){ray.setFromCamera(ndc,camera);const s=new T.Sphere();let best=-1,dist=Infinity;sys.sats.forEach((o,i)=>{s.set(o.position,.4);const p=ray.ray.intersectSphere(s,aim);if(p&&p.distanceTo(ray.ray.origin)<dist){dist=p.distanceTo(ray.ray.origin);best=i;}});if(best>=0){sel=best;charge=1;dragging=best;canvas.dataset.drag=String(best);dispatchEvent(new CustomEvent('world-agent',{detail:best}));}}
+  if(Math.abs(v-7)<.6){ray.setFromCamera(ndc,camera);const s=new T.Sphere();sys.nodes.forEach((n,i)=>{s.set(n.position,.3);if(ray.ray.intersectsSphere(s))dispatchEvent(new CustomEvent('world-node',{detail:i}));});}
  }
  function up(e:PointerEvent){pressed=false;if(dragging>=0){sys.hold(-1);dragging=-1;canvas.dataset.drag='-1';}if(e.pointerType==='touch')active=false;}
  function leave(){pressed=false;active=false;pointerAt=scrollAt=undefined;if(dragging>=0){sys.hold(-1);dragging=-1;canvas.dataset.drag='-1';}}
@@ -115,5 +115,5 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();dispose();onLoss();},{signal:events.signal});
  function dispose(){if(stopped)return;stopped=true;events.abort();abort.abort();cancelAnimationFrame(raf);rig.dispose();disposeTree(scene);env?.dispose();composer.dispose();flow.dispose();renderer.dispose();}
  fit();
- return {setScroll(x){target=T.MathUtils.clamp(x,0,11);if(!started)v=target;},setAgent(i){sel=i;},setPath:sys.setPath,setVoice(x){voiceTarget=x;},pulse(){charge=1;ripple=1;},start(){if(!started){started=true;if(!document.hidden)raf=requestAnimationFrame(update);}},dispose};
+ return {setScroll(x,f=1){formTarget=f;target=T.MathUtils.clamp(x,0,9);if(!started)formV=f;if(!started)v=target;},setAgent(i){sel=i;},setPath:sys.setPath,setVoice(x){voiceTarget=x;},pulse(){charge=1;ripple=1;},start(){if(!started){started=true;if(!document.hidden)raf=requestAnimationFrame(update);}},dispose};
 }

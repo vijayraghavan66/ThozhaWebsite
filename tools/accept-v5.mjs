@@ -43,7 +43,7 @@ try{
  await p.mouse.move(1150,600);
  const frameProfile=await p.evaluate(async()=>{
   const w=window.thozhaProfile;w.submitted.scroll.length=0;w.submitted.render.length=0;w.frames.length=0;
-  const end=document.querySelector('#scene-11').offsetTop,start=performance.now();
+  const end=document.querySelector('#scene-08').offsetTop,start=performance.now();
   await new Promise(resolve=>{function frame(now){const t=Math.min(1,(now-start)/9000);scrollTo(0,t*end);if(t<1)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   return window.thozhaProfile;

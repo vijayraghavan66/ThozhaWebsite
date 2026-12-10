@@ -1,6 +1,6 @@
-Thozha: One Request — fictional synthesized dialogue
+Thozha: Beyond the Screen — fictional synthesized dialogue
 
-Rendered locally with OHF-Voice Piper 1.9.0 from original film dialogue. No voice cloning or recording of Vijay was used; the dialogue and speaker labels are dramatic roles. The website ships only the rendered MP3 tracks, not the synthesis engine or model.
+Rendered locally with OHF-Voice Piper 1.9.0 from original film dialogue. No voice cloning or recording of any person was used; the dialogue and speaker labels are dramatic roles. The website ships only the rendered MP3 tracks, not the synthesis engine or model.
 
 Model: rhasspy/piper-voices, en_US-libritts_r-medium. Upstream model card: https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/libritts_r/medium/MODEL_CARD
 Source dataset: LibriTTS-R, OpenSLR 141; CC BY 4.0. https://www.openslr.org/141/ — https://creativecommons.org/licenses/by/4.0/

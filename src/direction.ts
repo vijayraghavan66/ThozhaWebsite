@@ -11,7 +11,7 @@ export const studies = [
  {name:'Inspection', shot:7, key:0xe2e9f6, rim:0x95aacb, practical:0xa4b8d3, wings:.32},
  {name:'Handoff', shot:8, key:0xeef0f5, rim:0xc1c4ed, practical:0xd6d9e2, wings:.65},
 ] as const;
-const sequence = [0,1,2,3,4,4,1,5,6,3,1,0];
+const sequence = [0,1,2,3,1,4,6,3,1,0];
 const scratch = new Color();
 export function cue(v:number, key:Color, rim:Color, practical:Color, study?:number) {
  const i=Math.min(sequence.length-2,Math.floor(v)), t=MathUtils.smoothstep(v-i,0,1);
