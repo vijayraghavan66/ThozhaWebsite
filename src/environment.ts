@@ -51,7 +51,7 @@ export function environment(){
  cone.position.set(0,4.6,0);stage.add(cone);
 
  // Suspended dust that the cursor can part (screen-space force in shader).
- const N=3400,pos=new Float32Array(N*3),seed=new Float32Array(N);let s=917;const r=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
+ const N=1400,pos=new Float32Array(N*3),seed=new Float32Array(N);let s=917;const r=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
  for(let i=0;i<N;i++){pos[i*3]=(r()-.5)*12;pos[i*3+1]=r()*8;pos[i*3+2]=6-r()*30;seed[i]=r();}
  const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(pos,3));dg.setAttribute('aSeed',new T.BufferAttribute(seed,1));
  const dustU={uTime:{value:0},uCursor:{value:new T.Vector2(9,9)},uForce:{value:0},uAspect:{value:1},uPixel:{value:1}};
@@ -61,7 +61,7 @@ export function environment(){
    vec4 c=projectionMatrix*modelViewMatrix*vec4(p,1.);vec2 sc=c.xy/c.w;vec2 d=sc-uCursor;d.x*=uAspect;float l=length(d);
    vec2 dir=d/max(l,.02);dir.x/=uAspect;c.xy+=dir*exp(-l*l*26.)*(.05+uForce*.2)*c.w;
    gl_Position=c;a=(.25+.75*aSeed)*smoothstep(30.,4.,c.w)*(.6+exp(-l*l*20.)*1.6);gl_PointSize=(1.+aSeed*1.6)*uPixel*(3./max(1.,c.w*.25));}`,
-  fragmentShader:`varying float a;void main(){vec2 v=gl_PointCoord-.5;float d=dot(v,v);if(d>.25)discard;gl_FragColor=vec4(vec3(.82,.84,.9),exp(-d*12.)*a*.5);}`}));
+  fragmentShader:`varying float a;void main(){vec2 v=gl_PointCoord-.5;float d=dot(v,v);if(d>.25)discard;gl_FragColor=vec4(vec3(.82,.84,.9),exp(-d*12.)*a*.32);}`}));
  dust.frustumCulled=false;stage.add(dust);
 
  const key=new T.SpotLight(0xf1f3f8,90,22,.42,.7,1.4);key.position.set(-2.6,8.5,3.2);key.target.position.set(0,3.2,0);

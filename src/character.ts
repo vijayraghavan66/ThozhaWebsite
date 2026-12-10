@@ -90,10 +90,10 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
  for(const [name,array,size] of [['position',positions,3],['normal',normals,3],['aSeed',seed,3],['aIndex',index,4],['aWeight',weight,4],['aLetter',letters,3]] as const)g.setAttribute(name,new T.BufferAttribute(array,size));
  const u={uBones:{value:rig.skeleton.boneTexture},uTime:{value:0},uForm:{value:1},uPresence:{value:1},uMorph:{value:0},uPixel:{value:1},
   uForce:{value:0},uHold:{value:0},uHit:{value:new T.Vector3(20,20,20)},uVel:{value:new T.Vector3()},uPulse:{value:0},uSignal:{value:0},uLetterScale:{value:1},
-  uKey:{value:new T.Vector3(-.45,.75,.48).normalize()},uRim:{value:new T.Vector3(.7,.3,-.65).normalize()},uDissolve:{value:0}};
+  uKey:{value:new T.Vector3(-.45,.75,.48).normalize()},uRim:{value:new T.Vector3(.7,.3,-.65).normalize()},uDissolve:{value:0},uFlow:{value:null as T.Texture|null}};
  const material=new T.ShaderMaterial({uniforms:u,glslVersion:T.GLSL3,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`
  in vec3 aSeed,aLetter;in vec4 aIndex,aWeight;
- uniform vec3 uHit,uVel,uKey,uRim;
+ uniform vec3 uHit,uVel,uKey,uRim;uniform sampler2D uFlow;
  uniform float uTime,uForm,uPresence,uMorph,uPixel,uForce,uHold,uPulse,uSignal,uLetterScale,uDissolve;
  out float vAlpha,vLight,vSignal,vCool;
  ${boneCode}
@@ -123,7 +123,13 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
   vec3 dlt=p-uHit;float d=length(dlt);float fall=exp(-d*d*7.);
   p+=dlt/max(d,.08)*fall*(uForce*.22-uHold*.16);
   p+=uVel*fall*.35+curl(p*4.+uTime)*fall*.04*(uForce+uHold);
-  vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+  vec4 mv=modelViewMatrix*vec4(p,1.);
+  // Flow field: the pointer's fluid trail pushes particles in view space; strength scales with the field's energy.
+  vec4 clip0=projectionMatrix*mv;vec2 suv=clip0.xy/clip0.w*.5+.5;
+  vec4 fl=(suv.x>0.&&suv.x<1.&&suv.y>0.&&suv.y<1.)?texture(uFlow,suv):vec4(0.);
+  float swirl=fl.z*(.5+.5*aSeed.x);
+  mv.xy+=fl.xy*.035*(-mv.z)*.12*(.6+.8*aSeed.z);mv.z+=swirl*.05*(aSeed.y-.5);
+  gl_Position=projectionMatrix*mv;
   // Lighting in world space so the light stays put while the camera moves.
   float key=max(0.,dot(n,uKey)),rim=pow(max(0.,dot(n,uRim)),1.6),fill=.5+.5*n.y;
   vec3 viewN=normalize(normalMatrix*n);float edge=pow(1.-abs(viewN.z),2.5);
@@ -139,11 +145,11 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
   vLight+=uPulse*fall*.4;
   vCool=clamp(rim*.8+vSignal,0.,1.);
   float lowFade=smoothstep(.05,.9,rest.y);
-  vAlpha=mix(.22,.80,f)*uPresence*(1.-shed*.75)*lowFade*(.55+.45*aSeed.y);
-  vAlpha=mix(vAlpha,.78*(.6+.4*aSeed.y),m);
-  gl_PointSize=clamp((.75+pow(aSeed.y,2.)*1.1)*uPixel*(5.2/max(1.4,-mv.z))*(1.-face*.25),.6,4.6);
+  vAlpha=mix(.22,.52,f)*uPresence*(1.-shed*.75)*lowFade*(.86+.14*aSeed.y);
+  vAlpha=mix(vAlpha,.78*(.85+.15*aSeed.y),m);vLight+=swirl*.35;
+  gl_PointSize=clamp((1.05+aSeed.y*.3)*uPixel*(4.6/max(1.4,-mv.z))*(1.-face*.2),1.,4.2);
  }`,fragmentShader:`in float vAlpha,vLight,vSignal,vCool;out vec4 result;
- void main(){vec2 v=gl_PointCoord-.5;float d=dot(v,v);if(d>.25)discard;float e=exp(-d*9.);
+ void main(){vec2 v=gl_PointCoord-.5;float d=length(v);if(d>.5)discard;float e=1.-smoothstep(.22,.5,d);
   vec3 c=mix(vec3(.93,.92,.90),vec3(.80,.84,.97),vCool);c=mix(c,vec3(.74,.70,1.),vSignal*.7);
   result=vec4(c*clamp(vLight,0.,1.4),e*vAlpha);}`});
  const points=new T.Points(g,material);points.frustumCulled=false;points.renderOrder=3;
@@ -162,7 +168,7 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
   vn=n;vec4 w=modelMatrix*vec4(p,1.);vw=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`in vec3 vn,vw;out vec4 result;uniform float shellOpacity;uniform vec3 uKey,uRim;
  void main(){vec3 n=normalize(vn);float fr=pow(1.-max(0.,dot(n,vw)),3.);float k=max(0.,dot(n,uKey));float r=pow(max(0.,dot(n,uRim)),2.);
-  vec3 c=vec3(.010,.011,.013)+vec3(.05,.052,.058)*k+vec3(.20,.21,.25)*r*fr+vec3(.05)*fr;result=vec4(c,shellOpacity);}`}));
+  vec3 c=vec3(.016,.017,.02)+vec3(.15,.155,.165)*k+vec3(.22,.23,.27)*r*fr+vec3(.06)*fr;result=vec4(c,shellOpacity);}`}));
  shell.frustumCulled=false;shell.renderOrder=2;
  return {points,shell,shellOpacity,u,count};
 }

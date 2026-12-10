@@ -54,19 +54,28 @@ export function systems(){
  function weight(o:T.Object3D,w:number){o.visible=w>.01;if(!o.visible)return;o.traverse(c=>{const m=(c as T.Mesh).material as T.Material|undefined;if(!m)return;
   if('uniforms' in m&&(m as T.ShaderMaterial).uniforms.uAlpha){(m as T.ShaderMaterial).uniforms.uAlpha.value=w;return;}
   if(!fades.has(m))fades.set(m,m.opacity);m.opacity=w*fades.get(m)!;});}
- function update(t:number,dt:number,w:{minds:number,agents:number,learning:number},selected:number,chest:T.Vector3){
+ // Spring-mass offsets per satellite: dragged objects follow the hand with weight; released ones
+ // swing back toward their anchor (stiffness 38, damping 7 → one soft overshoot, then rest).
+ const off=sats.map(()=>new T.Vector3()),vel=sats.map(()=>new T.Vector3()),pull=new T.Vector3(),tmp=new T.Vector3();
+ let held=-1;const grab=new T.Vector3();
+ function update(t:number,dt:number,w:{minds:number,agents:number,learning:number},selected:number,chest:T.Vector3,cursor?:T.Vector3,force=0){
   weight(minds,w.minds);weight(agents,w.agents);weight(learning,w.learning);
   voice.children.forEach((c,k)=>{c.rotation.set(Math.PI/2+Math.sin(t*.4+k)*.25,0,t*(.1+k*.03)*(k%2?1:-1));const s=1+Math.sin(t*1.3-k*.6)*.04;c.scale.setScalar((.28+k*.13)*s);});
   exec.children.forEach((c,k)=>{const step=Math.floor(t*.8+k*.37);c.rotation.y=T.MathUtils.damp(c.rotation.y,step*Math.PI/3,6,dt);});
   threads.forEach(th=>th.u.uTime.value=t);tethers.forEach(th=>th.u.uTime.value=t);links.forEach(l=>l.u.uTime.value=t);
   // satellites unfold from the chest as agents weight rises
+  const h=Math.min(dt,1/30);
   sats.forEach((s,i)=>{s.position.lerpVectors(chest,anchors[i],T.MathUtils.smoothstep(w.agents,0,.9));s.position.y+=Math.sin(t*.8+i*2)*.06;
-   s.rotation.set(t*.3+i,t*.45,0);const target=i===selected?1.35:1;s.scale.setScalar(T.MathUtils.damp(s.scale.x,target,6,dt));});
+   if(i===held){pull.copy(grab).sub(s.position).sub(off[i]).multiplyScalar(90);vel[i].add(pull.multiplyScalar(h)).multiplyScalar(Math.exp(-h*12));}
+   else{pull.copy(off[i]).multiplyScalar(-38);if(cursor){tmp.copy(s.position).add(off[i]).sub(cursor);const d=tmp.length();if(d<1.1)pull.addScaledVector(tmp.normalize(),(1.1-d)*(6+force*30));}
+    vel[i].addScaledVector(pull,h).multiplyScalar(Math.exp(-h*7));}
+   off[i].addScaledVector(vel[i],h).clampLength(0,2.4);s.position.add(off[i]);
+   s.rotation.set(t*.3+i+vel[i].y*.4,t*.45+vel[i].x*.4,vel[i].z*.3);const target=i===selected?1.35:1;s.scale.setScalar(T.MathUtils.damp(s.scale.x,target,6,dt));});
   tethers.forEach((th,i)=>th.u.uGrow.value=T.MathUtils.smoothstep(w.agents,.2,1)*(i===selected?1:.85));
   grow=T.MathUtils.damp(grow,path,3.2,dt);
   links.forEach((l,i)=>l.u.uGrow.value=T.MathUtils.clamp(grow-i,0,1));
   nodes.forEach((n,i)=>{const lit=grow>i-.05;(n.material as T.MeshBasicMaterial).color.setScalar(lit?1:.35);n.scale.setScalar(lit?1.25:1);});
  }
- return {root,load,update,sats,nodes,setPath(n:number){path=T.MathUtils.clamp(n,0,4);}};
+ return {root,load,update,sats,nodes,hold(i:number,p?:T.Vector3){held=i;if(p)grab.copy(p);},setPath(n:number){path=T.MathUtils.clamp(n,0,4);}};
 }
 export function disposeTree(root:T.Object3D){const g=new Set<T.BufferGeometry>(),m=new Set<T.Material>();root.traverse(o=>{const x=o as T.Mesh;if(x.geometry)g.add(x.geometry);if(x.material)(Array.isArray(x.material)?x.material:[x.material]).forEach(y=>m.add(y));});g.forEach(x=>x.dispose());m.forEach(x=>x.dispose());}

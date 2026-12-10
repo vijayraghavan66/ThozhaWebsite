@@ -9,13 +9,15 @@ import {particleCharacter,performer,type Joint} from './character';
 import {environment} from './environment';
 import {direct,envelope} from './camera';
 import {systems,disposeTree} from './systems';
+import {flowField} from './fluid';
 export interface World{setScroll(v:number):void;setAgent(i:number):void;setPath(n:number):void;setVoice(level:number):void;pulse():void;start():void;dispose():void}
-/** Final grade: vignette, gentle grain, a little lift in the blacks. One full-screen pass. */
-const Grade={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:1}},
+/** Final grade: vignette, lifted blacks and a local refraction warp from the pointer flow field. No grain. */
+const Grade={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:1},uFlow:{value:null}},
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform sampler2D tDiffuse;uniform float uTime,uVignette;varying vec2 v;
- float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uTime)*43758.5453);}
- void main(){vec4 c=texture2D(tDiffuse,v);vec2 q=v-.5;float vig=1.-dot(q,q)*1.15*uVignette;c.rgb*=vig;c.rgb+=(h(v*913.)-.5)*.022;c.rgb=max(c.rgb,vec3(.006,.006,.008));gl_FragColor=c;}`};
+ fragmentShader:`uniform sampler2D tDiffuse,uFlow;uniform float uTime,uVignette;varying vec2 v;
+ void main(){vec4 f=texture2D(uFlow,v);vec2 w=v-f.xy*.006*min(f.z+.2,1.);
+  vec4 c=texture2D(tDiffuse,w);c.rgb+=vec3(.9,.92,1.)*f.z*.018;
+  vec2 q=v-.5;float vig=1.-dot(q,q)*1.0*uVignette;c.rgb*=vig;c.rgb=max(c.rgb,vec3(.008,.008,.010));gl_FragColor=c;}`};
 export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onProgress:(n:number)=>void=()=>{}):Promise<World>{
  const abort=new AbortController(),signal=abort.signal,timeout=window.setTimeout(()=>abort.abort(),12000);
  let loaded=0;const total=3;const tick=<V>(x:V)=>{onProgress(++loaded/total);return x;};
@@ -33,13 +35,14 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  void new HDRLoader().loadAsync('/models/studio-small-09.hdr').then(t=>{if(stopped){t.dispose();return;}env=t;t.mapping=T.EquirectangularReflectionMapping;scene.environment=t;scene.environmentIntensity=.55;}).catch(()=>{});
  const params=new URLSearchParams(location.search),quality=params.get('quality'),profiler=params.has('profile'),mobile=()=>innerWidth<=760;
  let level=quality==='low'?0:quality==='high'?2:mobile()?0:1;
- const counts=[54000,92000,108000],dprs=[1.25,1.5,2],bloom=[0,1,1],frameTimes:number[]=[];
- const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+ const counts=[54000,92000,108000],dprs=[1.5,2,2],bloom=[0,1,1],frameTimes:number[]=[];
+ const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4}));composer.addPass(new RenderPass(scene,camera));
  const bloomPass=new UnrealBloomPass(new T.Vector2(256,256),.22,.4,.86);composer.addPass(bloomPass);
  const grade=new ShaderPass(Grade);composer.addPass(grade);composer.addPass(new OutputPass());
  const ndc=new T.Vector2(9,9),prevNdc=new T.Vector2(),look=new T.Vector2(),ray=new T.Raycaster(),hit=new T.Vector3(20,20,20),aim=new T.Vector3(),vel=new T.Vector3(),last3=new T.Vector3(),plane=new T.Plane(),floorHit=new T.Vector3(0,0,40),screen=new T.Vector3();
- let force=0,hold=0,power=0,pressed=false,active=false,target=0,v=0,charge=0,time=0,raf=0,last=0,stopped=false,started=false,streak=0,sample=0,voice=0,voiceTarget=0,sel=-1,ripple=0;
+ let dragging=-1,force=0,hold=0,power=0,pressed=false,active=false,target=0,v=0,charge=0,time=0,raf=0,last=0,stopped=false,started=false,streak=0,sample=0,voice=0,voiceTarget=0,sel=-1,ripple=0;
  const born=performance.now(),root=document.documentElement;
+ const flow=flowField(renderer);body.u.uFlow.value=flow.texture;grade.uniforms.uFlow.value=flow.texture;
  function fit(){if(mobile()&&!quality)level=0;const w=canvas.clientWidth,h=canvas.clientHeight;const dpr=Math.min(devicePixelRatio,dprs[level]);renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);composer.setPixelRatio(dpr);composer.setSize(w,h);bloomPass.enabled=bloom[level]>0;camera.aspect=w/Math.max(1,h);body.points.geometry.setDrawRange(0,counts[level]);body.u.uPixel.value=dpr;body.u.uLetterScale.value=Math.min(1,camera.aspect*.78);canvas.dataset.particles=String(counts[level]);}
  /** Projects a world point to CSS pixels and stores it as custom properties for DOM anchoring. */
  function anchor(name:string,p:T.Vector3){screen.copy(p).project(camera);const x=(screen.x*.5+.5)*innerWidth,y=(-screen.y*.5+.5)*innerHeight;root.style.setProperty(`--${name}-x`,`${x.toFixed(1)}px`);root.style.setProperty(`--${name}-y`,`${y.toFixed(1)}px`);}
@@ -49,7 +52,8 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
   if(elapsed){frameTimes.push(elapsed);if(frameTimes.length>1200)frameTimes.shift();}
   if(!sample)sample=now;
   if(!quality&&now-sample>2500&&frameTimes.length>60){const tail=frameTimes.slice(-60);if(tail.filter(x=>x>22).length>30){if(++streak>=2&&level>0){level--;fit();streak=0;}}else streak=0;sample=now;}
-  v=T.MathUtils.damp(v,target,5.2,dt);if(Math.abs(v-target)<.0003)v=target;
+  // One light damping layer only (~60 ms time constant): direct, yet no stepping on coarse wheels.
+  v=T.MathUtils.damp(v,target,16,dt);if(Math.abs(v-target)<.0003)v=target;
   look.lerp(active?ndc:zero,1-Math.exp(-dt*3));
   const shot=direct(camera,v,mobile(),look);camera.updateMatrixWorld();
   // Interaction plane: through the figure's chest, facing the camera.
@@ -66,12 +70,14 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
   const op=T.MathUtils.smoothstep(u.uForm.value,.85,1)*shot.presence*(1-shot.morph)*(1-u.uDissolve.value*.9);
   body.shell.visible=op>.04;body.shellOpacity.value=op*.97;body.shell.material.depthWrite=op>.6;
   hall.dress(time,floorHit,ripple+force*.5,shot.morph*.8,ndc,force+hold,camera.aspect,renderer.getPixelRatio());
-  sys.update(time,dt,{minds:shot.systems,agents:Math.max(envelope(v,3,1.1),envelope(v,6,.8)*.8,envelope(v,7,.7)*.6),learning:envelope(v,9,.8)},sel,rig.chest);
+  if(dragging>=0&&active){ray.setFromCamera(ndc,camera);const dp=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(aim).negate(),sys.sats[dragging].position);if(ray.ray.intersectPlane(dp,aim))sys.hold(dragging,aim);}
+  sys.update(time,dt,{minds:shot.systems,agents:Math.max(envelope(v,3,1.1),envelope(v,6,.8)*.8,envelope(v,7,.7)*.6),learning:envelope(v,9,.8)},sel,rig.chest,active?hit:undefined,force);
+  flow.step(dt,ndc,active,hold,camera.aspect);body.u.uFlow.value=flow.texture;grade.uniforms.uFlow.value=flow.texture;
   grade.uniforms.uTime.value=time%10;
   anchor('hand',rig.hand);anchor('head',rig.head);anchor('chest',rig.chest);
   sys.sats.forEach((s,i)=>anchor(`agent${i}`,s.position));
-  if(level>0)composer.render();else renderer.render(scene,camera);
-  if(profiler)(window as Window&{thozhaProfile?:object}).thozhaProfile={quality:level,frames:frameTimes,particles:counts[level],dpr:renderer.getPixelRatio(),draws:renderer.info.render.calls,points:renderer.info.render.points,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,msSinceWorldCreated:now-born,pose:v,hold,force,hand:rig.hand.toArray(),camera:camera.position.toArray(),hit:hit.toArray()};
+  composer.render();
+  if(profiler)(window as Window&{thozhaProfile?:object}).thozhaProfile={flow:flow.energy,target,quality:level,frames:frameTimes,particles:counts[level],dpr:renderer.getPixelRatio(),draws:renderer.info.render.calls,points:renderer.info.render.points,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,msSinceWorldCreated:now-born,pose:v,hold,force,hand:rig.hand.toArray(),camera:camera.position.toArray(),hit:hit.toArray()};
   raf=requestAnimationFrame(update);
  }
  const zero=new T.Vector2(),outside=new T.Vector3(20,20,20);
@@ -80,16 +86,16 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  function move(e:PointerEvent){if(e.pointerType==='touch'&&!pressed)return;pointer(e);}
  function down(e:PointerEvent){if(e.button!==0||ui(e))return;pressed=true;pointer(e);ripple=1;
   // Agent satellites are pickable in delegation scenes.
-  if(Math.abs(v-3)<.6||Math.abs(v-6)<.6){ray.setFromCamera(ndc,camera);const s=new T.Sphere();let best=-1,dist=Infinity;sys.sats.forEach((o,i)=>{s.set(o.position,.4);const p=ray.ray.intersectSphere(s,aim);if(p&&p.distanceTo(ray.ray.origin)<dist){dist=p.distanceTo(ray.ray.origin);best=i;}});if(best>=0){sel=best;charge=1;dispatchEvent(new CustomEvent('world-agent',{detail:best}));}}
+  if(Math.abs(v-3)<.6||Math.abs(v-6)<.6){ray.setFromCamera(ndc,camera);const s=new T.Sphere();let best=-1,dist=Infinity;sys.sats.forEach((o,i)=>{s.set(o.position,.4);const p=ray.ray.intersectSphere(s,aim);if(p&&p.distanceTo(ray.ray.origin)<dist){dist=p.distanceTo(ray.ray.origin);best=i;}});if(best>=0){sel=best;charge=1;dragging=best;canvas.dataset.drag=String(best);dispatchEvent(new CustomEvent('world-agent',{detail:best}));}}
   if(Math.abs(v-9)<.6){ray.setFromCamera(ndc,camera);const s=new T.Sphere();sys.nodes.forEach((n,i)=>{s.set(n.position,.3);if(ray.ray.intersectsSphere(s))dispatchEvent(new CustomEvent('world-node',{detail:i}));});}
  }
- function up(e:PointerEvent){pressed=false;if(e.pointerType==='touch')active=false;}
- function leave(){pressed=false;active=false;}
+ function up(e:PointerEvent){pressed=false;if(dragging>=0){sys.hold(-1);dragging=-1;canvas.dataset.drag='-1';}if(e.pointerType==='touch')active=false;}
+ function leave(){pressed=false;active=false;if(dragging>=0){sys.hold(-1);dragging=-1;}}
  function visibility(){if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0;leave();}else if(started&&!raf&&!stopped)raf=requestAnimationFrame(update);}
  const events=new AbortController(),opt={passive:true,signal:events.signal};
  addEventListener('resize',fit,opt);addEventListener('pointermove',move,opt);addEventListener('pointerdown',down,opt);addEventListener('pointerup',up,opt);addEventListener('pointercancel',up,opt);addEventListener('blur',leave,opt);document.documentElement.addEventListener('pointerleave',leave,opt);document.addEventListener('visibilitychange',visibility,opt);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();dispose();onLoss();},{signal:events.signal});
- function dispose(){if(stopped)return;stopped=true;events.abort();abort.abort();cancelAnimationFrame(raf);rig.dispose();disposeTree(scene);env?.dispose();composer.dispose();renderer.dispose();}
+ function dispose(){if(stopped)return;stopped=true;events.abort();abort.abort();cancelAnimationFrame(raf);rig.dispose();disposeTree(scene);env?.dispose();composer.dispose();flow.dispose();renderer.dispose();}
  fit();
  return {setScroll(x){target=T.MathUtils.clamp(x,0,11);if(!started)v=target;},setAgent(i){sel=i;},setPath:sys.setPath,setVoice(x){voiceTarget=x;},pulse(){charge=1;ripple=1;},start(){if(!started){started=true;if(!document.hidden)raf=requestAnimationFrame(update);}},dispose};
 }
