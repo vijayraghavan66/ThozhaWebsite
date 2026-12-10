@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {chromium} from 'playwright';
-const root='artifacts/intelligence';mkdirSync(root,{recursive:true});
+const root=process.env.ARTIFACT_DIR||'artifacts/intelligence';mkdirSync(root,{recursive:true});
 const url=process.env.URL||'http://127.0.0.1:4200/intelligence.html?measure=1';
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']});
 const errors=[];const watch=p=>{p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(`${m.location().url} ${m.text()}`);});};

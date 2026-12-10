@@ -114,3 +114,17 @@ Branch `feature/beyond-the-screen` on https://github.com/vijayraghavan66/ThozhaW
 | Voice, fresh technology comparison, physical trackpad and independent artistic review | Pending | Procedural opt-in cues only; existing WebGL pipeline retained |
 | Full autoplay capture and ordered-frame inspection | Verified | [Motion sheet](evidence/intelligence/motion-sheet.jpg), local `artifacts/intelligence/sequence.webm` (81 seconds, silent); continuous playback review and separate interaction recordings pending |
 | Brief | Implemented | [Production brief digest](INTELLIGENCE_BRIEF.md); not a verbatim transcript |
+
+## An Intelligence in Motion (`/cinema.html`)
+
+| Item | State | Evidence |
+|---|---|---|
+| Preserve published baseline and isolate new cut | Verified | Base `f7bc47c`, separate HTML entry, existing gesture suite |
+| Fresh browser reference sweep and public capability review | Verified (limited) | [Sources and access limits](definitive-cinema-production.md#direction-and-sources) |
+| Signature cut, original Blender studio, mission-dependent screen | Verified | [Ordered frames](evidence/cinema-universe/signature-sheet.jpg), [Cycles set](evidence/cinema-universe/workspace-cycles.jpg), `production/scripts/cinema_workspace.py` |
+| Layered galaxy, local flow, star-centered aperture and runtime dolly | Implemented | [Galaxy](evidence/cinema-universe/galaxy.jpg), [warp](evidence/cinema-universe/06-warp.jpg); approximation, not relativistic tracing |
+| Mobile-emulated touch, graphics loss, approval, artifact and verification | Verified | [Chrome run](evidence/cinema-universe/full-acceptance.json); includes fixed overlapping fallback agent buttons |
+| Runtime interaction timing | Verified (sampled) | [Chrome report](evidence/cinema-universe/full-acceptance.json); no native display or physical trackpad instrumentation |
+| Motion and drag recordings | Verified | Local `artifacts/cinema/{signature,interaction,full-journey}.webm`; [full journey](evidence/cinema-universe/full-journey-sheet.jpg) and [baseline](evidence/cinema-universe/baseline-sheet.jpg) reviewed as ordered frames, not continuous playback |
+| Complete brief | Implemented (digest only) | [Production requirements](DEFINITIVE_CINEMA_BRIEF.md); verbatim brief preservation remains open |
+| Distinct physical destinations, deeper galaxy volumes, camera exports, fresh voice, technology comparison, independent art acceptance | Pending | Prioritize distinct Research and Verification settings, then redesign the Request-to-Plan transition and re-record the full journey before promotion |

@@ -49,3 +49,7 @@ Monochrome obsidian nave of instanced titanium fins, a single horizon slit, poli
 - Film: `npm run record` → `artifacts/v4/film/the-hall.mp4`
 - Per-scene stills: `node tools/shots-v4.mjs <url> <dir>`
 - V3 recoverable at tag `v3-one-request`.
+
+### Experimental cinematic cut
+
+Open `/cinema.html` on the preview server and choose **Watch the short cut** for the request-to-workspace run. **Send request** starts manual navigation; the full demonstration still supports local approval, verification and downloadable artifacts. Earlier routes are unchanged. See [production notes and evidence](docs/definitive-cinema-production.md).

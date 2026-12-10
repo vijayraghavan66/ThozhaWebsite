@@ -1,0 +1,28 @@
+{
+  "chrome": "158.0.8127.108",
+  "initialFrameMs": 259,
+  "desktopMovement": {
+    "samples": 1622,
+    "median": 16.69999999999709,
+    "p95": 16.700000000004366,
+    "over33": 0
+  },
+  "eventToSubmission": {
+    "samples": 8,
+    "median": 14.199999999254942,
+    "p95": 15.199999999254942,
+    "over33": 0
+  },
+  "heapBytes": 19731298,
+  "render": {
+    "frame": 5354,
+    "calls": 213,
+    "triangles": 136198,
+    "points": 0,
+    "lines": 0,
+    "flow": 3.148355705927118e-20,
+    "displacement": 9.002253203490335e-49,
+    "last": 38084.59999999963
+  },
+  "errors": []
+}

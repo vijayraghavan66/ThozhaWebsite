@@ -20,6 +20,7 @@ export const defaults:GestureConfig={
  minMs:720, maxMs:1500, msPerTimeline:.24,
 };
 type Host={
+ tolerance?:number;                     // resync units; host timelines default to milliseconds
  stops:readonly number[];               // timeline positions (ms) the camera rests on
  position():number;                     // current timeline position (ms)
  seek(ms:number):void;                  // render the timeline at ms
@@ -38,7 +39,7 @@ export class GestureNav{
  private from=0;private to=0;private t0=0;private dur=0;private raf=0;
  constructor(private host:Host,private cfg:GestureConfig=defaults){}
  /** Nearest stop at or before the current position (used after free scroll / chapter jumps). */
- resync(){const p=this.host.position();let i=0;for(let j=0;j<this.host.stops.length;j++)if(this.host.stops[j]<=p+30)i=j;this.index=i;}
+ resync(){const p=this.host.position();let i=0;for(let j=0;j<this.host.stops.length;j++)if(this.host.stops[j]<=p+(this.host.tolerance??30))i=j;this.index=i;}
  get transitioning(){return this.state==='transition';}
  /** Normalised wheel delta (px). Returns true when the event was consumed. */
  wheel(dy:number,mode:number,now=performance.now()):boolean{

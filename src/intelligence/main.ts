@@ -7,8 +7,9 @@ import './film.css';
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const action=el('action'),detail=el('scene-detail'),chapterNav=el('chapters'),index=el<HTMLButtonElement>('index'),play=el<HTMLButtonElement>('play'),sound=el<HTMLButtonElement>('sound'),canvas=el<HTMLCanvasElement>('universe');
 const markersEl=el('markers'),media=matchMedia('(prefers-reduced-motion: reduce)');
+const cinema=document.body.classList.contains('cinema');
 const stops=acts.map((_,i)=>i), durations=[2100,2900,2200,2700,3650,2250,2150,3000,2550,2300,2800,3100];
-const hold=[4200,2900,2500,2800,4300,3600,4000,4400,4250,4000,4500,4300,4000];
+const hold=cinema?[3000,1400,1600,1500,3300,2600,2900,3500,3800,3400,3700,3600,3200]:[4200,2900,2500,2800,4300,3600,4000,4400,4250,4000,4500,4300,4000];
 const make=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>{const x=document.createElement(tag);x.textContent=text;x.className=className;return x;};
 const button=(text:string,fn:()=>void,id='')=>{const b=make('button',text);b.type='button';if(id)b.id=id;b.onclick=fn;return b;};
 const link=(text:string,href:string,blank=false)=>{const a=make('a',text);a.href=href;if(blank){a.target='_blank';a.rel='noopener';}return a;};
@@ -16,6 +17,7 @@ const add=(target:HTMLElement,...nodes:HTMLElement[])=>target.append(...nodes);
 const group=(...nodes:HTMLElement[])=>{const row=make('div','','scene-action');row.append(...nodes);return row;};
 const word=(value:string)=>make('p',value,'request');
 const sub=(value:string)=>make('p',value,'sub');
+let signature=false,autoElapsed=0,autoFrom=0;
 let mission=0,choice=0,act=-1,pos=0,auto=false,free=false,arrival=0,rest=0,last=0,clock=0,asked=false,review=false,workspace=false,summary='',fixture='',reading=false,portfolioBusy=false;
 let authorization:'waiting'|'approved'|'declined'='waiting',operation='',check:'idle'|'failed'|'retry'|'verified'|'error'='idle',evolve=0,worked=0;
 let pendingAt=-1,preview='';
@@ -38,7 +40,7 @@ function runCheck(){if(!operation)return;if(check==='idle'){const draft=mission=
 function artifact(download:boolean){if(check!=='verified'||!operation)return;if(!preview)preview=URL.createObjectURL(new Blob([operation],{type:selected().type==='text/html'?'text/html;charset=utf-8':'text/plain;charset=utf-8'}));const a=link('',preview,!download);if(download)a.download=selected().file;a.click();}
 function jump(i:number){pendingAt=performance.now();if(free){stop();window.scrollTo(0,i/12*maxScroll());seek(i);nav.resync();}else{nav.goto(i);if(media.matches||graphics===null){nav.cancel();seek(i);nav.resync();}}}
 function render(){if(act<0)return;const [title,heading,description]=acts[act],m=selected();el('eyebrow').textContent=`${String(act+1).padStart(2,'0')} / ${title.toUpperCase()}`;
- const [top,bottom]=heading.split('|');const h=el('headline');h.replaceChildren(document.createTextNode(top));if(bottom)add(h,make('br'),make('em',bottom));el('lead').textContent=description;el('count').textContent=String(act+1).padStart(2,'0');document.body.dataset.act=String(act);
+ const headlines=['Inside the|intelligence.','A signal.','A plan takes shape.','Two minds.','The galaxy.','Into the work.','At the controls.','Your call.','Still at work.','Prove the result.','Ready to take.','Make it reusable.','What’s next?'];const [top,bottom]=(cinema?headlines[act]:heading).split('|');const h=el('headline');h.replaceChildren(document.createTextNode(top));if(bottom)add(h,make('br'),make('em',bottom));el('lead').textContent=description;el('count').textContent=String(act+1).padStart(2,'0');document.body.dataset.act=String(act);
  chapters.forEach((b,i)=>i===act?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
  el<HTMLButtonElement>('prev').disabled=act===0;el<HTMLButtonElement>('next').setAttribute('aria-label',act===12?'Return to the beginning':'Next chapter');el('next').textContent=act===12?'↻':'↓';
  const focus=(document.activeElement instanceof HTMLElement && (action.contains(document.activeElement)||detail.contains(document.activeElement)))?document.activeElement.id:'';
@@ -46,7 +48,7 @@ function render(){if(act<0)return;const [title,heading,description]=acts[act],m=
  markers.forEach((b,i)=>{b.textContent=m.agents[i].name;b.setAttribute('aria-pressed',String(i===choice));});
  const agent=m.agents[choice];
  switch(act){
-  case 0:{const row=make('div','','missions');row.setAttribute('aria-label','Select a demonstration mission');missions.forEach((x,i)=>{const b=button(x.name,()=>changeMission(i),`mission-${i}`);b.setAttribute('aria-pressed',String(i===mission));row.append(b);});add(action,sub('CHOOSE A SAMPLE REQUEST'),row,make('p','',''),button('Send request ↘',()=>jump(1),'send'));break;}
+  case 0:{const row=make('div','','missions');row.setAttribute('aria-label','Select a demonstration mission');missions.forEach((x,i)=>{const b=button(x.name,()=>changeMission(i),`mission-${i}`);b.setAttribute('aria-pressed',String(i===mission));row.append(b);});add(action,sub('CHOOSE A SAMPLE REQUEST'),row,make('p','',''),button('Send request ↘',()=>jump(1),'send'));if(cinema)add(action,button('Watch the short cut',()=>begin(true),'signature'));break;}
   case 1:add(action,word(m.request),sub('THOZHA / I CAN HELP WITH THAT.'));break;
   case 2:add(action,word(m.objective),list(m.steps));break;
   case 3:add(action,group(button('Conversation',()=>{showDetail('Gemini Live','Handles the conversational session. The current physical spoken acceptance remains pending.');},'conversation'),button('Execution',()=>{showDetail('GPT / Codex','Task execution and delegation. The galaxy depicts observable events, not hidden reasoning.');},'execution')));break;
@@ -73,14 +75,15 @@ function cue(n:number){if(!audio||!master||!soundOn||document.hidden)return;cons
 sound.onclick=async()=>{soundOn=!soundOn;try{audio??=new AudioContext();if(!master){master=audio.createGain();master.connect(audio.destination);}if(soundOn)await audio.resume();master.gain.value=soundOn?.65:0;sound.textContent=soundOn?'Sound on':'Sound off';sound.setAttribute('aria-pressed',String(soundOn));if(soundOn)cue(Math.max(act,0));}catch{soundOn=false;sound.textContent='Sound unavailable';}};
 function openChapters(open:boolean){chapterNav.hidden=!open;index.setAttribute('aria-expanded',String(open));if(open)chapters[Math.max(act,0)].focus();}
 index.onclick=()=>openChapters(chapterNav.hasAttribute('hidden'));
-function stop(){auto=false;play.textContent='▶ Play';}
+function stop(){auto=false;signature=false;autoElapsed=0;play.textContent='▶ Play';}
 function seek(p:number){pos=Math.max(0,Math.min(12,p));const i=Math.min(12,Math.floor(pos+.51));if(i!==act){act=i;render();cue(i);}el('progress').style.width=`${pos/12*100}%`;}
-const nav=new GestureNav({stops,position:()=>pos,seek,interrupt:stop,duration:(a,b)=>media.matches||graphics===null?1:Math.abs(b-a)>1.15?2200:Math.max(220,(durations[Math.min(11,Math.floor(Math.min(a,b)+.0001))]??2300)*Math.abs(a-b)),ease:t=>t*t*t*(10+t*(-15+6*t)),onStep:(i)=>{arrival=performance.now();pendingAt=arrival;document.body.dataset.target=String(i);}});
+const nav=new GestureNav({stops,tolerance:cinema?.001:undefined,position:()=>pos,seek,interrupt:stop,duration:(a,b)=>media.matches||graphics===null?1:Math.abs(b-a)>1.15?2200:Math.max(220,(durations[Math.min(11,Math.floor(Math.min(a,b)+.0001))]??2300)*Math.abs(a-b)),ease:t=>t*t*t*(10+t*(-15+6*t)),onStep:(i)=>{arrival=performance.now();pendingAt=arrival;document.body.dataset.target=String(i);}});
 const maxScroll=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight);
 function setFree(value:boolean){const p=pos;free=value;nav.enabled=!free;nav.cancel();stop();document.body.classList.toggle('free',free);freeControl.textContent=`Free scroll: ${free?'on':'off'}`;freeControl.setAttribute('aria-pressed',String(free));if(free)window.scrollTo(0,p/12*maxScroll());else window.scrollTo(0,0);nav.resync();}
 function next(dir:1|-1){if(auto){stop();nav.resync();}if(nav.index>=12&&dir===1){jump(0);return;}if(free){jump(nav.index+dir);return;}nav.step(dir);}
 el('prev').onclick=()=>next(-1);el('next').onclick=()=>next(1);
-play.onclick=()=>{if(auto){stop();return;}nav.cancel();if(pos>11.99)seek(0);if(free)setFree(false);rest=hold[Math.round(pos)];auto=true;play.textContent='Ⅱ Pause';};
+function begin(short=false){nav.cancel();if(free)setFree(false);if(short||pos>11.99)seek(0);signature=short;rest=hold[Math.round(pos)];autoFrom=pos;autoElapsed=0;auto=true;play.textContent='Ⅱ Pause';}
+play.onclick=()=>{if(auto){stop();nav.resync();return;}begin();};
 window.addEventListener('scroll',()=>{if(!free)return;seek(window.scrollY/maxScroll()*12);nav.resync();},{passive:true});
 const interactive=(t:EventTarget|null)=>t instanceof Element&&!!t.closest('button,a,summary,input,select,textarea,#chapters,#scene-detail');
 addEventListener('wheel',e=>{if(free||e.ctrlKey||e.metaKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY)||e.target instanceof Element&&e.target.closest('#scene-detail,#chapters'))return;if(auto){stop();nav.resync();}if(nav.wheel(e.deltaY,e.deltaMode))e.preventDefault();},{passive:false});
@@ -93,7 +96,8 @@ try{if(!new URLSearchParams(location.search).has('still'))graphics=universe(canv
 seek(0);if(media.matches)setFree(true);media.addEventListener('change',()=>setFree(media.matches));
 const frameTimes:number[]=[],latency:number[]=[];let frame=0;
 function update(now:number){frame=requestAnimationFrame(update);const delta=last?now-last:16.7;last=now;const dt=Math.min(.033,delta/1000);clock+=dt;
- if(auto){const was=Math.floor(pos+.00001);if(rest>0)rest-=delta;else if(pos<12){const n=Math.min(12,was+1);const v=Math.min(n,pos+delta/(durations[Math.min(was,11)]??2300));seek(v);if(v===n)rest=hold[n];}else{stop();nav.resync();}}
+ if(auto&&cinema){const end=signature?5:12;if(rest>0)rest-=delta;else if(pos<end){const origin=Math.floor(autoFrom+.00001),n=Math.min(end,origin+1);autoElapsed+=delta;const u=Math.min(1,autoElapsed/(durations[origin]*Math.max(.2,n-autoFrom)));seek(autoFrom+(n-autoFrom)*u*u*u*(10+u*(-15+6*u)));if(u===1){rest=hold[n];autoFrom=n;autoElapsed=0;}}else{stop();nav.resync();}}
+ else if(auto){const was=Math.floor(pos+.00001);if(rest>0)rest-=delta;else if(pos<12){const n=Math.min(12,was+1);const v=Math.min(n,pos+delta/(durations[Math.min(was,11)]??2300));seek(v);if(v===n)rest=hold[n];}else{stop();nav.resync();}}
  if((act>=4&&act<=9)&&worked<12){worked+=dt;const output=el('agent-progress');if(output){const s=status(choice);if(output.textContent!==s)output.textContent=s;}}
  graphics?.draw(pos,clock,choice,act,dt,media.matches,evolve,worked,act===5?selected().agents[choice].name:selected().app,act===5?selected().agents[choice].output:check==='verified'?'VERIFIED OUTPUT':operation?selected().file:workspace?'WORKSPACE OPEN':'STANDING BY');
  if(frameTimes.length<10000)frameTimes.push(delta);if(pendingAt>=0){latency.push(performance.now()-pendingAt);pendingAt=-1;}
