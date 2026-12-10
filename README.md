@@ -1,9 +1,10 @@
 # Thozha
 
 A single-page introduction to Thozha, a personal AI assistant. The site pairs
-editorial design with an original Blender-authored 3D hero object. The product
-interface is explicitly presented as an illustration, and feature descriptions
-distinguish documented implementation from pending acceptance.
+editorial design with a Blender-authored, drag-responsive 3D hero sculpture and
+a scroll-linked three-stage workflow scene. The product interface is explicitly
+presented as an illustration, and feature descriptions distinguish documented
+implementation from pending acceptance.
 
 ## Run locally
 
