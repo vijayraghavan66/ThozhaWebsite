@@ -25,6 +25,10 @@ type Host={
  seek(ms:number):void;                  // render the timeline at ms
  onStep?(index:number,dir:1|-1):void;   // immediate acknowledgement hook (sound, UI)
  interrupt?():void;                     // stop autoplay etc.
+ /** Optional authored duration (ms) for a move between two timeline positions. Recognition stays instant. */
+ duration?(from:number,to:number):number;
+ /** Optional authored easing curve (0..1 → 0..1). */
+ ease?(k:number):number;
 };
 const ease=(t:number)=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
@@ -68,9 +72,9 @@ export class GestureNav{
  goto(i:number){this.inTail=false;this.host.interrupt?.();this.index=Math.max(0,Math.min(this.host.stops.length-1,i));this.go(this.host.stops[this.index]);}
  private go(ms:number){
   cancelAnimationFrame(this.raf);this.from=this.host.position();this.to=ms;this.t0=performance.now();
-  this.dur=Math.min(this.cfg.maxMs,Math.max(this.cfg.minMs,Math.abs(ms-this.from)*this.cfg.msPerTimeline));
-  this.state='transition';
-  const tick=(now:number)=>{const k=Math.min(1,(now-this.t0)/this.dur);this.host.seek(this.from+(this.to-this.from)*ease(k));
+  this.dur=this.host.duration?this.host.duration(this.from,ms):Math.min(this.cfg.maxMs,Math.max(this.cfg.minMs,Math.abs(ms-this.from)*this.cfg.msPerTimeline));
+  this.state='transition';const ez=this.host.ease??ease;
+  const tick=(now:number)=>{const k=Math.min(1,(now-this.t0)/this.dur);this.host.seek(this.from+(this.to-this.from)*ez(k));
    if(k<1)this.raf=requestAnimationFrame(tick);else{this.raf=0;this.state='settling';setTimeout(()=>{if(this.state==='settling')this.state='idle';},this.cfg.quiet);}};
   this.raf=requestAnimationFrame(tick);
  }

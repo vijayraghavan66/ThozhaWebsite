@@ -68,3 +68,20 @@ Branch `feature/beyond-the-screen` on https://github.com/vijayraghavan66/ThozhaW
 | WebGPU/TSL, Theatre.js, Rapier, GSAP | Pending: not evaluated this session | — |
 | Extend Tide direction to full film | Pending | — |
 | Character as Thozha (bust is a placeholder antique likeness, not original identity) | Pending | — |
+
+## Session — Contour opening (isolated route `/contour.html`)
+| Item | State | Evidence |
+|---|---|---|
+| Roman bust replaced by original sculpture: 46 bevelled ceramic plates morphing river-stone → head section (glTF morph targets) | Implemented | `production/scripts/contour.py`, `public/models/contour/contour.glb` (1.4 MB) |
+| Camera choreography authored in Blender (Bézier keys, baked per-frame samples) — not interpolated static cameras | Verified | `public/models/contour/path.json`, `production/renders/contour-sheet.jpg` |
+| Per-beat durations decoupled from gesture recognition (3.7 s / 3.1 s / 2.1 s / 4.3 s, GSAP eases) | Verified | `docs/evidence/contour/acceptance.json` (sampled position curves ease in/out, no overshoot) |
+| Reverse mid-transition retargets; one swipe = one beat | Verified | same file (`reverseMidIndex`, `afterRetarget`) |
+| GSAP adopted (timeline playback + type choreography) | Verified in use | `package.json` gsap 3.15.1 |
+| Cursor: 46 damped plate springs (push/part/torque) with elastic propagation; water ripples | Verified | hover 0.15, press 0.50, decays to 0.001 in ~1.4 s |
+| Frame times under motion (Chrome, M5, 1440×900) | Verified | median 16.7 ms, p99 16.8 ms, 0 >33 ms, 48 draw calls, 58.7k tris |
+| Gesture suite after `gesture.ts` change | Verified | 16/16 pass |
+| Transition frame sequence video | Implemented (local only) | `artifacts/contour/transitions.mp4` |
+| Theatre.js, WebGPU/TSL, Rapier, post-processing | **Pending** — not evaluated; GSAP chosen for playback | — |
+| Mobile framing tuned | Pending (captures only) | `docs/evidence/contour/mobile-*.jpg` |
+| Full film with sound; extending Contour to acts II–IX | Pending | — |
+| Physical trackpad feel | Pending (needs a human) | — |
