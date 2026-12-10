@@ -4,13 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node tests/v2.mjs",
+    "test": "npm run build && node tests/v3.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "research": "node tools/references-v2.mjs",
     "assets": "node tools/skin.mjs",
-    "record": "node tools/record-v2.mjs"
+    "record": "node tools/record-v3.mjs", "speech": "node tools/speech-v3.mjs"
   },
   "keywords": [],
   "author": "",

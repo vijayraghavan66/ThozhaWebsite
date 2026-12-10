@@ -4,7 +4,7 @@ import {particleCharacter,performer,type Joint} from './character';
 import {chamber} from './chamber';
 import {direct,envelope} from './camera';
 import {sculptures,disposeTree} from './sculptures';
-export interface World{setScroll(p:number):void;setAgent(i:number):void;setPath(path:number[]):void;pulse():void;start():void;dispose():void}
+export interface World{setScroll(p:number):void;setAgent(i:number):void;setPath(path:number[]):void;setVoice(level:number):void;pulse():void;start():void;dispose():void}
 export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void):Promise<World>{
  const abort=new AbortController(),signal=abort.signal;
  const timeout=window.setTimeout(()=>abort.abort(),10000);
@@ -26,7 +26,7 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void):Prom
  let level=quality==='low'?0:quality==='high'?2:mobile()?0:2;
  const counts=[42000,72000,108000],dprs=[1.08,1.25,1.56],frameTimes:number[]=[];
  const ndc=new T.Vector2(4,4),look=new T.Vector2(),ray=new T.Raycaster(),hit=new T.Vector3(20,20,20),aim=new T.Vector3(20,20,20),plane=new T.Plane(new T.Vector3(0,0,1),-.22),local=new T.Vector3(),floor=new T.Vector3(),drag=new T.Vector3(),delta=new T.Vector3();
- let activation=0,activeTarget=0;
+ let activation=0,activeTarget=0,voice=0,voiceTarget=0;
  let force=0,hold=0,power=0,pressed=false,dragging=false,hitActive=false,sx=0,sy=0,sel=0,target=0,p=0,charge=0,time=0,raf=0,last=0,stopped=false,started=false,streak=0,sample=0,revision=0;
  const start=performance.now();
  function fit(){if(mobile()&&!quality)level=0;const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,dprs[level]));renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);body.points.geometry.setDrawRange(0,counts[level]);body.u.uPixel.value=renderer.getPixelRatio();body.u.uLetterScale.value=Math.min(1,camera.aspect*.93);canvas.dataset.particles=String(counts[level]);}
@@ -41,7 +41,7 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void):Prom
   if(hitActive){ray.setFromCamera(ndc,camera);if(ray.ray.intersectPlane(plane,aim)){hit.lerp(aim,1-Math.exp(-dt*14));floor.set(aim.x,0,aim.z);}else hitActive=false;}
   if(!hitActive)hit.lerp(outside,1-Math.exp(-dt*6));
   power=T.MathUtils.damp(power,0,4.4,dt);force=T.MathUtils.damp(force,power,11,dt);hold=T.MathUtils.damp(hold,pressed?1:0,9,dt);charge=T.MathUtils.damp(charge,0,2.3,dt);
-  rig.pose(p,time,look,hold);
+  voice=T.MathUtils.damp(voice,voiceTarget,11,dt);rig.pose(p,time,look,hold,voice);
   const u=body.u;u.uTime.value=time;u.uForm.value=shot.form-(p<1?.11*Math.exp(-time*.78)*(1-p):0);u.uPresence.value=shot.presence;u.uMorph.value=shot.morph;u.uSignal.value=.22+envelope(p,2)*.70+envelope(p,6)*.37;u.uHit.value.copy(hit);u.uHold.value=hold;u.uForce.value=force;u.uPulse.value=charge;
   const opacity=T.MathUtils.smoothstep(u.uForm.value,.82,.985)*shot.presence*(1-shot.morph);body.shell.visible=opacity>.055;body.shellOpacity.value=opacity*.96;body.shell.material.depthWrite=opacity>.63;
   activation=T.MathUtils.damp(activation,activeTarget,4.1,dt);
@@ -67,5 +67,5 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void):Prom
  addEventListener('resize',fit,opt);addEventListener('pointermove',move,opt);addEventListener('pointerdown',down,opt);addEventListener('pointerup',up,opt);addEventListener('pointercancel',up,opt);addEventListener('blur',leave,opt);document.documentElement.addEventListener('pointerleave',leave,opt);document.addEventListener('visibilitychange',visibility,opt);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();dispose();onLoss();},{signal:events.signal});
  function dispose(){if(stopped)return;stopped=true;events.abort();abort.abort();cancelAnimationFrame(raf);rig.dispose();disposeTree(scene);env?.dispose();renderer.dispose();}
- fit();return {setScroll(v){target=T.MathUtils.clamp(v,0,8);if(!started)p=target;},setAgent(i){sel=i;},setPath:sets.setPath,pulse(){charge=1;activeTarget=1-activeTarget;},start(){if(!started){started=true;if(!document.hidden)raf=requestAnimationFrame(update);}},dispose};
+ fit();return {setScroll(v){target=T.MathUtils.clamp(v,0,8);if(!started)p=target;},setAgent(i){sel=i;},setPath:sets.setPath,setVoice(v){voiceTarget=v;},pulse(){charge=1;activeTarget=1-activeTarget;},start(){if(!started){started=true;if(!document.hidden)raf=requestAnimationFrame(update);}},dispose};
 }

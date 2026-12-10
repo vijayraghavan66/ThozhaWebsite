@@ -17,11 +17,11 @@ export function performer(joints:Joint[]){
   'wrist.L':[[.10,0,0],[.16,0,0],[.09,0,0],[.1,0,0],[.1,0,0],[-.15,.38,.24],[.07,0,.13],[-.1,.08,.10],[.10,0,0]],
  };
  const hand=new T.Vector3();
- function pose(progress:number,time:number,look:T.Vector2,hold:number){
+ function pose(progress:number,time:number,look:T.Vector2,hold:number,voice=0){
   const i=Math.min(7,Math.floor(progress)),j=keys[i+1],f=T.MathUtils.smoothstep(progress-i,0,1);
   for(const [name,posesAt] of Object.entries(poses)){const a=posesAt[i],b=posesAt[j];by[name].rotation.set(T.MathUtils.lerp(a[0],b[0],f),T.MathUtils.lerp(a[1],b[1],f),T.MathUtils.lerp(a[2],b[2],f));}
   const react=1-T.MathUtils.smoothstep(Math.abs(progress-2),.16,1.25);
-  by.head.rotation.y+=look.x*.17*react;by.head.rotation.x+=look.y*.085*react;
+  by.head.rotation.y+=look.x*.17*react;by.head.rotation.x+=look.y*.085*react-voice*.035; if(by.jaw)by.jaw.rotation.x=voice*.11;
   by.spine01.rotation.x+=Math.sin(time*1.32)*.023;by.spine03.rotation.z=Math.sin(time*.8)*.018;
   for(const side of ['L','R'])for(let finger=2;finger<=5;finger++)for(let segment=1;segment<=3;segment++){
    const reach=(1-T.MathUtils.smoothstep(Math.abs(progress-(side==='L'?5:6)),.07,1));

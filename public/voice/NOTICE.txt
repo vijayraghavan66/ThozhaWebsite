@@ -1,0 +1,8 @@
+Thozha: One Request — fictional synthesized dialogue
+
+Rendered locally with OHF-Voice Piper 1.9.0 from original film dialogue. No voice cloning or recording of Vijay was used; the dialogue and speaker labels are dramatic roles. The website ships only the rendered MP3 tracks, not the synthesis engine or model.
+
+Model: rhasspy/piper-voices, en_US-libritts_r-medium. Upstream model card: https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/libritts_r/medium/MODEL_CARD
+Source dataset: LibriTTS-R, OpenSLR 141; CC BY 4.0. https://www.openslr.org/141/ — https://creativecommons.org/licenses/by/4.0/
+Pipeline: speaker IDs 19 and 85, original text, high-/low-pass filtering and level limiting before encoding. Model card states fine-tuning from the English Lessac model; https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/
+Engine source: https://github.com/OHF-Voice/piper1-gpl (GPL engine used offline only).
