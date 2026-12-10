@@ -1,33 +1,39 @@
 import * as T from 'three';
-// The camera and its optical target travel on distinct splines. The stage stays in world space.
-const shots=[
- // position xyz, optical target xyz, focal field, assembly, presence, ember, wordmark
- [3.10,2.60,10.85,-1.20,2.22,-.08,33,.75,1,.48,0],
- [1.90,1.77,8.52,-.96,2.18,0,35,1,1,1,0],
- [.70,4.02,3.90,-.53,3.79,.10,24,1,1,.54,0],
- [.33,2.88,7.45,-.63,2.47,-.45,34,.83,.48,.48,0],
- [-1.75,3.31,8.42,.30,2.23,-.12,35,.91,.77,.50,0],
- [3.46,3.32,5.96,-.72,2.96,.04,35,1,1,.96,0],
- [-2.70,3.65,7.17,-1.04,2.61,0,36,.94,.70,.68,0],
- [1.21,2.14,11.8,-.84,2.38,0,35,.68,.93,1.43,.30],
- [0,2.21,11.1,0,2.12,0,37,1,0,.21,1],
+/**
+ * V4 shot list. One keyframe per scene (0–11); the camera and its optical target travel on
+ * separate Catmull-Rom splines so cuts become continuous dolly moves.
+ * Columns: position xyz, target xyz, fov, form (assembly), presence (character), morph (wordmark), systems (dual-intelligence weight).
+ */
+const shots:number[][]=[
+ [0.0,1.6,12.5,  0.0,2.4,0.0, 27, .55,1,0,0],   // 00 Signal — low, far, the corridor and a forming presence
+ [-1.75,3.15,3.55, .25,3.30,0.0, 31, 1,1,0,0],    // 01 Conversation — three-quarter, shoulder and face
+ [1.45,3.82,.95, -.55,3.70,-.9, 27, 1,1,0,1],     // 02 Understanding — profile ECU, the two minds behind
+ [4.6,6.6,7.6,   0.0,2.75,-1.2, 33, 1,.85,0,.35], // 03 Delegation — high wide, agents leave the chest
+ [-2.2,2.35,-2.6, -2.9,2.3,-10, 39, 1,.25,0,0],   // 04 The build — down the corridor, away from the figure
+ [-1.05,3.95,-1.55, .9,3.1,3.2, 34, 1,1,0,0],     // 05 Desktop — over the shoulder
+ [2.75,3.78,1.55, 0.0,3.62,.05, 30, 1,1,0,.2],    // 06 While it works — profile portrait, agents still orbit
+ [-3.3,1.15,4.4, .35,2.95,0.0, 33, 1,1,0,0],      // 07 Verification — low tracking
+ [0.15,2.95,6.4, 1.45,2.85,0.0, 34, 1,1,0,0],     // 08 Handoff — figure left, reveal right
+ [.6,7.9,3.3,    0.0,3.35,0.0, 36, 1,1,0,0],      // 09 Teach — from above, the learned path
+ [0.0,3.72,2.7,  0.0,3.66,0.0, 30, 1,1,0,0],      // 10 Ready — calm frontal portrait
+ [0.0,2.25,11.4, 0.0,2.15,0.0, 37, 1,0,1,0],      // 11 Wordmark
 ];
-const path=(j:number)=>new T.CatmullRomCurve3(shots.map(row=>new T.Vector3(...row.slice(j,j+3))),false,'catmullrom',.31);
-const track=path(0),gaze=path(3),focus=new T.Vector3();
-const handheld=[
- [1.87,2.36,12.9,0,1.33,0,31],[1.64,2.13,12.0,0,1.33,0,34],[.59,3.94,4.35,0,3.53,.05,27],
- [.23,2.88,10.1,0,1.57,-.18,34],[-1.88,3.22,10.5,0,1.45,-.12,34],[2.35,3.68,9.4,.13,2.26,.04,34],
- [-1.51,3.16,10.9,0,1.75,0,34],[.90,2.27,13.6,0,1.47,0,34],[0,2.07,10.2,0,1.81,0,31],
-];
-const smallTrack=new T.CatmullRomCurve3(handheld.map(r=>new T.Vector3(...r.slice(0,3))),false,'catmullrom',.31);
-const smallGaze=new T.CatmullRomCurve3(handheld.map(r=>new T.Vector3(...r.slice(3,6))),false,'catmullrom',.31);
-export const envelope=(p:number,c:number,w=.93)=>1-T.MathUtils.smoothstep(Math.abs(p-c),.22,w);
-export function direct(camera:T.PerspectiveCamera,p:number,mobile:boolean,parallax:T.Vector2){
- const i=Math.min(7,Math.floor(p)),f=p-i,x=T.MathUtils.smoothstep(f,0,1),q=(i+T.MathUtils.lerp(f,x,.62))/8;
- const lens=mobile?handheld:shots;
+const curve=(j:number,mobile:boolean)=>new T.CatmullRomCurve3(shots.map(r=>{
+ const p=new T.Vector3(r[j],r[j+1],r[j+2]);
+ if(mobile&&j===0){const t=new T.Vector3(r[3],r[4],r[5]);p.sub(t).multiplyScalar(1.42).add(t);} // pull back on phones so anatomy keeps its scale
+ return p;}),false,'catmullrom',.35);
+const tracks={desk:[curve(0,false),curve(3,false)],phone:[curve(0,true),curve(3,true)]};
+const focus=new T.Vector3();
+export const SHOTS=shots.length-1;
+export const envelope=(v:number,c:number,w=.9)=>1-T.MathUtils.smoothstep(Math.abs(v-c),.2,w);
+export function direct(camera:T.PerspectiveCamera,v:number,mobile:boolean,parallax:T.Vector2){
+ const i=Math.min(SHOTS-1,Math.floor(v)),f=v-i,x=T.MathUtils.smoothstep(f,0,1);
+ const [track,gaze]=mobile?tracks.phone:tracks.desk;const q=(i+x)/SHOTS;
+ track.getPoint(q,camera.position);gaze.getPoint(q,focus);
  const value=(j:number)=>T.MathUtils.lerp(shots[i][j],shots[i+1][j],x);
- (mobile?smallTrack:track).getPoint(q,camera.position);(mobile?smallGaze:gaze).getPoint(q,focus);
- const sway=1-envelope(p,8);camera.position.x+=parallax.x*.14*sway;camera.position.y+=parallax.y*.09*sway;
- camera.fov=T.MathUtils.lerp(lens[i][6],lens[i+1][6],x);camera.lookAt(focus);camera.updateProjectionMatrix();
- return {form:value(7),presence:value(8),heat:value(9),morph:value(10)};
+ const calm=1-envelope(v,11);camera.position.x+=parallax.x*.12*calm;camera.position.y+=parallax.y*.07*calm;
+ camera.fov=value(6)+(mobile?7:0);camera.lookAt(focus);
+ camera.rotateZ(Math.sin(q*Math.PI*3)*.012); // gentle banking, never a spin
+ camera.updateProjectionMatrix();
+ return {form:value(7),presence:value(8),morph:value(9),systems:value(10)};
 }

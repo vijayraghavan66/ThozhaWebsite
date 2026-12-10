@@ -5,182 +5,192 @@ import {Voice} from './voice';
 import {edition,files,verify,getFile,highlight,type Result} from './workbench';
 import type {World} from './world';
 
-const findLast=<V>(a:readonly V[],predicate:(value:V)=>boolean)=>{for(let j=a.length-1;j>=0;j--)if(predicate(a[j]))return j;return -1;};
-const num=(n:number)=>String(n+1).padStart(2,'0');
-const id=(i:number)=>`chapter-${num(i-1)}`;
-const mark='<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2 30 10v12L16 30 2 22V10Z M9 12h14m-7 0v11" stroke="currentColor" stroke-width="1.2"/></svg>';
-const buttons=(items:string[])=>`<div class="actions">${items.join('')}</div>`;
-const button=(name:string,key:string)=>`<button type="button" id="${key}">${name}</button>`;
-const download='<a href="/field-notes.zip" download>Download ZIP ↓</a>';
-const site='<a href="/portfolio/index.html" target="_blank" rel="noopener">Open in new tab ↗</a>';
-const meter='<span class="meter" aria-hidden="true">'+ '<i></i>'.repeat(8)+'</span>';
-const status=(i:number,text:string,key:string)=>`<div class="status-row"><b>${num(i)}</b><span>${text}</span><output id="${key}">Queued</output></div>`;
-const panel=(name:string,tag:string,body:string)=>`<div class="workstation"><div class="window-bar"><span>◈ &nbsp; ${name}</span><span>${tag}</span></div><div class="window-body">${body}</div></div>`;
-const tabs=(scope:string)=>`<div class="tabs" aria-label="Project files">${files.map((f,i)=>`<button type="button" data-file="${f}" data-editor="${scope}" aria-pressed="${i===0}">${f}</button>`).join('')}</div>`;
-const frame=(key:string)=>`<iframe class="portfolio-frame" id="${key}" title="Field Notes portfolio preview" sandbox="allow-scripts" src="about:blank"></iframe>`;
-const workflowList=`<ol class="review-list">${workflow.map(s=>`<li>${s}</li>`).join('')}</ol>`;
-const workspace:Record<number,string>={
- 2:'<aside class="plan" aria-label="Execution brief"><div class="signal-tag">Conversation → Execution</div><div class="meta">GEMINI LIVE · Voice and intent</div><div class="meta">GPT / CODEX · Planning and execution</div><p class="note">Brief: a photography portfolio with an editorial gallery, an about page, and mobile navigation.</p></aside>',
- 3:panel('Task / Field Notes','DEPENDENCIES',`${agents.map((a,i)=>status(i,a[0],`lane-${i}`)).join('')}${buttons(agents.map((a,i)=>`<button type="button" data-agent="${i}" aria-pressed="${i===0}">${a[0]}</button>`))}<p class="note" id="role">${agents[0][1]}</p>`),
- 4:panel('Field Notes / workspace','SAMPLE FILES',`${tabs('build')}<pre class="editor" id="build" aria-label="File contents" tabindex="0"></pre><p class="terminal" id="build-step"></p>`),
- 5:panel('HeyClicky / desktop study','BROWSER ONLY',`<div class="remote" id="remote"><div class="device"><span>STUDIO DESKTOP</span><span>LOCAL PREVIEW</span></div><form class="remote-tools" id="remote-form"><button type="button" id="open-browser">Browser</button><input id="address" aria-label="Fictional browser address" placeholder="Preview address" autocomplete="off" disabled><button id="open-address" disabled>Go</button></form><div id="remote-view" hidden>${frame('ghost-frame')}</div><span class="ghost-pointer" aria-hidden="true">➤</span></div>${buttons([button('Replay cursor','replay-cursor')])}<output id="remote-status">Desktop ready.</output>`),
- 6:panel('Field Notes / task remains active','VOICE + EXECUTION',status(0,'Research','concurrent-0')+status(1,'Build','concurrent-1')+status(2,'Verification','concurrent-2')+'<p class="note">The verifier keeps working as Vijay speaks.</p>'),
- 7:panel('Independent check / mobile','390 PX FIXTURE',status(0,'Draft · tap Menu','check-before')+status(1,'Developer · bind click handler','check-fix')+status(2,'Retest · open, link, close','check-after')+'<p class="note" id="check-detail"></p>'+buttons([button('Run both checks','check-run'),button('Inspect fix','check-files')])),
- 8:panel('Artifact / Field Notes','DELIVERABLE',`${frame('handoff-frame')}<p class="delivery-label">FIELD NOTES <span>Responsive portfolio · 3 source files</span></p>${buttons([button('Open demo','show-site'),button('Inspect files','show-code'),button('Verification','show-check'),download])}`),
- 9:panel('Learning / proposed workflow','REVIEW REQUIRED',`${workflowList}${buttons([button('Approve demo draft','approve'),button('Reset approval','unapprove')])}<output id="approval" aria-live="polite">Awaiting review. This does not create a skill on your device.</output>`),
+const N=story.length;
+const findLast=<V>(a:readonly V[],f:(v:V)=>boolean)=>{for(let j=a.length-1;j>=0;j--)if(f(a[j]))return j;return -1;};
+const num=(n:number)=>String(n).padStart(2,'0');
+const id=(i:number)=>`scene-${num(i)}`;
+const btn=(label:string,key:string,extra='')=>`<button type="button" id="${key}" ${extra}>${label}</button>`;
+const frame=(key:string,title='Field Notes portfolio preview')=>`<iframe id="${key}" title="${title}" sandbox="allow-scripts" src="about:blank" tabindex="-1"></iframe>`;
+const download='<a class="link" href="/field-notes.zip" download>Download ZIP</a>';
+const tabs=(scope:string)=>`<div class="tabs" role="group" aria-label="Project files">${files.map((f,i)=>`<button type="button" data-file="${f}" data-editor="${scope}" aria-pressed="${i===0}">${f}</button>`).join('')}</div>`;
+
+/** Each scene owns a distinct layout. No headlines: the frame, the dialogue, then optional detail. */
+const moments:Record<number,string>={
+ 0:`<div class="title-card"><p class="eyebrow">An interactive film in eleven scenes</p><p class="mark-text">Thozha</p><a class="begin" href="#${id(1)}">Begin</a></div>`,
+ 2:`<div class="minds" aria-label="Two systems"><p class="mind mind-a"><b>Gemini Live</b>voice, turn-taking, intent</p><p class="mind mind-b"><b>GPT · Codex</b>planning and execution</p></div>
+   <ol class="brief" aria-label="Objective extracted from the conversation"><li>Portfolio · architectural photographer</li><li>Quiet, editorial</li><li>Gallery · about</li><li>Works on a phone</li></ol>`,
+ 3:`<div class="agents">${agents.map((a,i)=>`<button type="button" class="agent" data-agent="${i}" style="--i:${i}" aria-pressed="${i===0}"><span>${num(i+1)}</span>${a[0]}</button>`).join('')}</div><p class="agent-role" id="role" aria-live="polite">${agents[0][1]}</p>`,
+ 4:`<div class="codewall"><div class="codewall-head">${tabs('build')}<span class="terminal" id="build-step"></span></div><pre class="editor" id="build" tabindex="0" aria-label="File contents"></pre></div>`,
+ 5:`<div class="screen" id="remote"><div class="screen-bar"><span class="dots"><i></i><i></i><i></i></span><form id="remote-form" class="address"><button type="button" id="open-browser">Browser</button><input id="address" aria-label="Fictional browser address" placeholder="address" autocomplete="off" disabled><button id="open-address" disabled>Go</button></form><span class="tag">Fictional desktop</span></div><div class="screen-view"><div id="remote-view" hidden>${frame('ghost-frame')}</div><p class="screen-empty">Studio desktop</p></div><span class="ghost" aria-hidden="true"><svg viewBox="0 0 20 24"><path d="M2 2l15 11-7 1-3 7z" fill="#f2f2f4" stroke="#0a0a0b" stroke-width="1.2"/></svg></span><div class="screen-foot"><output id="remote-status">Desktop ready.</output>${btn('Replay cursor','replay-cursor')}</div></div>`,
+ 6:`<div class="lanes" aria-label="Background task"><p class="lane"><i></i>Research <output id="concurrent-0">Complete</output></p><p class="lane"><i></i>Build <output id="concurrent-1">Draft ready</output></p><p class="lane live"><i></i>Verification <output id="concurrent-2">Sizing fixture</output></p></div>`,
+ 7:`<div class="phones"><figure class="phone" id="phone-draft"><div class="phone-glass">${frame('draft-frame','Draft build at 390 px')}</div><figcaption><span>Draft</span><output id="check-before">Queued</output></figcaption></figure>
+   <div class="fix"><span class="fix-line"></span><code id="check-fix-code">menu.addEventListener('click', …)</code><output id="check-fix">Queued</output></div>
+   <figure class="phone" id="phone-final"><div class="phone-glass">${frame('final-frame','Fixed build at 390 px')}</div><figcaption><span>Retest</span><output id="check-after">Queued</output></figcaption></figure></div>
+   <div class="check-foot"><p id="check-detail"></p>${btn('Run both checks','check-run')}${btn('Inspect fix','check-files')}</div>`,
+ 8:`<div class="reveal"><div class="reveal-frame">${frame('handoff-frame')}</div><div class="reveal-meta"><p><b>Field Notes</b> Responsive portfolio · 3 files · verified at 390 px</p><div class="row">${btn('Open demo','show-site')}${btn('Inspect files','show-code')}${btn('Verification','show-check')}${download}</div></div></div>`,
+ 9:`<div class="learn"><p class="learn-head">Proposed workflow · draft</p><ol class="steps">${workflow.map((s,i)=>`<li><button type="button" data-step="${i}">${s}</button></li>`).join('')}</ol><div class="row">${btn('Approve draft','approve')}${btn('Reset','unapprove')}</div><output id="approval" aria-live="polite"></output><p class="status-note">Thozha’s Teach Mode has draft and owner-review support; device acceptance is pending. Nothing here is saved.</p></div>`,
+ 11:`<div class="finale"><p class="tagline">Conversation. Action. Intelligence.</p><nav class="row" aria-label="Project">${'<a class="link" href="/portfolio/index.html" target="_blank" rel="noopener">The finished sample ↗</a>'}<a class="link" href="${capabilities}">Verified capabilities ↗</a><a class="link" href="${project}/tree/thozha-3.0">Source ↗</a><a class="link" href="#${id(8)}">Back to the handoff</a></nav><footer>Thozha is a personal project. This film is a browser-only demonstration; it does not connect to the assistant, your microphone or your desktop.</footer></div>`,
 };
 const $=<T extends HTMLElement=HTMLElement>(q:string)=>document.querySelector<T>(q)!;
 const all=<T extends HTMLElement=HTMLElement>(q:string)=>[...document.querySelectorAll<T>(q)];
 $('#app').innerHTML=`
- <div class="world" aria-hidden="true"><div class="atmosphere"></div><div class="poster"></div><canvas id="world"></canvas><div class="shade"></div></div>
- <header class="header"><a class="brand" href="#${id(0)}" aria-label="Thozha, back to beginning">${mark}<span>THOZHA</span></a><span class="header-center"><i></i>ONE REQUEST / AN INTERACTIVE FILM</span><div class="tools"><button id="play" type="button" aria-pressed="false">▶ PLAY</button><button id="sound" type="button" aria-pressed="false"><span id="sound-label">SOUND OFF</span></button><button id="index-toggle" type="button" aria-expanded="false" aria-controls="index">INDEX <span aria-hidden="true">☰</span></button></div></header>
- <div class="index" id="index" hidden><nav aria-label="Chapters">${story.map((s,i)=>`<a href="#${id(i)}"><span>${num(i)}</span>${s.name}</a>`).join('')}</nav><div class="preferences"><label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6"></label><button type="button" id="graphics" aria-pressed="false">Still mode</button></div>${buttons([button('Transcript','transcript'),button('Replay film','replay')])}</div>
- <main id="film"><div class="parts">${story.map((s,i)=>`<div class="beat" id="${id(i)}" data-beat="${i}" aria-hidden="true"></div>`).join('')}</div><div class="stage-ui">${story.map((s,i)=>`<section class="shot-ui" data-shot="${i}" ${[4,5,7,8,9].includes(i)?'data-work':''} aria-labelledby="scene-title-${i}" ${i?'hidden':''}><div class="slate"><div class="kicker">${num(i)} <b>/</b> ${s.name}</div>${i===0?'<h1 id="scene-title-0">One<br>request<em>.</em></h1>':`<h2 id="scene-title-${i}">${s.heading}</h2>`}${s.lines.length?`<div class="dialogue"><div class="speaker"><span></span>${meter}</div><p class="line"></p></div>`:''}${s.note?`<p class="note">${s.note}</p>`:''}${i===0?buttons([`<a href="#${id(1)}">Enter the conversation ↓</a>`]):i===10?buttons([`<a href="#${id(8)}">Return to your project ↗</a>`]):i===11?buttons([site,`<a href="${capabilities}">Verified capabilities ↗</a>`,`<a href="${project}/tree/thozha-3.0">Assistant source ↗</a>`]):''}</div>${workspace[i]??''}</section>`).join('')}</div></main>
- <div class="hud"><span class="hud-left"><i class="live-dot"></i><strong>FICTIONAL TASK</strong> <span class="hud-scope"> · BROWSER ONLY</span> <span id="graphics-status"></span></span><span class="scroll-hint"><i></i> SCROLL TO DIRECT</span><div class="hud-right"><b id="shot-current">01</b><span> / 12</span></div><div class="track"></div></div>
- <dialog id="artifact" aria-labelledby="artifact-title" class="artifact-dialog"><form method="dialog" class="actions close"><button aria-label="Close dialog">Close ×</button></form><h2 id="artifact-title"></h2><div class="artifact-view" id="artifact-site" hidden>${frame('artifact-frame')}${buttons([site,download])}</div><div class="artifact-view" id="artifact-files" hidden>${tabs('code')}<pre class="editor" id="code" aria-label="File contents" tabindex="0"></pre>${buttons([download])}</div><div class="artifact-view" id="artifact-verification" hidden><p>Real DOM checks against the two browser-only revisions. No model or desktop agent is running.</p><output id="verification-report" aria-live="polite"></output>${buttons([button('Rerun verification','rerun')])}</div><div class="artifact-view" id="artifact-transcript" hidden><ol>${story.map(s=>`<li><strong>${s.name}</strong>${s.lines.map(l=>`<p>${l[1]}: ${l[2]}</p>`).join('')}</li>`).join('')}</ol></div></dialog>`;
+<div class="world" aria-hidden="true"><div class="poster"></div><canvas id="world"></canvas><div class="veil"></div></div>
+<div class="loader" id="loader" role="status"><span class="loader-mark">Thozha</span><span class="loader-bar"><i id="load-bar"></i></span><span id="load-label">Preparing the hall</span>${btn('Continue without 3D','skip-3d')}</div>
+<header class="top"><a class="brand" href="#${id(0)}" aria-label="Thozha, back to beginning">Thozha</a><p class="where"><span id="shot-current">00</span><span id="shot-name">${story[0].name}</span></p>
+<div class="tools">${btn('Play','play','aria-pressed="false"')}${btn('<span id="sound-label">Sound off</span>','sound','aria-pressed="false"')}${btn('Scenes','index-toggle','aria-expanded="false" aria-controls="index"')}</div></header>
+<div class="index" id="index" hidden><nav aria-label="Scenes">${story.map((s,i)=>`<a href="#${id(i)}"><span>${num(i)}</span>${s.name}<em>${s.shot}</em></a>`).join('')}</nav>
+<div class="prefs"><label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6"></label>${btn('Still mode','graphics','aria-pressed="false"')}${btn('Transcript','transcript')}${btn('Replay film','replay')}</div></div>
+<main id="film"><h1 class="sr">Thozha — One Request, an interactive film</h1>
+<div class="beats">${story.map((s,i)=>`<section class="beat" id="${id(i)}" aria-label="Scene ${num(i)}: ${s.name}"><h2 class="sr">${s.name}</h2>${s.lines.map(l=>`<p class="sr">${l[1]}: ${l[2]}</p>`).join('')}</section>`).join('')}</div>
+<div class="stage">${story.map((_,i)=>`<div class="moment" data-scene="${i}" ${i?'hidden':''}>${moments[i]??''}</div>`).join('')}</div>
+<div class="subtitle" aria-hidden="true"><span class="who"></span><span class="wave">${'<i></i>'.repeat(9)}</span><p class="said"></p></div>
+<p class="demo-flag"><span>Demonstration</span> Browser only · not connected to an assistant</p>
+</main>
+<div class="progress"><i></i></div>
+<dialog id="artifact" aria-labelledby="artifact-title"><form method="dialog"><button aria-label="Close dialog">Close</button></form><h2 id="artifact-title"></h2>
+<div class="view" id="artifact-site" hidden>${frame('artifact-frame')}<div class="row"><a class="link" href="/portfolio/index.html" target="_blank" rel="noopener">Open in new tab ↗</a>${download}</div></div>
+<div class="view" id="artifact-files" hidden>${tabs('code')}<pre class="editor" id="code" tabindex="0" aria-label="File contents"></pre><div class="row">${download}</div></div>
+<div class="view" id="artifact-verification" hidden><p>Real DOM checks against the two browser-only revisions of the sample. No model or desktop agent is running.</p><output id="verification-report" aria-live="polite"></output><div class="row">${btn('Rerun verification','rerun')}</div></div>
+<div class="view" id="artifact-transcript" hidden><ol>${story.map(s=>`<li><strong>${s.name}</strong>${s.lines.map(l=>`<p>${l[1]}: ${l[2]}</p>`).join('')}</li>`).join('')}</ol></div></dialog>`;
 
-const shots=all('.shot-ui'),beats=all('.beat'),chapters=all<HTMLAnchorElement>('#index nav a');
+const moments$=all('.moment'),beats=all('.beat'),chapters=all<HTMLAnchorElement>('#index nav a');
 const root=document.documentElement,motion=matchMedia('(prefers-reduced-motion: reduce)');
 const voice=new Voice(),ambient=new Atmosphere();
-let world:World|undefined, ticket=0, still=new URLSearchParams(location.search).get('graphics')==='off';
-let scene=-1, line=-2, playing=false, raf=0, playFrame=0, prevY=scrollY, phase=0, lastPose=0;
-let visual=0, lastInstant=0, elapsed=0, cursorOverride=false, autoGhost=-1, ghostEpoch=0;
-const manualSpeechTolerance=1.05;
-let volume=.6, approval=false, agent=0, manualCheck=false;
-let results: [Result|null,Result|null]|null=null, checkPromise:Promise<void>|null=null, checkError=false;
-const durations=story.map(s=>s.duration);
-const starts=durations.map((_,i)=>durations.slice(0,i).reduce((a,b)=>a+b,0));
-const finish=starts.at(-1)!+durations.at(-1)!;
+let world:World|undefined,ticket=0,still=new URLSearchParams(location.search).get('graphics')==='off';
+let scene=-1,line=-2,playing=false,raf=0,playFrame=0,prevY=scrollY,phase=0,wavef=0,lastInstant=0,elapsed=0,cursorOverride=false,autoGhost=-1,ghostEpoch=0;
+let volume=.6,approved=false,agent=0,manualCheck=false,results:[Result|null,Result|null]|null=null,checkPromise:Promise<void>|null=null,checkError=false;
+const durations=story.map(s=>s.duration),starts=durations.map((_,i)=>durations.slice(0,i).reduce((a,b)=>a+b,0)),finish=starts.at(-1)!+durations.at(-1)!;
 const play=$<HTMLButtonElement>('#play'),sound=$<HTMLButtonElement>('#sound'),dialog=$<HTMLDialogElement>('#artifact');
+const write=(q:string,t:string)=>{const e=$(q);if(e.textContent!==t)e.textContent=t;};
 const editor=new Map<string,string>();let buildStage=-1,manualBuild=false;
-function write(selector:string,text:string){const el=$(selector);if(el.textContent!==text)el.textContent=text;}
-function loadCode(scope:string,file:typeof files[number]){
- editor.set(scope,file);const target=$(`#${scope}`);
- all<HTMLButtonElement>(`[data-editor="${scope}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.file===file)));
- target.textContent='Opening source…';void getFile(file).then(s=>{if(editor.get(scope)===file){target.innerHTML=highlight(s);target.scrollTop=0;}}).catch(()=>{if(editor.get(scope)===file)target.textContent='Source unavailable.';});
-}
+function loadCode(scope:string,file:typeof files[number]){editor.set(scope,file);const t=$(`#${scope}`);all(`[data-editor="${scope}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.file===file)));
+ t.textContent='Opening…';void getFile(file).then(s=>{if(editor.get(scope)===file){t.innerHTML=highlight(s);t.scrollTop=0;}}).catch(()=>{if(editor.get(scope)===file)t.textContent='Source unavailable.';});}
 all<HTMLButtonElement>('[data-file]').forEach(b=>b.onclick=()=>{if(b.dataset.editor==='build')manualBuild=true;loadCode(b.dataset.editor!,b.dataset.file as typeof files[number]);});
 function setFrame(key:string,src:string){const f=$<HTMLIFrameElement>(`#${key}`);if(f.getAttribute('src')!==src)f.src=src;}
-function show(kind:string,title:string){stop();if(!menu.hidden)toggleIndex(false);write('#artifact-title',title);all('.artifact-view').forEach(n=>n.hidden=n.id!==`artifact-${kind}`);if(!dialog.open)dialog.showModal();}
-$('#show-site').onclick=()=>{setFrame('artifact-frame',edition());show('site','Field Notes.');};
+function show(kind:string,title:string){stop();toggleIndex(false);write('#artifact-title',title);all('.view').forEach(n=>n.hidden=n.id!==`artifact-${kind}`);if(!dialog.open)dialog.showModal();}
+$('#show-site').onclick=()=>{setFrame('artifact-frame',edition());show('site','Field Notes');};
 $('#show-code').onclick=()=>{loadCode('code','index.html');show('files','Project files');};
 $('#check-files').onclick=()=>{loadCode('code','menu.js');show('files','The menu fix');};
 $('#show-check').onclick=()=>{show('verification','Verification');void runChecks();};
-$('#transcript').onclick=()=>show('transcript','Film transcript');
+$('#transcript').onclick=()=>show('transcript','Transcript');
 dialog.addEventListener('close',()=>setFrame('artifact-frame','about:blank'));
+
 function chooseAgent(i:number){if(!agents[i])return;agent=i;all('[data-agent]').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));write('#role',agents[i][1]);world?.setAgent(i);}
 all('[data-agent]').forEach((b,i)=>b.onclick=()=>chooseAgent(i));
 addEventListener('world-agent',e=>chooseAgent((e as CustomEvent<number>).detail));
-function updateApproval(){write('#approval',approval?'Demo draft approved. Nothing was saved.':'Awaiting review. This does not create a skill on your device.');}
-$('#approve').onclick=()=>{approval=true;updateApproval();world?.setPath([0,1,2,3]);world?.pulse();};
-$('#unapprove').onclick=()=>{approval=false;updateApproval();drawState();};
+// Teach: the visitor walks the workflow node by node (buttons or the 3D rings), then approves.
+let walked=0;
+function walk(n:number){walked=Math.max(walked,Math.min(workflow.length,n));all('[data-step]').forEach((b,i)=>b.classList.toggle('done',i<walked));world?.setPath(Math.max(0,walked-1));drawApproval();}
+all<HTMLButtonElement>('[data-step]').forEach((b,i)=>b.onclick=()=>{if(i<=walked)walk(i+1);});
+addEventListener('world-node',e=>{const i=(e as CustomEvent<number>).detail;if(i<=walked)walk(i+1);});
+function drawApproval(){write('#approval',approved?'Draft approved for this demo. Nothing was saved.':walked<workflow.length?`Review each step (${walked}/${workflow.length}), then approve.`:'Ready for owner approval.');$<HTMLButtonElement>('#approve').disabled=walked<workflow.length&&!approved;}
+$('#approve').onclick=()=>{approved=true;walk(workflow.length);world?.pulse();drawApproval();};
+$('#unapprove').onclick=()=>{approved=false;walked=0;walk(0);};
 
-const addr=$<HTMLInputElement>('#address'), browser=$<HTMLButtonElement>('#open-browser'), go=$<HTMLButtonElement>('#open-address'),remote=$('#remote'),remoteView=$('#remote-view');
-function browserOn(){addr.disabled=go.disabled=false;write('#remote-status','Browser opened. Enter the sample path.');}
-function visit(){if(!/^\/?portfolio(?:\/index\.html)?\/?$/i.test(addr.value.trim())){write('#remote-status','Use the local sample path: /portfolio');return;}remoteView.hidden=false;setFrame('ghost-frame',edition(false));write('#remote-status','Draft opened in this fictional browser.');world?.pulse();}
+// HeyClicky desktop study.
+const addr=$<HTMLInputElement>('#address'),browser=$<HTMLButtonElement>('#open-browser'),go=$<HTMLButtonElement>('#open-address'),remote=$('#remote'),remoteView=$('#remote-view');
+const resetDesk=()=>{addr.disabled=go.disabled=true;addr.value='';remoteView.hidden=true;remote.classList.remove('open');setFrame('ghost-frame','about:blank');write('#remote-status','Desktop ready.');};
+function browserOn(){addr.disabled=go.disabled=false;remote.classList.add('open');write('#remote-status','Browser opened.');}
+function visit(){if(!/^\/?portfolio(?:\/index\.html)?\/?$/i.test(addr.value.trim())){write('#remote-status','Use the sample path: /portfolio');return;}remoteView.hidden=false;setFrame('ghost-frame',edition(false));write('#remote-status','Draft loaded in the fictional browser.');world?.pulse();}
 browser.onclick=()=>{if(autoGhost!==-2){cursorOverride=true;ghostEpoch++;}browserOn();};
 addr.oninput=()=>{cursorOverride=true;ghostEpoch++;};
 $('#remote-form').onsubmit=e=>{e.preventDefault();if(autoGhost!==-2){cursorOverride=true;ghostEpoch++;}visit();};
-function ghostStep(step:number){
- if(step===autoGhost)return;autoGhost=-2;
- if(step===0){addr.disabled=go.disabled=true;addr.value='';remoteView.hidden=true;setFrame('ghost-frame','about:blank');write('#remote-status','Desktop ready.');}
- if(step>=1)browser.click();
- if(step===1){addr.value='';remoteView.hidden=true;setFrame('ghost-frame','about:blank');}
- if(step>=2){addr.value='/portfolio';write('#remote-status','Address entered: /portfolio');if(step===2){remoteView.hidden=true;setFrame('ghost-frame','about:blank');}}
- if(step>=3)go.click();
- autoGhost=step;
-}
+function ghostStep(step:number){if(step===autoGhost)return;const prev=autoGhost;autoGhost=-2;
+ if(step<prev||prev<0)resetDesk();
+ if(step>=1&&addr.disabled)browser.click();
+ if(step>=2&&addr.value!=='/portfolio'){addr.value='/portfolio';}
+ if(step<3){remoteView.hidden=true;setFrame('ghost-frame','about:blank');}
+ if(step>=3&&remoteView.hidden)go.click();
+ autoGhost=step;}
 const delay=(ms:number)=>new Promise<void>(r=>setTimeout(r,ms));
-$('#replay-cursor').onclick=async()=>{stop();cursorOverride=true;const token=++ghostEpoch;ghostStep(0);
- for(let j=1;j<=3;j++){ghostPosition([.1,.45,.92][j-1],.24);await delay(motion.matches?0:500);if(token!==ghostEpoch||scene!==5)return;ghostStep(j);}};
-function ghostPosition(x:number,y:number){remote.style.setProperty('--gx',`${x*100}%`);remote.style.setProperty('--gy',`${y*100}%`);}
-function runChecks(refresh=false){
- if(checkPromise)return checkPromise;if(results&&!refresh)return Promise.resolve();
- checkError=false;results=null;drawCheck();
- checkPromise=verify(false).then(async before=>{results=[before,null];drawCheck();const after=await verify(true);results=[before,after];}).catch(()=>{checkError=true;}).finally(()=>{checkPromise=null;drawCheck();});return checkPromise;
-}
+const ghostAt=(x:number,y:number)=>{remote.style.setProperty('--gx',`${x*100}%`);remote.style.setProperty('--gy',`${y*100}%`);};
+$('#replay-cursor').onclick=async()=>{stop();cursorOverride=true;const token=++ghostEpoch;autoGhost=-1;ghostStep(0);
+ for(let j=1;j<=3;j++){ghostAt([.07,.45,.62][j-1],.06);await delay(motion.matches?0:600);if(token!==ghostEpoch||scene!==5)return;ghostStep(j);}};
+
+// Verification: the same DOM interaction against draft and fixed builds.
+function runChecks(refresh=false){if(checkPromise)return checkPromise;if(results&&!refresh)return Promise.resolve();checkError=false;results=null;drawCheck();
+ checkPromise=verify(false).then(async before=>{results=[before,null];drawCheck();const after=await verify(true);results=[before,after];}).catch(()=>{checkError=true;}).finally(()=>{checkPromise=null;drawCheck();});return checkPromise;}
 const pass=(r:Result|null|undefined)=>!!(r?.opens&&r.linksResolve&&r.closes);
-function out(id:string,value:string){write(id,value);$(id).classList.toggle('problem',value==='FAIL');$(id).classList.toggle('good',value==='PASS');}
-function drawCheck(){
- const [before,after]=results??[null,null];
- const showBefore=manualCheck||phase>=.22, showFix=manualCheck||phase>=.46, showAfter=manualCheck||phase>=.70;
- out('#check-before',showBefore?(before?(pass(before)?'PASS':'FAIL'):'Testing…'):'Queued');
- out('#check-fix',showFix?'Listener added':'Queued');
- out('#check-after',showAfter?(after?(pass(after)?'PASS':'FAIL'):'Testing…'):'Queued');
- write('#check-detail',checkError?'The fixture did not respond. Run both checks to retry.':after&&showAfter?`Retest at ${after.viewport} px: ${after.opens?'menu opened':'menu stayed closed'}, ${after.linksResolve?'gallery link resolved':'link failed'}, ${after.closes?'menu closed after selection':'menu did not close'}.`:before&&showBefore?'Draft finding: the menu click did not open navigation.':'The verifier will compare the same interaction in both builds.');
- write('#verification-report',checkError?'The browser check did not respond.':`Draft: ${before?(pass(before)?'PASS':'FAIL — menu did not open'):'pending'}. Final: ${after?(pass(after)?`PASS — menu opened, gallery link resolved, and menu closed at ${after.viewport} px`:'FAIL — interaction check did not pass'):'pending'}.`);
-}
+function out(q:string,v:string){write(q,v);$(q).classList.toggle('bad',v==='FAIL');$(q).classList.toggle('good',v==='PASS');}
+function drawCheck(){const [b,a]=results??[null,null];const sb=manualCheck||phase>=.22,sf=manualCheck||phase>=.46,sa=manualCheck||phase>=.70;
+ out('#check-before',sb?(b?(pass(b)?'PASS':'FAIL'):'Testing…'):'Queued');out('#check-fix',sf?'Listener added':'Queued');out('#check-after',sa?(a?(pass(a)?'PASS':'FAIL'):'Testing…'):'Queued');
+ $('#phone-draft').classList.toggle('failed',sb&&!!b&&!pass(b));$('#phone-final').classList.toggle('passed',sa&&pass(a));$('.fix').classList.toggle('on',sf);
+ write('#check-detail',checkError?'The fixture did not respond. Run both checks to retry.':a&&sa?`Retest at ${a.viewport} px: ${a.opens?'menu opened':'menu stayed closed'}, ${a.linksResolve?'gallery link resolved':'link failed'}, ${a.closes?'menu closed after selection':'menu did not close'}.`:b&&sb?'Finding: tapping Menu did not open navigation.':'Same interaction, both builds, 390 px.');
+ write('#verification-report',checkError?'The browser check did not respond.':`Draft: ${b?(pass(b)?'PASS':'FAIL — menu did not open'):'pending'}. Final: ${a?(pass(a)?`PASS — menu opened, gallery link resolved, and menu closed at ${a.viewport} px`:'FAIL — interaction check did not pass'):'pending'}.`);}
 $('#check-run').onclick=()=>{stop();manualCheck=true;void runChecks(true);};
 $('#rerun').onclick=()=>void runChecks(true);
 
 function drawState(){
- if(scene===2) $('.plan').style.opacity=String(.56+.44*Math.min(1,phase*1.9));
- if(scene===3){out('#lane-0',phase<.60?'Researching':'Brief ready');out('#lane-1',phase<.37?'Queued':'Scaffolding');out('#lane-2','Waiting on build');}
- if(scene===4){const step=phase<.20?0:phase<.48?1:phase<.73?2:3;write('#build-step',['01 / References → editorial structure','02 / Writing gallery, typography, and layout','03 / Preparing the responsive browser preview','04 / Draft ready at /portfolio · served by this site'][step]);if(step!==buildStage){buildStage=step;if(!manualBuild)loadCode('build',files[Math.max(0,step-1)]);}}
- if(scene===5&&!cursorOverride){const step=phase<.21?0:phase<.43?1:phase<.70?2:3;const a=[[.80,.83],[.10,.24],[.45,.24],[.91,.24]];const b=a[Math.min(3,step+1)],c=a[step];const t=Math.max(0,Math.min(1,(phase-[0,.21,.43,.70][step])*6));ghostPosition(c[0]+(b[0]-c[0])*t,c[1]+(b[1]-c[1])*t);ghostStep(step);if(step===1)addr.value='/portfolio'.slice(0,Math.floor(Math.max(0,(phase-.25)/.18)*10));}
- if(scene===6){out('#concurrent-0','Complete');out('#concurrent-1','Draft ready');out('#concurrent-2',phase<.3?'Sizing fixture':phase<.59?'Opening draft':'Checking menu');}
- if(scene===7)drawCheck();
- if(scene===9)world?.setPath(approval?[0,1,2,3]:phase>.75?[0,1,2,3]:phase>.49?[0,1,2]:phase>.22?[0,1]:[0]);
+ if(scene===2)all('.brief li').forEach((li,i)=>li.classList.toggle('on',phase>.18+i*.12));
+ if(scene===4){const s=phase<.2?0:phase<.48?1:phase<.73?2:3;write('#build-step',['references → structure','writing gallery + type','preparing preview','draft ready at /portfolio'][s]);if(s!==buildStage){buildStage=s;if(!manualBuild)loadCode('build',files[Math.max(0,s-1)]);}}
+ if(scene===5&&!cursorOverride){const s=phase<.21?0:phase<.43?1:phase<.70?2:3;const a=[[.8,.85],[.07,.06],[.45,.06],[.62,.06]];const from=a[s],to=a[Math.min(3,s+1)];const t=Math.max(0,Math.min(1,(phase-[0,.21,.43,.70][s])*6));
+  ghostAt(from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t);ghostStep(s);if(s===2)addr.value='/portfolio'.slice(0,Math.ceil(Math.min(1,(phase-.43)/.2)*10));}
+ if(scene===6)out('#concurrent-2',phase<.3?'Sizing fixture':phase<.59?'Opening draft':'Checking menu');
+ if(scene===7){drawCheck();all('.phone-glass').forEach(g=>g.style.setProperty('--pw',String(g.clientWidth-(innerWidth<=760?10:14))));}
+ if(scene===8)$('.reveal').style.setProperty('--open',String(Math.min(1,Math.max(0,(phase-.05)/.35))));
 }
 function enter(i:number){
  const prior=scene;scene=i;line=-2;voice.pause();voice.warm(i);voice.warm(i+1);ambient.cue(i);
- root.dataset.shot=String(i);write('#shot-current',num(i));
- shots.forEach((s,j)=>s.hidden=i!==j);
+ root.dataset.shot=String(i);write('#shot-current',num(i));write('#shot-name',story[i].name);
+ moments$.forEach((m,j)=>m.hidden=i!==j);
  chapters.forEach((a,j)=>j===i?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current'));
- if(prior===5){ghostEpoch++;cursorOverride=false;autoGhost=-1;}
+ if(prior===5||i===5){ghostEpoch++;cursorOverride=false;autoGhost=-1;resetDesk();}
  if(i===4){buildStage=-1;manualBuild=false;}
- if(i===7){manualCheck=false;void runChecks();}
- if(i===8){setFrame('handoff-frame',edition());void runChecks();}
- if(i!==9)world?.setPath([]);
+ if(i===7){manualCheck=false;setFrame('draft-frame',edition(false));setFrame('final-frame',edition());void runChecks();}else{setFrame('draft-frame','about:blank');setFrame('final-frame','about:blank');}
+ setFrame('handoff-frame',i===8||i===11?edition():'about:blank');if(i===8)void runChecks();
+ if(i!==9)world?.setPath(0);else walk(walked);
+ const subtitle=$('.subtitle');subtitle.classList.remove('on');
 }
 function sync(){
- raf=0;const y=scrollY;
- let i=0;while(i+1<beats.length&&beats[i+1].offsetTop<=y+1)i++;
- const span=(beats[i+1]?.offsetTop??beats[i].offsetTop+beats[i].offsetHeight)-beats[i].offsetTop;
- const p=Math.min(1,Math.max(0,(y-beats[i].offsetTop)/Math.max(1,span)));
- const backwards=y<prevY-1;prevY=y;phase=p;
+ raf=0;const y=scrollY;let i=0;while(i+1<beats.length&&beats[i+1].offsetTop<=y+1)i++;
+ const span=(beats[i+1]?.offsetTop??beats[i].offsetTop+beats[i].offsetHeight-innerHeight)-beats[i].offsetTop;
+ const p=Math.min(1,Math.max(0,(y-beats[i].offsetTop)/Math.max(1,span)));const back=y<prevY-1;prevY=y;phase=p;
  if(i!==scene)enter(i);
- const list=story[i].lines;const n=findLast(list,s=>s[0]<=p+.004);
- // At chapter entry the first subtitle is already readable; audio still waits for its mark.
- const visible=Math.max(0,n);
- if(line!==visible&&list.length){line=visible;shots[i].querySelector('.speaker span')!.textContent=list[line][1];shots[i].querySelector('.line')!.textContent=list[line][2];}
- if(backwards)voice.pause();
- else if(n>=0){const seek=(p-list[n][0])*durations[i]/1000;if(playing||seek<manualSpeechTolerance)voice.play(i,n,playing?seek:0,playing);}
- const drift=i===0||i===10?p:Math.max(0,(p-.69)/.31),a=story[i].pose,b=story[i+1]?.pose??a;
- const t=drift*drift*(3-2*drift);lastPose=a+(b-a)*t;
- world?.setScroll(lastPose);
+ const list=story[i].lines,n=findLast(list,s=>s[0]<=p+.004),sub=$('.subtitle');
+ if(n<0){sub.classList.remove('on');line=-1;}
+ else if(line!==n){line=n;sub.querySelector('.who')!.textContent=list[n][1];sub.querySelector('.said')!.textContent=list[n][2];sub.dataset.who=list[n][1];sub.classList.remove('on');void sub.offsetWidth;sub.classList.add('on');}
+ if(back)voice.pause();else if(n>=0){const seek=(p-list[n][0])*durations[i]/1000;if(playing||seek<1.05)voice.play(i,n,playing?seek:0,playing);}
+ // Scenes hold their shot, then hand over to the next keyframe in the last 30%.
+ const v=i+(i===N-1?0:Math.max(0,(p-.7)/.3));world?.setScroll(v);root.style.setProperty('--phase',p.toFixed(3));
  drawState();root.style.setProperty('--progress',`${Math.min(100,(starts[i]+p*durations[i])/finish*100)}%`);
 }
-function queue(){if(!raf)raf=requestAnimationFrame(sync);}
+const queue=()=>{if(!raf)raf=requestAnimationFrame(sync);};
 for(const e of ['scroll','resize','pageshow'])addEventListener(e,queue,{passive:true});
-function seek(ms:number){let i=findLast(starts,s=>s<=ms);i=Math.max(0,i);const ratio=Math.min(.999,(ms-starts[i])/durations[i]);const size=(beats[i+1]?.offsetTop??beats[i].offsetTop+beats[i].offsetHeight)-beats[i].offsetTop;scrollTo({top:Math.round(beats[i].offsetTop+size*ratio),behavior:'instant'});}
-function stop(){playing=false;cancelAnimationFrame(playFrame);play.setAttribute('aria-pressed','false');play.textContent='▶ PLAY';voice.pause();}
+function seek(ms:number){const i=Math.max(0,findLast(starts,s=>s<=ms)),r=Math.min(.999,(ms-starts[i])/durations[i]);const size=(beats[i+1]?.offsetTop??beats[i].offsetTop+beats[i].offsetHeight-innerHeight)-beats[i].offsetTop;scrollTo({top:Math.round(beats[i].offsetTop+size*r),behavior:'instant'});}
+function stop(){if(!playing)return;playing=false;cancelAnimationFrame(playFrame);play.setAttribute('aria-pressed','false');play.textContent='Play';voice.pause();}
 function advance(now:number){if(!playing)return;if(lastInstant)elapsed+=Math.min(70,now-lastInstant);lastInstant=now;seek(Math.min(finish,elapsed));queue();if(elapsed>=finish){stop();return;}playFrame=requestAnimationFrame(advance);}
-function start(reset=false){if(playing)stop();if(reset||scene===11){voice.reset();elapsed=0;seek(0);sync();}else elapsed=starts[Math.max(0,scene)]+phase*durations[Math.max(0,scene)];playing=true;lastInstant=0;play.setAttribute('aria-pressed','true');play.textContent='Ⅱ PAUSE';playFrame=requestAnimationFrame(advance);}
+function start(reset=false){stop();if(reset||scene===N-1){voice.reset();elapsed=0;seek(0);sync();}else elapsed=starts[Math.max(0,scene)]+phase*durations[Math.max(0,scene)];playing=true;lastInstant=0;play.setAttribute('aria-pressed','true');play.textContent='Pause';playFrame=requestAnimationFrame(advance);}
 play.onclick=()=>playing?stop():start();
-for(const e of ['wheel','touchstart'])addEventListener(e,()=>{if(playing)stop();},{passive:true});
-addEventListener('keydown',e=>{if(playing&&['Escape','ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key)&&!(e.target===play&&e.key===' '))stop();});
+for(const e of ['wheel','touchstart'])addEventListener(e,()=>stop(),{passive:true});
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)||(e.key===' '&&e.target===document.body))stop();});
 addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('a[href^="#"]'))stop();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();cancelAnimationFrame(visual);}else if(voice.enabled)visual=requestAnimationFrame(wave);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();cancelAnimationFrame(wavef);}else if(voice.enabled)wavef=requestAnimationFrame(wave);});
 const menu=$('#index'),toggle=$<HTMLButtonElement>('#index-toggle');
 function toggleIndex(on:boolean){menu.hidden=!on;toggle.setAttribute('aria-expanded',String(on));}
-toggle.onclick=()=>toggleIndex(menu.hasAttribute('hidden'));
+toggle.onclick=()=>toggleIndex(menu.hasAttribute("hidden"));
 chapters.forEach(a=>a.onclick=()=>{toggleIndex(false);toggle.focus({preventScroll:true});});
 $('#replay').onclick=()=>{toggleIndex(false);start(true);};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){toggleIndex(false);toggle.focus();}});
-function wave(){if(!voice.enabled||document.hidden)return;const values=voice.meter();shots[scene]?.querySelectorAll<HTMLElement>('.meter i').forEach((b,i)=>b.style.setProperty('--amp',String(.12+values[i]*.88)));world?.setVoice(story[scene]?.lines[line]?.[1]==='Thozha'?Math.max(...values):0);visual=requestAnimationFrame(wave);}
-function setVolume(){voice.volume(volume);ambient.setVolume(volume*.54);}
- sound.onclick=async()=>{if(voice.enabled){voice.mute();ambient.setEnabled(false);cancelAnimationFrame(visual);world?.setVoice(0);sound.setAttribute('aria-pressed','false');write('#sound-label','SOUND OFF');return;}
- try{sound.disabled=true;await Promise.all([voice.enable(),ambient.enable()]);setVolume();sound.setAttribute('aria-pressed','true');write('#sound-label','SOUND ON');voice.warm(scene);voice.warm(scene+1);const n=findLast(story[scene]?.lines??[],l=>l[0]<=phase);if(n>=0)voice.play(scene,n,0,true);else if(scene===0)voice.play(0,0);visual=requestAnimationFrame(wave);}catch{voice.mute();ambient.setEnabled(false);write('#sound-label','SOUND UNAVAILABLE');}finally{sound.disabled=false;}};
-$('#volume').oninput=e=>{volume=+(e.target as HTMLInputElement).value;setVolume();};
+function wave(){if(!voice.enabled||document.hidden)return;const vals=voice.meter();all('.subtitle .wave i').forEach((b,i)=>b.style.setProperty('--amp',String(.1+(vals[i%8]??0)*.9)));
+ world?.setVoice(story[scene]?.lines[line]?.[1]==='Thozha'?Math.max(...vals):0);wavef=requestAnimationFrame(wave);}
+const setVolume=()=>{voice.volume(volume);ambient.setVolume(volume*.5);};
+sound.onclick=async()=>{if(voice.enabled){voice.mute();ambient.setEnabled(false);cancelAnimationFrame(wavef);world?.setVoice(0);sound.setAttribute('aria-pressed','false');write('#sound-label','Sound off');return;}
+ try{sound.disabled=true;await Promise.all([voice.enable(),ambient.enable()]);setVolume();sound.setAttribute('aria-pressed','true');write('#sound-label','Sound on');voice.warm(scene);voice.warm(scene+1);
+  const n=findLast(story[scene]?.lines??[],l=>l[0]<=phase);if(n>=0)voice.play(scene,n,0,true);wavef=requestAnimationFrame(wave);}
+ catch{voice.mute();ambient.setEnabled(false);write('#sound-label','Sound unavailable');}finally{sound.disabled=false;}};
+$<HTMLInputElement>('#volume').oninput=e=>{volume=+(e.target as HTMLInputElement).value;setVolume();};
+const loader=$('#loader');const hideLoader=()=>loader.classList.add('done');
+$('#skip-3d').onclick=()=>{still=true;hideLoader();void graphics();};
 async function graphics(){
  const key=++ticket;world?.dispose();world=undefined;root.classList.remove('live','graphics-fallback');
  const off=still||motion.matches;root.classList.toggle('still',off);$('#graphics').setAttribute('aria-pressed',String(off));
- const fallback=()=>{root.classList.remove('live');root.classList.add('graphics-fallback');write('#graphics-status',' / STILLS');};
+ const fallback=()=>{root.classList.remove('live');root.classList.add('graphics-fallback');hideLoader();};
  if(off){fallback();return;}
+ const slow=setTimeout(()=>{if(key===ticket&&!world)write('#load-label','Still loading — you can continue without 3D');},6000);
  try{const {createWorld}=await import('./world');if(key!==ticket)return;
- const g=await createWorld($<HTMLCanvasElement>('#world'),()=>{if(key===ticket){world=undefined;fallback();}});
- if(key!==ticket){g.dispose();return;}world=g;g.setScroll(lastPose);g.setAgent(agent);g.start();drawState();root.classList.add('live');write('#graphics-status','');
- }catch{if(key===ticket)fallback();}
+  const g=await createWorld($<HTMLCanvasElement>('#world'),()=>{if(key===ticket){world=undefined;fallback();}},n=>{$('#load-bar').style.width=`${Math.round(n*100)}%`;write('#load-label',`Loading figure ${Math.round(n*100)}%`);});
+  if(key!==ticket){g.dispose();return;}world=g;sync();g.setAgent(agent);g.start();root.classList.add('live');hideLoader();
+ }catch{if(key===ticket)fallback();}finally{clearTimeout(slow);}
 }
-$('#graphics').onclick=()=>{still=!still;void graphics();};motion.addEventListener('change',()=>void graphics());sync();void graphics();
+$('#graphics').onclick=()=>{still=!still;void graphics();};motion.addEventListener('change',()=>void graphics());
+drawApproval();sync();void graphics();
