@@ -9,10 +9,10 @@ const shots:number[][]=[
  [-1.75,3.15,3.55, .25,3.30,0.0, 31, 1,1,0,0],    // 01 Conversation — three-quarter, shoulder and face
  [1.45,3.82,.95, -.55,3.70,-.9, 27, 1,1,0,1],     // 02 Understanding — profile ECU, the two minds behind
  [4.6,6.6,7.6,   0.0,2.75,-1.2, 33, 1,.85,0,.35], // 03 Delegation — high wide, agents leave the chest
- [-2.2,2.35,-2.6, -2.9,2.3,-10, 39, 1,.25,0,0],   // 04 The build — down the corridor, away from the figure
+ [-1.85,2.15,-4.0, -2.75,2.0,-10, 40, 1,.10,0,0],   // 04 The build — down the corridor, away from the figure
  [-1.05,3.95,-1.55, .9,3.1,3.2, 34, 1,1,0,0],     // 05 Desktop — over the shoulder
  [2.75,3.78,1.55, 0.0,3.62,.05, 30, 1,1,0,.2],    // 06 While it works — profile portrait, agents still orbit
- [-3.3,1.15,4.4, .35,2.95,0.0, 33, 1,1,0,0],      // 07 Verification — low tracking
+ [-3.3,1.70,4.4, 1.22,2.80,0.0, 36, 1,.72,0,0],      // 07 Verification — low tracking
  [0.15,2.95,6.4, 1.45,2.85,0.0, 34, 1,1,0,0],     // 08 Handoff — figure left, reveal right
  [.6,7.9,3.3,    0.0,3.35,0.0, 36, 1,1,0,0],      // 09 Teach — from above, the learned path
  [0.0,3.72,2.7,  0.0,3.66,0.0, 30, 1,1,0,0],      // 10 Ready — calm frontal portrait

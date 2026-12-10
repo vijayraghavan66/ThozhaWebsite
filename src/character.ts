@@ -42,7 +42,12 @@ export function performer(joints:Joint[]){
   by.head.rotation.y+=look.x*.22*aware+sac;by.head.rotation.x+=-look.y*.10*aware-voice*.03+Math.sin(time*.5)*.012;
   by.neck01.rotation.y+=look.x*.08*aware;
   if(by['eye.L']){const ex=-look.y*.12*aware,ey=look.x*.26*aware+sac*2;by['eye.L'].rotation.set(ex,ey,0);by['eye.R'].rotation.set(ex,ey,0);}
-  if(by.jaw)by.jaw.rotation.x=voice*.13;
+  // Speech leads the head by a small amount; opposite shoulder follows the sternum.
+  const conversational=1-T.MathUtils.smoothstep(Math.abs(v-1.5),.8,2.5);
+  by.spine03.rotation.x-=voice*.018*conversational;
+  by.neck01.rotation.x-=voice*.024*conversational;
+  by['clavicle.R'].rotation.z+=voice*.016*conversational;
+  if(by.jaw)by.jaw.rotation.x=voice*.16;
   const curl=T.MathUtils.lerp(fingerCurl[i],fingerCurl[i+1],f);
   for(const side of ['L','R'])for(let finger=1;finger<=5;finger++)for(let seg=1;seg<=3;seg++){
    const b=by[`finger${finger}-${seg}.${side}`];if(!b)continue;
@@ -90,7 +95,7 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
  for(const [name,array,size] of [['position',positions,3],['normal',normals,3],['aSeed',seed,3],['aIndex',index,4],['aWeight',weight,4],['aLetter',letters,3]] as const)g.setAttribute(name,new T.BufferAttribute(array,size));
  const u={uBones:{value:rig.skeleton.boneTexture},uTime:{value:0},uForm:{value:1},uPresence:{value:1},uMorph:{value:0},uPixel:{value:1},
   uForce:{value:0},uHold:{value:0},uHit:{value:new T.Vector3(20,20,20)},uVel:{value:new T.Vector3()},uPulse:{value:0},uSignal:{value:0},uLetterScale:{value:1},
-  uKeyTone:{value:new T.Color(0xe1e4f6)},uRimTone:{value:new T.Color(0xb4bce7)},uKey:{value:new T.Vector3(-.45,.75,.48).normalize()},uRim:{value:new T.Vector3(.7,.3,-.65).normalize()},uDissolve:{value:0},uFlow:{value:null as T.Texture|null}};
+  uBlink:{value:0},uKeyTone:{value:new T.Color(0xe1e4f6)},uRimTone:{value:new T.Color(0xb4bce7)},uKey:{value:new T.Vector3(-.45,.75,.48).normalize()},uRim:{value:new T.Vector3(.7,.3,-.65).normalize()},uDissolve:{value:0},uFlow:{value:null as T.Texture|null}};
  const material=new T.ShaderMaterial({uniforms:u,glslVersion:T.GLSL3,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`
  in vec3 aSeed,aLetter;in vec4 aIndex,aWeight;
  uniform vec3 uHit,uVel,uKey,uRim;uniform sampler2D uFlow;
@@ -146,6 +151,7 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
   vCool=clamp(rim*.8+vSignal,0.,1.);
   float lowFade=smoothstep(.05,.9,rest.y);
   vAlpha=mix(.22,.52,f)*uPresence*(1.-shed*.75)*lowFade*(.86+.14*aSeed.y);
+  vAlpha*=mix(1.,mix(.29,.12,face),smoothstep(.82,1.,uForm)*(1.-uDissolve));
   vAlpha=mix(vAlpha,.78*(.85+.15*aSeed.y),m);vLight+=swirl*.35;
   gl_PointSize=clamp((1.05+aSeed.y*.3)*uPixel*(4.6/max(1.4,-mv.z))*(1.-face*.2),1.,4.2);
  }`,fragmentShader:`in float vAlpha,vLight,vSignal,vCool;out vec4 result;
@@ -161,14 +167,33 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
  sg.setAttribute('position',new T.BufferAttribute(sp,3));sg.setAttribute('normal',new T.BufferAttribute(sn,3));sg.setAttribute('aIndex',new T.BufferAttribute(si,4));sg.setAttribute('aWeight',new T.BufferAttribute(sw,4));sg.setIndex(new T.BufferAttribute(new Uint16Array(surface.slice(2+vertexCount*14)),1));
  const shellOpacity={value:1};
  const shell=new T.Mesh(sg,new T.ShaderMaterial({uniforms:{...u,shellOpacity},glslVersion:T.GLSL3,transparent:true,vertexShader:`
- in vec4 aIndex,aWeight;uniform vec3 uHit;uniform float uForce,uHold;out vec3 vn,vw;
+ in vec4 aIndex,aWeight;uniform vec3 uHit;uniform float uForce,uHold;out vec3 vn,vw,rest;
  ${boneCode}
  void main(){mat4 b=skinning(aIndex,aWeight);vec3 n=normalize(mat3(b)*normal),p=(b*vec4(position,1.)).xyz-n*.008;
   vec3 d=p-uHit;float r=length(d);p+=d/max(.08,r)*exp(-r*r*7.)*(uForce*.22-uHold*.16);
-  vn=n;vec4 w=modelMatrix*vec4(p,1.);vw=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`in vec3 vn,vw;out vec4 result;uniform float shellOpacity;uniform vec3 uKey,uRim,uKeyTone,uRimTone;
+  rest=position;vn=n;vec4 w=modelMatrix*vec4(p,1.);vw=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`in vec3 vn,vw,rest;out vec4 result;uniform float shellOpacity,uBlink;uniform vec3 uKey,uRim,uKeyTone,uRimTone;
  void main(){vec3 n=normalize(vn);float fr=pow(1.-max(0.,dot(n,vw)),3.);float k=max(0.,dot(n,uKey));float r=pow(max(0.,dot(n,uRim)),2.);
-  vec3 c=vec3(.015,.017,.021)+uKeyTone*.23*k+uRimTone*.29*r*fr+vec3(.045)*fr;result=vec4(c,shellOpacity);}`}));
+  // A charcoal stage costume, not a uniform plastic finish. The material boundary uses rest-space
+  // coordinates so the collar moves with the rig instead of sliding as the actor turns.
+  float collar=rest.y-(3.40-.10*exp(-abs(rest.x)*9.));
+  float skin=smoothstep(-.016,.018,collar)*(1.-smoothstep(.27,.38,abs(rest.x)));
+  float hem=rest.y-(3.18-.26*abs(rest.x));
+  float seam=exp(-abs(hem)*120.)*.022+exp(-abs(rest.x)*155.)*.014;
+  float fill=max(0.,dot(n,normalize(vec3(.2,-.2,1.))));
+  vec3 cloth=vec3(.013,.019,.029)+uKeyTone*(.081*k+.028*fill)+uRimTone*.19*r*fr+seam;
+  vec3 face=vec3(.066,.035,.029)+uKeyTone*vec3(.22,.139,.111)*k+uRimTone*.20*r*fr+vec3(.04,.023,.019)*fill;
+  float eye=min(distance(rest,vec3(.0732,3.7685,.2964)),distance(rest,vec3(-.0732,3.7685,.2964)));
+  face*=1.-.29*(1.-smoothstep(.022,.054,eye));
+  float dx=abs(rest.x)-.0732,dy=rest.y-3.7685;
+  float iris=1.-smoothstep(.010,.016,length(vec2(dx,dy*1.6)));
+  float lid=1.-smoothstep(.001,.005,abs(dy)-.007*(1.-uBlink));
+  face=mix(face,vec3(.031,.023,.020),iris*lid*smoothstep(.282,.304,rest.z)*.78);
+  // Broad, antialiased hairline, not particle noise; follow the original skull silhouette.
+  float hairline=mix(3.76,3.92,smoothstep(.00,.30,rest.z))-.022*rest.x;
+  float hair=smoothstep(-.012,.018,rest.y-hairline);
+  face=mix(face,vec3(.018,.013,.013)+uKeyTone*.065*k+uRimTone*.13*fr*r,hair);
+  result=vec4(mix(cloth,face,skin),shellOpacity);}`}));
  shell.frustumCulled=false;shell.renderOrder=2;
  return {points,shell,shellOpacity,u,count};
 }

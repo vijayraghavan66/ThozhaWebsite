@@ -1,0 +1,20 @@
+/* Keep the evidence at the focal plane; the workbench and the actor remain behind it. */
+[data-shot='4'] .codewall {
+  transform: none;
+  bottom: auto;
+  height: min(43vh, 400px);
+  padding: 18px;
+  border: 1px solid #b4bbd142;
+  border-radius: 12px;
+  background: #0d1219e8;
+  mask: none;
+  box-shadow: 0 24px 90px #0007;
+}
+[data-shot='4'] .codewall .editor { scrollbar-width: thin; }
+@media (min-width: 761px) {
+  [data-shot='7'] .phones { top: 45%; right: max(var(--pad), 7vw); }
+  [data-shot='7'] .subtitle { left: max(var(--pad), 7vw); transform: none; width: min(36vw, 475px); text-align: left; }
+}
+@media (max-width: 760px) {
+  [data-shot='4'] .codewall { padding: 10px; height: min(38svh, 300px); }
+}

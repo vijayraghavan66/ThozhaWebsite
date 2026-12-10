@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 /**
  * "The Hall" — an obsidian nave of brushed-titanium fins converging on one horizontal line of light.
  * Monochrome by design: obsidian, titanium, off-white; a single cold violet accent lives only in the
@@ -76,8 +77,14 @@ export function environment(){
   strip.position.set(-side*.056,0,1.34);wing.add(strip);
   return {wing,strip,side};
  });
+ const bench=new T.Group();bench.position.set(-1.55,0,-10.5);bench.visible=false;stage.add(bench);
+ const stand=new T.Mesh(new T.CylinderGeometry(.92,1.04,1.1,48),titanium);stand.position.y=.55;bench.add(stand);
+ const top=new T.Mesh(new T.CylinderGeometry(.95,.95,.075,48),new T.MeshStandardMaterial({color:0x48433c,metalness:.35,roughness:.39}));top.position.y=1.12;bench.add(top);
+ const worklight=new T.SpotLight(0xffd5a8,0,7,.50,.82,1.7);worklight.position.set(0,3.42,0);worklight.target.position.set(0,1,0);bench.add(worklight,worklight.target);
+ const loadPractical=()=>new GLTFLoader().loadAsync('/models/practical/lamp.gltf');
  const fog=new T.FogExp2(0x060708,.026);
- function dress(time:number,hit:T.Vector3,impact:number,dark:number,cursor:T.Vector2,force:number,aspect:number,pixel:number,opening:number){
+ function dress(time:number,hit:T.Vector3,impact:number,dark:number,cursor:T.Vector2,force:number,aspect:number,pixel:number,opening:number,work:number){
+  bench.visible=work>.05;worklight.intensity=22*work;
   for(const {wing,strip,side} of wings){
    wing.visible=dark<.55;
    wing.position.set(side*(2.25+1.16*opening),3.6,-3.6-1.4*opening);
@@ -89,5 +96,5 @@ export function environment(){
   dustU.uTime.value=time;dustU.uCursor.value.copy(cursor);dustU.uForce.value=force;dustU.uAspect.value=aspect;dustU.uPixel.value=pixel;
   cursorLight.position.copy(hit);cursorLight.intensity=hit.z>15?0:2+impact*6;
  }
- return {stage,fog,dress,key,rim,practical};
+ return {stage,fog,dress,key,rim,practical,bench,loadPractical};
 }

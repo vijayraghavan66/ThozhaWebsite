@@ -6,6 +6,13 @@ export class Voice {
  private analyser?:AnalyserNode;
  private gain?:GainNode;
  private samples=new Uint8Array(256);
+ private waveform=new Float32Array(256);
+ envelope(){
+  if(!this.enabled||!this.analyser||this.player.paused||this.player.ended)return 0;
+  this.analyser.getFloatTimeDomainData(this.waveform);
+  let energy=0;for(const sample of this.waveform)energy+=sample*sample;
+  return Math.min(1,Math.max(0,(Math.sqrt(energy/this.waveform.length)-.012)*6));
+ }
  private player=new Audio();
  private current='';
  private stopped=new Set<string>();

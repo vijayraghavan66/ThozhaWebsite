@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import {readFileSync,mkdirSync,renameSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {spawnSync} from 'node:child_process';
-const dir='artifacts/v4/film';mkdirSync(dir,{recursive:true});
+const dir=process.env.THOZHA_FILM_DIR??'artifacts/v4/film';mkdirSync(dir,{recursive:true});
 const {story}=await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(readFileSync(new URL('../src/story.ts',import.meta.url),'utf8')))}`);
 const url=process.env.THOZHA_URL??'http://127.0.0.1:4194';
 const browser=await chromium.launch({channel:'chrome',headless:true});

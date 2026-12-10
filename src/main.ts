@@ -1,4 +1,5 @@
 import './film.css';
+import './v5-stage.css';
 import {story,agents,workflow,project,capabilities} from './story';
 import {Atmosphere} from './audio';
 import {Voice} from './voice';
@@ -172,7 +173,7 @@ chapters.forEach(a=>a.onclick=()=>{toggleIndex(false);toggle.focus({preventScrol
 $('#replay').onclick=()=>{toggleIndex(false);start(true);};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){toggleIndex(false);toggle.focus();}});
 function wave(){if(!voice.enabled||document.hidden)return;const vals=voice.meter();all('.subtitle .wave i').forEach((b,i)=>b.style.setProperty('--amp',String(.1+(vals[i%8]??0)*.9)));
- world?.setVoice(story[scene]?.lines[line]?.[1]==='Thozha'?Math.max(...vals):0);wavef=requestAnimationFrame(wave);}
+ world?.setVoice(story[scene]?.lines[line]?.[1]==='Thozha'?voice.envelope():0);wavef=requestAnimationFrame(wave);}
 const setVolume=()=>{voice.volume(volume);ambient.setVolume(volume*.5);};
 sound.onclick=async()=>{if(voice.enabled){voice.mute();ambient.setEnabled(false);cancelAnimationFrame(wavef);world?.setVoice(0);sound.setAttribute('aria-pressed','false');write('#sound-label','Sound off');return;}
  try{sound.disabled=true;await Promise.all([voice.enable(),ambient.enable()]);setVolume();sound.setAttribute('aria-pressed','true');write('#sound-label','Sound on');voice.warm(scene);voice.warm(scene+1);

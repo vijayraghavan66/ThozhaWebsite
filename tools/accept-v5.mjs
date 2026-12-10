@@ -1,0 +1,54 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+
+const url=process.env.THOZHA_URL??'http://127.0.0.1:4197';
+const dir='artifacts/v5/acceptance';
+await mkdir(dir,{recursive:true});
+const browser=await chromium.launch({channel:'chrome'});
+const p=await browser.newPage({viewport:{width:1200,height:750}});
+const errors=[];
+p.on('pageerror',e=>errors.push(e.message));
+p.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
+const profile=()=>p.evaluate(()=>window.thozhaProfile);
+const summary=a=>{const s=[...a].sort((a,b)=>a-b);return {count:s.length,p50:s[Math.floor(s.length*.5)],p95:s[Math.floor(s.length*.95)]};};
+const distance=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+try{
+ await p.goto(`${url}/?profile#scene-03`);
+ await p.waitForFunction(()=>document.documentElement.classList.contains('live')&&Math.abs(window.thozhaProfile?.pose-3)<.02&&document.querySelector('#world').dataset.practical==='loaded');
+ await p.mouse.move(880,400);
+ await p.mouse.move(965,530,{steps:18});
+ await p.waitForFunction(()=>window.thozhaProfile.flow>.01);
+ await p.screenshot({path:`${dir}/wake.jpg`});
+ await p.waitForFunction(()=>window.thozhaProfile.flow<.001);
+ const xy=await p.evaluate(()=>[0,1,2].map(i=>['x','y'].map(axis=>parseFloat(document.documentElement.style.getPropertyValue(`--agent${i}-${axis}`)))));
+ const pt=xy.find(([x,y])=>x>180&&x<1050&&y>90&&y<600);
+ assert(pt,'visible satellite');
+ await p.mouse.move(...pt);await p.mouse.down();
+ await p.waitForFunction(()=>Number(document.querySelector('#world').dataset.drag)>=0);
+ const i=Number(await p.locator('#world').getAttribute('data-drag'));
+ const home=(await profile()).agents[i];
+ await p.mouse.move(pt[0]+115,pt[1]+92,{steps:14});
+ await p.waitForFunction(({i,home})=>Math.hypot(...window.thozhaProfile.agents[i].map((x,j)=>x-home[j]))>.25,{i,home});
+ const pulled=(await profile()).agents[i];
+ await p.screenshot({path:`${dir}/drag.jpg`});
+ await p.mouse.up();
+ await p.waitForFunction(()=>document.querySelector('#world').dataset.drag==='-1');
+ await p.mouse.move(1140,666);
+ await p.waitForFunction(({i,home})=>Math.hypot(...window.thozhaProfile.agents[i].map((x,j)=>x-home[j]))<.24,{i,home});
+ const released=(await profile()).agents[i];
+ const pointer=summary((await profile()).submitted.pointer);
+ await p.evaluate(()=>window.scrollTo(0,0));
+ await p.waitForFunction(()=>window.thozhaProfile.pose===0);
+ await p.mouse.move(1150,600);
+ const frameProfile=await p.evaluate(async()=>{
+  const w=window.thozhaProfile;w.submitted.scroll.length=0;w.submitted.render.length=0;w.frames.length=0;
+  const end=document.querySelector('#scene-11').offsetTop,start=performance.now();
+  await new Promise(resolve=>{function frame(now){const t=Math.min(1,(now-start)/9000);scrollTo(0,t*end);if(t<1)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  return window.thozhaProfile;
+ });
+ assert.deepEqual(errors,[]);
+ const report={chrome:browser.version(),wake:'energized and decayed',drag:{satellite:i,displacement:distance(home,pulled),residual:distance(home,released)},eventToCpuSubmissionMs:{pointer,scroll:summary(frameProfile.submitted.scroll)},continuousScrollMs:{frameInterval:summary(frameProfile.frames),cpuRenderSubmission:summary(frameProfile.submitted.render)},errors};
+ await writeFile(`${dir}/report.json`,JSON.stringify(report,null,2));console.log(report);
+}finally{await browser.close();}

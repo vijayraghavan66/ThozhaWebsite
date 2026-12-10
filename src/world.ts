@@ -32,6 +32,8 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  scene.background=new T.Color(0x060708);scene.fog=hall.fog;scene.add(hall.stage,body.shell,body.points,sys.root);
  canvas.dataset.resonator='loading';
  void sys.load(signal).then(()=>{if(!stopped)canvas.dataset.resonator='loaded';}).catch(()=>{if(!stopped)canvas.dataset.resonator='procedural';});
+ canvas.dataset.practical='loading';
+ void hall.loadPractical().then(({scene:lamp})=>{if(stopped){disposeTree(lamp);return;}lamp.position.y=3.13;hall.bench.add(lamp);canvas.dataset.practical='loaded';}).catch(()=>{if(!stopped)canvas.dataset.practical='procedural';});
  let env:T.Texture|undefined;
  void new HDRLoader().loadAsync('/models/studio-small-09.hdr').then(t=>{if(stopped){t.dispose();return;}env=t;t.mapping=T.EquirectangularReflectionMapping;scene.environment=t;scene.environmentIntensity=.55;}).catch(()=>{});
  const params=new URLSearchParams(location.search),quality=params.get('quality'),profiler=params.has('profile'),mobile=()=>innerWidth<=760;
@@ -45,6 +47,10 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  const ndc=new T.Vector2(9,9),prevNdc=new T.Vector2(),look=new T.Vector2(),ray=new T.Raycaster(),hit=new T.Vector3(20,20,20),aim=new T.Vector3(),vel=new T.Vector3(),last3=new T.Vector3(),plane=new T.Plane(),floorHit=new T.Vector3(0,0,40),screen=new T.Vector3();
  let dragging=-1,force=0,hold=0,power=0,pressed=false,active=false,target=0,v=0,charge=0,time=0,raf=0,last=0,stopped=false,started=false,streak=0,sample=0,voice=0,voiceTarget=0,sel=-1,ripple=0;
  const born=performance.now(),root=document.documentElement;
+ const submitted={pointer:[] as number[],scroll:[] as number[],render:[] as number[]};
+ let pointerAt:number|undefined,scrollAt:number|undefined;
+ const measure=(a:number[],n:number)=>{a.push(n);if(a.length>720)a.shift();};
+ function scrollInput(e:Event){if(profiler&&scrollAt===undefined)scrollAt=e.timeStamp;}
  const flow=flowField(renderer);body.u.uFlow.value=flow.texture;grade.uniforms.uFlow.value=flow.texture;
  function fit(){if(mobile()&&!quality)level=0;const w=canvas.clientWidth,h=canvas.clientHeight;const dpr=Math.min(devicePixelRatio,dprs[level]);renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);composer.setPixelRatio(dpr);composer.setSize(w,h);bloomPass.enabled=bloom[level]>0;camera.aspect=w/Math.max(1,h);body.points.geometry.setDrawRange(0,counts[level]);body.u.uPixel.value=dpr;body.u.uLetterScale.value=Math.min(1,camera.aspect*.78);canvas.dataset.particles=String(counts[level]);}
  /** Projects a world point to CSS pixels and stores it as custom properties for DOM anchoring. */
@@ -68,25 +74,31 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
   power=T.MathUtils.damp(power,0,3.6,dt);force=T.MathUtils.damp(force,power,10,dt);hold=T.MathUtils.damp(hold,pressed?1:0,7,dt);charge=T.MathUtils.damp(charge,0,1.8,dt);ripple=T.MathUtils.damp(ripple,0,1.4,dt);
   voice=T.MathUtils.damp(voice,voiceTarget,12,dt);rig.pose(v,time,look,hold,voice);
   const u=body.u;u.uTime.value=time;u.uForm.value=shot.form+(v<1?(1-shot.form)*.0:0);u.uPresence.value=shot.presence;u.uMorph.value=shot.morph;
+  const blink=(time+.75)%4.7;
+  u.uBlink.value=T.MathUtils.smoothstep(blink,4.43,4.50)*(1-T.MathUtils.smoothstep(blink,4.51,4.63));
   u.uDissolve.value=envelope(v,4,.75);u.uSignal.value=.18+envelope(v,2)*.9+envelope(v,6)*.5+voice*.6+charge*.4;
   u.uHit.value.copy(hit);u.uVel.value.copy(vel);u.uHold.value=hold;u.uForce.value=force;u.uPulse.value=charge;
   const op=T.MathUtils.smoothstep(u.uForm.value,.85,1)*shot.presence*(1-shot.morph)*(1-u.uDissolve.value*.9);
   body.shell.visible=op>.04;body.shellOpacity.value=op*.97;body.shell.material.depthWrite=op>.6;
   const wings=cue(v,hall.key.color,hall.rim.color,hall.practical,study);
   u.uKeyTone.value.copy(hall.key.color);u.uRimTone.value.copy(hall.rim.color);
-  hall.dress(time,floorHit,ripple+force*.5,shot.morph*.8,ndc,force+hold,camera.aspect,renderer.getPixelRatio(),wings);
+  hall.dress(time,floorHit,ripple+force*.5,shot.morph*.8,ndc,force+hold,camera.aspect,renderer.getPixelRatio(),wings,envelope(v,4,.85));
   if(dragging>=0&&active){ray.setFromCamera(ndc,camera);const dp=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(aim).negate(),sys.sats[dragging].position);if(ray.ray.intersectPlane(dp,aim))sys.hold(dragging,aim);}
   sys.update(time,dt,{minds:shot.systems,agents:Math.max(envelope(v,3,1.1),envelope(v,6,.8)*.8,envelope(v,7,.7)*.6),learning:envelope(v,9,.8)},sel,rig.chest,active?hit:undefined,force);
   flow.step(dt,ndc,active,hold,camera.aspect);body.u.uFlow.value=flow.texture;grade.uniforms.uFlow.value=flow.texture;
   grade.uniforms.uTime.value=time%10;
   anchor('hand',rig.hand);anchor('head',rig.head);anchor('chest',rig.chest);
   sys.sats.forEach((s,i)=>anchor(`agent${i}`,s.position));
+  const renderAt=profiler?performance.now():0;
   composer.render();
-  if(profiler)(window as Window&{thozhaProfile?:object}).thozhaProfile={flow:flow.energy,target,quality:level,frames:frameTimes,particles:counts[level],dpr:renderer.getPixelRatio(),draws:renderer.info.render.calls,points:renderer.info.render.points,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,msSinceWorldCreated:now-born,pose:v,hold,force,hand:rig.hand.toArray(),camera:camera.position.toArray(),hit:hit.toArray()};
+  if(profiler){const end=performance.now();measure(submitted.render,end-renderAt);
+   if(pointerAt!==undefined){measure(submitted.pointer,Math.max(0,end-pointerAt));pointerAt=undefined;}
+   if(scrollAt!==undefined){measure(submitted.scroll,Math.max(0,end-scrollAt));scrollAt=undefined;}}
+  if(profiler)(window as Window&{thozhaProfile?:object}).thozhaProfile={submitted,agents:sys.sats.map(s=>s.position.toArray()),flow:flow.energy,target,quality:level,frames:frameTimes,particles:counts[level],dpr:renderer.getPixelRatio(),draws:renderer.info.render.calls,points:renderer.info.render.points,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,msSinceWorldCreated:now-born,pose:v,hold,force,hand:rig.hand.toArray(),camera:camera.position.toArray(),hit:hit.toArray()};
   raf=requestAnimationFrame(update);
  }
  const zero=new T.Vector2(),outside=new T.Vector3(20,20,20);
- function pointer(e:PointerEvent){const x=e.clientX/innerWidth*2-1,y=1-e.clientY/innerHeight*2;prevNdc.copy(ndc);power=Math.max(power,active?Math.min(1,.12+Math.hypot(x-prevNdc.x,y-prevNdc.y)*5):.15);ndc.set(x,y);active=true;}
+ function pointer(e:PointerEvent){if(profiler&&pointerAt===undefined)pointerAt=e.timeStamp;const x=e.clientX/innerWidth*2-1,y=1-e.clientY/innerHeight*2;prevNdc.copy(ndc);power=Math.max(power,active?Math.min(1,.12+Math.hypot(x-prevNdc.x,y-prevNdc.y)*5):.15);ndc.set(x,y);active=true;}
  const ui=(e:Event)=>e.target instanceof Element&&!!e.target.closest('a,button,input,iframe,.index,dialog,.panel,pre');
  function move(e:PointerEvent){if(e.pointerType==='touch'&&!pressed)return;pointer(e);}
  function down(e:PointerEvent){if(e.button!==0||ui(e))return;pressed=true;pointer(e);ripple=1;
@@ -95,10 +107,10 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
   if(Math.abs(v-9)<.6){ray.setFromCamera(ndc,camera);const s=new T.Sphere();sys.nodes.forEach((n,i)=>{s.set(n.position,.3);if(ray.ray.intersectsSphere(s))dispatchEvent(new CustomEvent('world-node',{detail:i}));});}
  }
  function up(e:PointerEvent){pressed=false;if(dragging>=0){sys.hold(-1);dragging=-1;canvas.dataset.drag='-1';}if(e.pointerType==='touch')active=false;}
- function leave(){pressed=false;active=false;if(dragging>=0){sys.hold(-1);dragging=-1;}}
+ function leave(){pressed=false;active=false;pointerAt=scrollAt=undefined;if(dragging>=0){sys.hold(-1);dragging=-1;canvas.dataset.drag='-1';}}
  function visibility(){if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0;leave();}else if(started&&!raf&&!stopped)raf=requestAnimationFrame(update);}
  const events=new AbortController(),opt={passive:true,signal:events.signal};
- addEventListener('resize',fit,opt);addEventListener('pointermove',move,opt);addEventListener('pointerdown',down,opt);addEventListener('pointerup',up,opt);addEventListener('pointercancel',up,opt);addEventListener('blur',leave,opt);document.documentElement.addEventListener('pointerleave',leave,opt);document.addEventListener('visibilitychange',visibility,opt);
+ addEventListener('scroll',scrollInput,opt);addEventListener('resize',fit,opt);addEventListener('pointermove',move,opt);addEventListener('pointerdown',down,opt);addEventListener('pointerup',up,opt);addEventListener('pointercancel',up,opt);addEventListener('blur',leave,opt);document.documentElement.addEventListener('pointerleave',leave,opt);document.addEventListener('visibilitychange',visibility,opt);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();dispose();onLoss();},{signal:events.signal});
  function dispose(){if(stopped)return;stopped=true;events.abort();abort.abort();cancelAnimationFrame(raf);rig.dispose();disposeTree(scene);env?.dispose();composer.dispose();flow.dispose();renderer.dispose();}
  fit();
