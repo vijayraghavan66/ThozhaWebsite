@@ -1,9 +1,5 @@
-node_modules/
-dist/
-artifacts/
-.DS_Store
-production/blender/*
-!production/blender/thozha-orbit.blend
-production/models/polyhaven/**/*.bin
-production/models/polyhaven/**/textures/
+node_modules
+dist
+artifacts
+production/models
 *.blend1

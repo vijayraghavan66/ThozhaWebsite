@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thozha — A personal assistant that does the work</title>
+  <meta name="description" content="Thozha is a personal AI assistant that talks naturally, works in the background, operates your computer with permission and checks its own results." />
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
+</head>
+<body>
+  <a class="skip" href="#intro">Skip to content</a>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="loader" id="loader" role="status"><span>Thozha</span><i id="loadbar"></i></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Thozha, top of page">Thozha</a>
+    <nav aria-label="Sections">
+      <a href="#intro">Conversation</a>
+      <a href="#features">Capabilities</a>
+      <a href="#showcase">Control</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <button class="sound" id="sound" aria-pressed="false">Sound off</button>
+  </header>
+
+  <main>
+    <section id="top" class="hero" data-shot="0">
+      <p class="eyebrow">Personal AI assistant · Thozha 3.0</p>
+      <h1><span class="line">Talk to it.</span><span class="line"><em>It gets on</em></span><span class="line">with the work.</span></h1>
+      <p class="hint" aria-hidden="true">Move across the glass · Scroll</p>
+    </section>
+
+    <section id="intro" class="intro" data-shot="1">
+      <p class="num">01</p>
+      <h2>A conversation,<br /><em>not a command line.</em></h2>
+      <p class="body">Thozha listens through Gemini Live and answers in plain speech. Ask it something, change your mind halfway, interrupt it. When a request needs real work, it hands that work to a separate execution model and keeps talking with you.</p>
+      <p class="status">Live voice is configured in the source; spoken-interruption acceptance is still pending.</p>
+    </section>
+
+    <section id="features" class="features" data-shot="2">
+      <p class="num">02</p>
+      <h2>One request.<br /><em>Three specialists.</em></h2>
+      <ol class="roles">
+        <li><b>Researcher</b><span>Gathers what the task needs and cites it.</span></li>
+        <li><b>Coder</b><span>Writes, edits and runs the work through GPT/Codex.</span></li>
+        <li><b>Verifier</b><span>Checks the result independently and sends failures back.</span></li>
+      </ol>
+      <p class="body">The work runs as durable background tasks with live progress, so the conversation never has to wait.</p>
+    </section>
+
+    <section id="showcase" class="showcase" data-shot="3">
+      <p class="num">03</p>
+      <h2>It can use<br /><em>your computer.</em><br />You decide when.</h2>
+      <div class="device" aria-label="Illustration of an approval request">
+        <p class="d-app">Thozha · approval</p>
+        <p class="d-q">Open Calculator and enter 48 × 12?</p>
+        <div class="d-act"><button type="button" data-a="no">Decline</button><button type="button" data-a="yes">Allow</button></div>
+        <p class="d-out" aria-live="polite">Waiting for you.</p>
+      </div>
+      <p class="body">HeyClicky moves a visible ghost cursor through native Mac apps, step by step. Sensitive actions wait for your approval, on the desktop or from the Android companion.</p>
+      <p class="status">Illustration only — this page cannot touch your computer. Desktop control has a documented Calculator result; Android pairing on a physical phone is pending.</p>
+    </section>
+
+    <section id="how" class="how" data-shot="4">
+      <p class="num">04</p>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><span>Listen</span>You speak naturally.</li>
+        <li><span>Plan</span>The request becomes visible steps.</li>
+        <li><span>Delegate</span>Specialists work in the background.</li>
+        <li><span>Ask</span>Anything sensitive waits for you.</li>
+        <li><span>Verify</span>Results are checked, failures retried.</li>
+        <li><span>Learn</span>Approved workflows can be reused.</li>
+      </ol>
+      <p class="status">Teach Mode has early draft-and-review support; owner-present capture and replay are not yet accepted.</p>
+    </section>
+
+    <section id="close" class="close" data-shot="5">
+      <h2><em>What should</em><br />we do next?</h2>
+      <div class="links">
+        <a href="https://github.com/vijayraghavan66/markthozha/tree/thozha-3.0">Read the source</a>
+        <a href="https://github.com/vijayraghavan66/markthozha/tree/thozha-3.0#readme">Project status</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Thozha — a personal, non-commercial project.</span>
+    <span>This site is a design piece and does not connect to any assistant, microphone or device.</span>
+  </footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
