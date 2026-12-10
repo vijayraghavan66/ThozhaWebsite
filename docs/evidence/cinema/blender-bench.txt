@@ -1,0 +1,2 @@
+BENCH CPU 9.92 s
+BENCH GPU 9.85 s

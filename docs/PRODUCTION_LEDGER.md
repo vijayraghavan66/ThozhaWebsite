@@ -32,3 +32,23 @@ Branch `feature/beyond-the-screen` on https://github.com/vijayraghavan66/ThozhaW
 3. Character: blue-noise resampling of the face and hands; stylised eye geometry.
 4. Event-synchronised sound cues; evaluate a better voice.
 5. Fresh Lusion research and true A–G studies; independent review.
+
+## Cinema Studio Edition — session 1
+
+| Item | State | Evidence |
+|---|---|---|
+| Gesture-directed navigation (`src/gesture.ts`) | **Verified (automated)** | `docs/evidence/cinema/gesture.txt` — 16 real-input checks |
+| Physical trackpad testing on the Mac | **Pending** — not possible from an automated session | — |
+| Existing Beyond acceptance after nav change | Verified | `tests/beyond.mjs` all pass |
+| Blender 5.3.1 installed (Homebrew cask, `~/Applications`) | Verified | `blender --version` |
+| Metal GPU in Cycles | Verified detected; **no speed-up** on a 1280×800/512-sample scene (GPU 9.85 s vs CPU 9.92 s) | `docs/evidence/cinema/blender-bench.txt` |
+| `production/` tree + `production/scripts/hero.py` | Implemented | script, `.blend`, cameras JSON |
+| Hero study 1 — fibre treatment | **Rejected** | fibres hang like a beard, core reads as chrome mannequin, close cameras mis-scaled (`production/renders/sheet-fiber.jpg`) |
+| Hero quality gate | **Not passed** | — |
+| Priorities 3–8, 10–15 | Pending | — |
+
+### Exact next actions
+1. Fix `hero.py` scale (MakeHuman import is decimetre-scale; HEAD-relative cameras land inside the skull).
+2. Comb fibres along a surface flow field (tangent of a curl field projected on the surface), length ≤ 2 cm, radius ~0.3 mm; satin graphite core, not chrome.
+3. Render titanium / obsidian / fibre treatments at matched cameras; pick one; bake fibre roots + tangents to a binary for the browser.
+4. Swap browser camera keyframes for `production/cameras/*.json`.
