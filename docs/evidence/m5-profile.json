@@ -1,0 +1,212 @@
+{
+  "browser": "158.0.8127.108",
+  "platform": "darwin",
+  "hardware": [
+    "Apple M5",
+    "17179869184"
+  ],
+  "results": [
+    {
+      "preset": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "peakSampledJSHeapBytes": 9453432,
+      "sourceDpr": 2,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "readyMs": 152,
+      "longTasks": [
+        57
+      ],
+      "resources": [
+        {
+          "path": "/models/presence.svg",
+          "ms": 21,
+          "bytes": 229411
+        },
+        {
+          "path": "/models/presence.bin",
+          "ms": 5,
+          "bytes": 1416300
+        },
+        {
+          "path": "/models/resonator.glb",
+          "ms": 2,
+          "bytes": 10100
+        }
+      ],
+      "iterations": [
+        {
+          "chapter": 1,
+          "quality": 2,
+          "particles": 118000,
+          "renderDpr": 1.52,
+          "draws": 2,
+          "triangles": 0,
+          "geometries": 2,
+          "textures": 0,
+          "samples": 241,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "medianFps": 60,
+          "p1Fps": 60,
+          "mainThreadTaskMs": 170
+        },
+        {
+          "chapter": 3,
+          "quality": 2,
+          "particles": 118000,
+          "renderDpr": 1.52,
+          "draws": 20,
+          "triangles": 920,
+          "geometries": 16,
+          "textures": 1,
+          "samples": 241,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "medianFps": 60,
+          "p1Fps": 60,
+          "mainThreadTaskMs": 214
+        },
+        {
+          "chapter": 4,
+          "quality": 2,
+          "particles": 118000,
+          "renderDpr": 1.52,
+          "draws": 23,
+          "triangles": 0,
+          "geometries": 37,
+          "textures": 1,
+          "samples": 242,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "medianFps": 60,
+          "p1Fps": 60,
+          "mainThreadTaskMs": 274
+        },
+        {
+          "chapter": 7,
+          "quality": 2,
+          "particles": 118000,
+          "renderDpr": 1.52,
+          "draws": 10,
+          "triangles": 0,
+          "geometries": 56,
+          "textures": 1,
+          "samples": 242,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "medianFps": 60,
+          "p1Fps": 60,
+          "mainThreadTaskMs": 157
+        }
+      ]
+    },
+    {
+      "preset": "mobile-emulated",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "peakSampledJSHeapBytes": 9268052,
+      "sourceDpr": 3,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "readyMs": 140,
+      "longTasks": [
+        54
+      ],
+      "resources": [
+        {
+          "path": "/models/presence.svg",
+          "ms": 22,
+          "bytes": 229411
+        },
+        {
+          "path": "/models/presence.bin",
+          "ms": 6,
+          "bytes": 1416300
+        },
+        {
+          "path": "/models/resonator.glb",
+          "ms": 2,
+          "bytes": 10100
+        }
+      ],
+      "iterations": [
+        {
+          "chapter": 1,
+          "quality": 0,
+          "particles": 25500,
+          "renderDpr": 1,
+          "draws": 2,
+          "triangles": 0,
+          "geometries": 2,
+          "textures": 0,
+          "samples": 241,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "medianFps": 60,
+          "p1Fps": 60,
+          "mainThreadTaskMs": 164
+        },
+        {
+          "chapter": 3,
+          "quality": 0,
+          "particles": 25500,
+          "renderDpr": 1,
+          "draws": 20,
+          "triangles": 920,
+          "geometries": 16,
+          "textures": 1,
+          "samples": 241,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "medianFps": 60,
+          "p1Fps": 60,
+          "mainThreadTaskMs": 128
+        },
+        {
+          "chapter": 4,
+          "quality": 0,
+          "particles": 25500,
+          "renderDpr": 1,
+          "draws": 23,
+          "triangles": 0,
+          "geometries": 37,
+          "textures": 1,
+          "samples": 241,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "medianFps": 60,
+          "p1Fps": 60,
+          "mainThreadTaskMs": 178
+        },
+        {
+          "chapter": 7,
+          "quality": 0,
+          "particles": 25500,
+          "renderDpr": 1,
+          "draws": 10,
+          "triangles": 0,
+          "geometries": 56,
+          "textures": 1,
+          "samples": 241,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "medianFps": 60,
+          "p1Fps": 60,
+          "mainThreadTaskMs": 148
+        }
+      ]
+    }
+  ]
+}

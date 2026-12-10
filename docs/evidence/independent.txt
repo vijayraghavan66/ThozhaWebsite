@@ -1,0 +1,9 @@
+PASS hero h1 is visible and has content
+PASS all nine chapter sections exist
+PASS persistent world canvas remains the same through native scrolling
+PASS mobile viewport supports touch scrolling
+PASS reduced-motion preference is honored by the page context
+PASS graphics=off provides a readable non-graphics page
+PASS all expected chapter anchors can be reached by native scroll
+
+Independent browser smoke review passed. Screenshots: /Users/vijay-25589/Projects/thozha-experience/artifacts/independent
