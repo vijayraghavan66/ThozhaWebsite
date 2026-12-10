@@ -90,7 +90,7 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
  for(const [name,array,size] of [['position',positions,3],['normal',normals,3],['aSeed',seed,3],['aIndex',index,4],['aWeight',weight,4],['aLetter',letters,3]] as const)g.setAttribute(name,new T.BufferAttribute(array,size));
  const u={uBones:{value:rig.skeleton.boneTexture},uTime:{value:0},uForm:{value:1},uPresence:{value:1},uMorph:{value:0},uPixel:{value:1},
   uForce:{value:0},uHold:{value:0},uHit:{value:new T.Vector3(20,20,20)},uVel:{value:new T.Vector3()},uPulse:{value:0},uSignal:{value:0},uLetterScale:{value:1},
-  uKey:{value:new T.Vector3(-.45,.75,.48).normalize()},uRim:{value:new T.Vector3(.7,.3,-.65).normalize()},uDissolve:{value:0},uFlow:{value:null as T.Texture|null}};
+  uKeyTone:{value:new T.Color(0xe1e4f6)},uRimTone:{value:new T.Color(0xb4bce7)},uKey:{value:new T.Vector3(-.45,.75,.48).normalize()},uRim:{value:new T.Vector3(.7,.3,-.65).normalize()},uDissolve:{value:0},uFlow:{value:null as T.Texture|null}};
  const material=new T.ShaderMaterial({uniforms:u,glslVersion:T.GLSL3,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`
  in vec3 aSeed,aLetter;in vec4 aIndex,aWeight;
  uniform vec3 uHit,uVel,uKey,uRim;uniform sampler2D uFlow;
@@ -166,9 +166,9 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
  void main(){mat4 b=skinning(aIndex,aWeight);vec3 n=normalize(mat3(b)*normal),p=(b*vec4(position,1.)).xyz-n*.008;
   vec3 d=p-uHit;float r=length(d);p+=d/max(.08,r)*exp(-r*r*7.)*(uForce*.22-uHold*.16);
   vn=n;vec4 w=modelMatrix*vec4(p,1.);vw=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`in vec3 vn,vw;out vec4 result;uniform float shellOpacity;uniform vec3 uKey,uRim;
+ fragmentShader:`in vec3 vn,vw;out vec4 result;uniform float shellOpacity;uniform vec3 uKey,uRim,uKeyTone,uRimTone;
  void main(){vec3 n=normalize(vn);float fr=pow(1.-max(0.,dot(n,vw)),3.);float k=max(0.,dot(n,uKey));float r=pow(max(0.,dot(n,uRim)),2.);
-  vec3 c=vec3(.016,.017,.02)+vec3(.15,.155,.165)*k+vec3(.22,.23,.27)*r*fr+vec3(.06)*fr;result=vec4(c,shellOpacity);}`}));
+  vec3 c=vec3(.015,.017,.021)+uKeyTone*.23*k+uRimTone*.29*r*fr+vec3(.045)*fr;result=vec4(c,shellOpacity);}`}));
  shell.frustumCulled=false;shell.renderOrder=2;
  return {points,shell,shellOpacity,u,count};
 }

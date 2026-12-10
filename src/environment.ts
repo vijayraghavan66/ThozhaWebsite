@@ -68,12 +68,26 @@ export function environment(){
  const rim=new T.SpotLight(0xd8dcf2,120,18,.5,.6,1.5);rim.position.set(3.2,5.2,-4.5);rim.target.position.set(0,3,0);
  const cursorLight=new T.PointLight(0xe7e9f5,0,3.2,1.8);
  stage.add(key,key.target,rim,rim.target,cursorLight,new T.HemisphereLight(0x8a90a0,0x050506,.18));
+ const practical=new T.Color();
+ const wings=[-1,1].map(side=>{
+  const wing=new T.Group();stage.add(wing);
+  const blade=new T.Mesh(new T.BoxGeometry(.10,7.5,2.8),titanium);wing.add(blade);
+  const strip=new T.Mesh(new T.BoxGeometry(.018,6.8,.028),new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
+  strip.position.set(-side*.056,0,1.34);wing.add(strip);
+  return {wing,strip,side};
+ });
  const fog=new T.FogExp2(0x060708,.026);
- function dress(time:number,hit:T.Vector3,impact:number,dark:number,cursor:T.Vector2,force:number,aspect:number,pixel:number){
+ function dress(time:number,hit:T.Vector3,impact:number,dark:number,cursor:T.Vector2,force:number,aspect:number,pixel:number,opening:number){
+  for(const {wing,strip,side} of wings){
+   wing.visible=dark<.55;
+   wing.position.set(side*(2.25+1.16*opening),3.6,-3.6-1.4*opening);
+   wing.rotation.y=side*(.42+.96*opening);
+   strip.material.color.copy(practical).multiplyScalar(.32+opening*.32);
+  }
   floorU.uTime.value=time;floorU.uHit.value.copy(hit);floorU.uImpact.value=impact;floorU.uDark.value=dark;
   slitU.uTime.value=time;slitU.uOpen.value=1-dark*.6;coneU.uStrength.value=.5+.5*(1-dark);
   dustU.uTime.value=time;dustU.uCursor.value.copy(cursor);dustU.uForce.value=force;dustU.uAspect.value=aspect;dustU.uPixel.value=pixel;
   cursorLight.position.copy(hit);cursorLight.intensity=hit.z>15?0:2+impact*6;
  }
- return {stage,fog,dress,key,rim};
+ return {stage,fog,dress,key,rim,practical};
 }

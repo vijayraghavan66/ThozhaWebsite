@@ -10,6 +10,7 @@ import {environment} from './environment';
 import {direct,envelope} from './camera';
 import {systems,disposeTree} from './systems';
 import {flowField} from './fluid';
+import {cue,studies} from './direction';
 export interface World{setScroll(v:number):void;setAgent(i:number):void;setPath(n:number):void;setVoice(level:number):void;pulse():void;start():void;dispose():void}
 /** Final grade: vignette, lifted blacks and a local refraction warp from the pointer flow field. No grain. */
 const Grade={uniforms:{tDiffuse:{value:null},uTime:{value:0},uVignette:{value:1},uFlow:{value:null}},
@@ -34,6 +35,8 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  let env:T.Texture|undefined;
  void new HDRLoader().loadAsync('/models/studio-small-09.hdr').then(t=>{if(stopped){t.dispose();return;}env=t;t.mapping=T.EquirectangularReflectionMapping;scene.environment=t;scene.environmentIntensity=.55;}).catch(()=>{});
  const params=new URLSearchParams(location.search),quality=params.get('quality'),profiler=params.has('profile'),mobile=()=>innerWidth<=760;
+ const studyParam=params.get('study'),studyNumber=Number(studyParam);
+ const study=studyParam!==null&&Number.isInteger(studyNumber)&&studies[studyNumber]?studyNumber:undefined;
  let level=quality==='low'?0:quality==='high'?2:mobile()?0:1;
  const counts=[54000,92000,108000],dprs=[1.5,2,2],bloom=[0,1,1],frameTimes:number[]=[];
  const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4}));composer.addPass(new RenderPass(scene,camera));
@@ -69,7 +72,9 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
   u.uHit.value.copy(hit);u.uVel.value.copy(vel);u.uHold.value=hold;u.uForce.value=force;u.uPulse.value=charge;
   const op=T.MathUtils.smoothstep(u.uForm.value,.85,1)*shot.presence*(1-shot.morph)*(1-u.uDissolve.value*.9);
   body.shell.visible=op>.04;body.shellOpacity.value=op*.97;body.shell.material.depthWrite=op>.6;
-  hall.dress(time,floorHit,ripple+force*.5,shot.morph*.8,ndc,force+hold,camera.aspect,renderer.getPixelRatio());
+  const wings=cue(v,hall.key.color,hall.rim.color,hall.practical,study);
+  u.uKeyTone.value.copy(hall.key.color);u.uRimTone.value.copy(hall.rim.color);
+  hall.dress(time,floorHit,ripple+force*.5,shot.morph*.8,ndc,force+hold,camera.aspect,renderer.getPixelRatio(),wings);
   if(dragging>=0&&active){ray.setFromCamera(ndc,camera);const dp=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(aim).negate(),sys.sats[dragging].position);if(ray.ray.intersectPlane(dp,aim))sys.hold(dragging,aim);}
   sys.update(time,dt,{minds:shot.systems,agents:Math.max(envelope(v,3,1.1),envelope(v,6,.8)*.8,envelope(v,7,.7)*.6),learning:envelope(v,9,.8)},sel,rig.chest,active?hit:undefined,force);
   flow.step(dt,ndc,active,hold,camera.aspect);body.u.uFlow.value=flow.texture;grade.uniforms.uFlow.value=flow.texture;
