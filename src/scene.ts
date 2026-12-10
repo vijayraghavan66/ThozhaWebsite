@@ -17,7 +17,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const SHOTS: Shot[] = [
   { pos: V(0.0, 1.9, 6.4), look: V(0.0, 1.55, 0), fov: 32 },   // hero: frontal, low, lots of sky
   { pos: V(2.6, 1.7, 3.4), look: V(0.15, 1.55, 0), fov: 30 },  // intro: 3/4 portrait of the form
-  { pos: V(-3.8, 3.2, 4.8), look: V(0.2, 1.4, 0), fov: 36 },   // features: high, agents orbit visible
+  { pos: V(-3.4, 2.0, 4.6), look: V(0.2, 1.5, 0), fov: 34 },   // features: high, agents orbit visible
   { pos: V(-2.2, 1.1, 4.4), look: V(0.6, 1.55, -0.2), fov: 38 }, // showcase: low, close, through-glass
   { pos: V(4.8, 2.6, 6.8), look: V(-0.6, 1.2, -1.5), fov: 34 }, // how: wide, architecture
   { pos: V(0.0, 1.35, 9.5), look: V(0.0, 1.7, -2), fov: 28 },   // close: long lens, pool foreground
@@ -55,6 +55,9 @@ export class Stage {
   private tmp = new THREE.Vector3();
   private sun!: THREE.DirectionalLight;
   private formMat!: THREE.MeshPhysicalMaterial;
+  private faceGroup!: THREE.Group;
+  private fibres!: THREE.Points;
+  private uPulse = { value: 0 };
 
   constructor(canvas: HTMLCanvasElement, opts: { reduce: boolean; onProgress: (p: number) => void }) {
     this.reduce = opts.reduce;
@@ -74,10 +77,11 @@ export class Stage {
     this.ready = Promise.all([
       new HDRLoader(mgr).loadAsync("/env/sunset.hdr"),
       new GLTFLoader(mgr).loadAsync("/models/studio.glb"),
-    ]).then(([hdr, gltf]) => this.build(hdr, gltf.scene));
+      new GLTFLoader(mgr).loadAsync("/models/face.glb"),
+    ]).then(([hdr, gltf, face]) => this.build(hdr, gltf.scene, face.scene));
   }
 
-  private build(hdr: THREE.DataTexture, root: THREE.Object3D) {
+  private build(hdr: THREE.DataTexture, root: THREE.Object3D, faceRoot: THREE.Object3D) {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     this.s.environment = hdr;
     this.s.background = hdr;
@@ -105,26 +109,62 @@ export class Stage {
 
     // The Thozha form: thick, faintly tinted optical glass with dispersion.
     this.formMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 1.4, ior: 1.52,
+      color: 0xffffff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 0.7, ior: 1.52,
       dispersion: 4, attenuationColor: new THREE.Color(0x7fd6d2), attenuationDistance: 2.2,
       iridescence: 0.25, iridescenceIOR: 1.3, specularIntensity: 1, envMapIntensity: 1.2,
     });
     this.injectDent(this.formMat);
     const agentMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf3e6d4, metalness: 1, roughness: 0.14, anisotropy: 0.5, anisotropyRotation: 0.5, envMapIntensity: 1.3,
+      color: 0xffd9a0, metalness: 0, roughness: 0.08, transmission: 0.9, thickness: 0.4, ior: 1.45, iridescence: 1, iridescenceIOR: 1.6, emissive: 0xffa545, emissiveIntensity: 0.9, envMapIntensity: 1.2,
     });
 
     root.traverse((o) => {
       if (!(o as THREE.Mesh).isMesh) return;
       const m = o as THREE.Mesh;
       m.castShadow = m.receiveShadow = true;
-      if (m.name === "ThozhaForm") { m.material = this.formMat; this.form = m; m.castShadow = false; }
+      if (m.name === "ThozhaForm") { m.visible = false; m.castShadow = false; }
       else if (m.name.startsWith("Agent")) { m.material = agentMat; this.agents.push(m); }
       else if (m.name.startsWith("Plinth")) m.material = plinth;
       else if (m.name.startsWith("Floor")) m.material = darkStone;
       else if (m.name === "PoolRim") { m.material = plinth; }
       else m.material = stone;
     });
+    // The face: optical glass over an inner luminous fibre layer that follows the same surface.
+    let faceMesh!: THREE.Mesh;
+    faceRoot.traverse((o) => { if ((o as THREE.Mesh).isMesh) faceMesh = o as THREE.Mesh; });
+    faceMesh.material = this.formMat; faceMesh.castShadow = false;
+    faceMesh.geometry.computeBoundingBox();
+    const fb = faceMesh.geometry.boundingBox!, fs = 1.0;
+    faceMesh.scale.setScalar(fs);
+    this.faceGroup = new THREE.Group();
+    this.faceGroup.position.set(0, 1.55, 0);
+    this.faceGroup.add(faceMesh);
+    this.form = faceMesh;
+    // inner light: points sampled on vertices, pulled 6% inside, warm gold, slowly flowing
+    const pos = faceMesh.geometry.attributes.position, nrm = faceMesh.geometry.attributes.normal;
+    const pts: number[] = [], ph: number[] = [];
+    for (let i = 0; i < pos.count; i += 3) {
+      pts.push(pos.getX(i) - nrm.getX(i) * 0.05, pos.getY(i) - nrm.getY(i) * 0.05, pos.getZ(i) - nrm.getZ(i) * 0.05);
+      ph.push(Math.random());
+    }
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    pg.setAttribute("ph", new THREE.Float32BufferAttribute(ph, 1));
+    const pm = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: this.uTime, uPulse: this.uPulse, uPx: { value: Math.min(devicePixelRatio, 2) } },
+      vertexShader: `attribute float ph; uniform float uTime; uniform float uPulse; uniform float uPx; varying float vA;
+        void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mv;
+          float flow = 0.5+0.5*sin(position.y*5.0 - uTime*1.2 + ph*6.28);
+          vA = (0.12 + 0.6*flow*flow + uPulse*0.5) * (0.4+0.6*ph);
+          gl_PointSize = (1.4 + 1.6*ph) * uPx * (3.0/ -mv.z) * 2.0; }`,
+      fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5) discard;
+        gl_FragColor = vec4(vec3(1.0,0.78,0.45)*vA*smoothstep(0.5,0.0,d), 1.0); }`,
+    });
+    this.fibres = new THREE.Points(pg, pm);
+    faceMesh.add(this.fibres);
+    this.s.add(this.faceGroup);
+    void fb;
     this.agents.sort((a, b) => a.name.localeCompare(b.name));
     this.s.add(root);
 
@@ -145,13 +185,13 @@ export class Stage {
       sh.vertexShader = "uniform vec3 uDent; uniform float uDentAmt; uniform float uTime;\n" + sh.vertexShader
         .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
           float dd = distance(position, uDent);
-          float g = exp(-dd*dd*5.0);
+          float g = exp(-dd*dd*16.0);
           // analytic normal tilt so highlights slide across the dent
           objectNormal = normalize(objectNormal + (position-uDent) * g * uDentAmt * 3.0);`)
         .replace("#include <begin_vertex>", `#include <begin_vertex>
           float breath = 1.0 + 0.012*sin(uTime*0.9 + position.y*2.0);
           transformed *= breath;
-          transformed -= normal * g * uDentAmt * 0.22;
+          transformed -= normal * g * uDentAmt * 0.12;
           // ring that rolls outward from the dent
           transformed += normal * uDentAmt * 0.04 * sin(dd*14.0 - uTime*6.0) * exp(-dd*2.5);`);
     };
@@ -244,7 +284,7 @@ export class Stage {
     this.form.rotation.z = THREE.MathUtils.clamp(scrollVel * 0.004, -0.08, 0.08) * 0.5 + this.form.rotation.z * 0.5;
     // glass thickens toward the close-up "through-glass" shot: a slow optical warp
     const through = Math.exp(-((p - 3) ** 2) * 2.2);
-    this.formMat.thickness = 1.4 + through * 2.2;
+    this.formMat.thickness = 0.7 + through * 1.2;
     this.formMat.dispersion = 4 + through * 6;
 
     // --- Agents: hidden inside at hero; emerge and orbit for features;
@@ -253,7 +293,7 @@ export class Stage {
     const emerge = smooth(THREE.MathUtils.clamp(p - 1.2, 0, 1));
     this.agents.forEach((ag, k) => {
       const ang = this.agentPhase[k] + t * (0.22 + k * 0.03);
-      const rad = 1.45 + 0.1 * Math.sin(t * 0.5 + k);
+      const rad = 1.7 + 0.1 * Math.sin(t * 0.5 + k);
       const orbit = V(Math.cos(ang) * rad, 1.55 + Math.sin(ang * 1.3) * 0.28, Math.sin(ang) * rad);
       const line = V(-0.9 + k * 0.9, 2.35 + this.approval * 0.15 * (k === 1 ? 1 : 0.4), 0.8);
       const rest = V(Math.cos(k * 2.1) * 1.35, 0.75 + 0.18, Math.sin(k * 2.1) * 1.35);
@@ -261,11 +301,12 @@ export class Stage {
       const settle = smooth(THREE.MathUtils.clamp(p - 3.6, 0, 1));
       const pos = V(0, 1.55, 0).lerp(orbit, emerge).lerp(line, ctrl).lerp(rest, settle);
       ag.position.lerp(pos, 1 - Math.exp(-dt * 3));
-      ag.scale.setScalar(0.25 + 0.75 * emerge);
+      ag.scale.setScalar(0.12 + 0.28 * emerge);
       ag.rotation.y += dt * (0.3 + k * 0.1);
       ag.visible = emerge > 0.01;
     });
 
+    this.uPulse.value = Math.max(this.approval, 0) + 0.15 * Math.sin(t * 0.8) ** 2;
     this.sun.intensity = 3.2 - p * 0.25;
     this.r.render(this.s, this.cam);
   }
