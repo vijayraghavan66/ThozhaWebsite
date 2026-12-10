@@ -1,6 +1,6 @@
 {
   "url": "http://127.0.0.1:4300/",
-  "date": "2026-12-10T18:05:01.328Z",
+  "date": "2026-12-10T18:08:00.385Z",
   "perf": {
     "samples": 895,
     "median": "16.7",
@@ -13,7 +13,7 @@
     {
       "name": "loads",
       "pass": true,
-      "info": "267 ms to ready"
+      "info": "324 ms to ready"
     },
     {
       "name": "reaches closing section by wheel",
@@ -23,7 +23,7 @@
     {
       "name": "large flick eases camera (no snap)",
       "pass": true,
-      "info": "moved 0.78 after 400 ms"
+      "info": "moved 0.75 after 400 ms"
     },
     {
       "name": "gentle scroll moves camera",
@@ -38,7 +38,7 @@
     {
       "name": "press deepens dent",
       "pass": true,
-      "info": "0.952"
+      "info": "0.951"
     },
     {
       "name": "release recovers",

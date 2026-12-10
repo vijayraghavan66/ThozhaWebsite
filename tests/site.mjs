@@ -13,7 +13,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = []; page.on("pageerror", (e) => errors.push(String(e))); page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 const t0 = Date.now();
 await page.goto(url);
-await page.waitForSelector(".loader.done", { timeout: 30000 });
+await page.waitForSelector(".loader.done", { state: "attached", timeout: 30000 });
 ok("loads", true, `${Date.now() - t0} ms to ready`);
 await page.mouse.move(720, 450);
 await page.waitForTimeout(2500);
@@ -84,7 +84,7 @@ ok("frame timing recorded", true, JSON.stringify(perf));
 
 // Mobile + reduced motion.
 const m = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
-await m.goto(url); await m.waitForSelector(".loader.done", { timeout: 30000 }); await m.waitForTimeout(1500);
+await m.goto(url); await m.waitForSelector(".loader.done", { state: "attached", timeout: 30000 }); await m.waitForTimeout(1500);
 await m.screenshot({ path: `${out}/mobile-0.jpg`, quality: 85 });
 await m.evaluate(() => document.getElementById("showcase").scrollIntoView()); await m.waitForTimeout(1500);
 await m.screenshot({ path: `${out}/mobile-showcase.jpg`, quality: 85 });
@@ -93,7 +93,7 @@ ok("mobile reduced-motion renders", true);
 // WebGL unavailable → still layout.
 const f = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 await f.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
-await f.goto(url); await f.waitForSelector(".loader.done", { timeout: 15000 });
+await f.goto(url); await f.waitForSelector(".loader.done", { state: "attached", timeout: 15000 });
 ok("no-WebGL fallback", await f.evaluate(() => document.documentElement.classList.contains("no-gl")));
 await f.screenshot({ path: `${out}/fallback.jpg`, quality: 80 });
 
