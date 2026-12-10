@@ -1,0 +1,18 @@
+PASS 3D world starts
+PASS sound off by default
+PASS all 9 acts forward
+PASS all 9 acts reverse
+PASS rapid chapter jumps
+PASS dialogue reconstructs on reverse
+PASS Control: approval then ghost cursor opens sample
+PASS Delivery: real draft FAIL / fixed PASS check
+PASS artifact download
+PASS artifact preview
+PASS Evolution: workflow review + approve
+PASS agents respond to cursor
+PASS resize
+PASS reload mid-film
+PASS mobile + touch
+PASS reduced motion → still mode
+PASS graphics fallback
+PASS no console errors

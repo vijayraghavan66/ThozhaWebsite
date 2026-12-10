@@ -100,3 +100,17 @@ Branch `feature/beyond-the-screen` on https://github.com/vijayraghavan66/ThozhaW
 | Fresh independent visual/reference review and physical trackpad | Pending | Reviewer and physical input not available in this pass |
 | Broader optical stack prototypes (WebGPU/TSL, Theatre.js, Rapier, alternatives) | Pending | Only WebGL built-in transmission, reflection and custom shader effects exercised in the new route |
 | Distinct destination environment and extension to the full film | Pending | Same gallery at destination; sequence remains isolated (not promoted) |
+
+## Inside the Intelligence (`/intelligence.html`)
+
+| Item | State | Evidence |
+|---|---|---|
+| Public capability and acceptance review | Verified | [Pinned capability matrix](intelligence-capabilities.md); physical integrations not retested |
+| Isolated 13-act route and selectable missions | Implemented | `src/intelligence/`, [production notes](intelligence-production.md) |
+| Galaxy, springs, optical transition and distinct workstation destination | Implemented | [Galaxy](evidence/intelligence/05-galaxy.jpg), [warp](evidence/intelligence/06-warp.jpg), [workspace](evidence/intelligence/06-agent.jpg) |
+| Browser interaction, approval, repair/retest, timer artifact, optional portfolio check and mobile fallback | Verified | `tests/intelligence.mjs`, [Chrome report](evidence/intelligence/acceptance.json) |
+| In-motion browser timing and event-to-submission samples | Verified | [Chrome report](evidence/intelligence/acceptance.json); not end-to-end display latency or whole-film performance |
+| Production-grade 3D workstation, new Blender camera passes, fully distinct agent spaces and evolved brand finale | Pending | Shared desk and authored runtime interpolations; no promotion over optics |
+| Voice, fresh technology comparison, physical trackpad and independent artistic review | Pending | Procedural opt-in cues only; existing WebGL pipeline retained |
+| Full autoplay capture and ordered-frame inspection | Verified | [Motion sheet](evidence/intelligence/motion-sheet.jpg), local `artifacts/intelligence/sequence.webm` (81 seconds, silent); continuous playback review and separate interaction recordings pending |
+| Brief | Implemented | [Production brief digest](INTELLIGENCE_BRIEF.md); not a verbatim transcript |
