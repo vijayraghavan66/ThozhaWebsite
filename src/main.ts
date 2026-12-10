@@ -5,6 +5,7 @@ import {Atmosphere} from './audio';
 import {Voice} from './voice';
 import {edition,files,verify,getFile,highlight,type Result} from './workbench';
 import type {World} from './world';
+import {GestureNav} from './gesture';
 
 const N=story.length;
 const T=(p:number,a:number,b:number)=>Math.min(1,Math.max(0,(p-a)/(b-a)));
@@ -35,7 +36,7 @@ $('#app').innerHTML=`
 <header class="top"><a class="brand" href="#${id(0)}" aria-label="Thozha, back to beginning">Thozha</a><p class="where"><span id="shot-current">00</span><span id="shot-name">${story[0].name}</span></p>
 <div class="tools">${btn('Play','play','aria-pressed="false"')}${btn('<span id="sound-label">Sound off</span>','sound','aria-pressed="false"')}${btn('Scenes','index-toggle','aria-expanded="false" aria-controls="index"')}</div></header>
 <div class="index" id="index" hidden><nav aria-label="Scenes">${story.map((s,i)=>`<a href="#${id(i)}"><span>${num(i)}</span>${s.name}<em>${s.shot}</em></a>`).join('')}</nav>
-<div class="prefs"><label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6"></label>${btn('Still mode','graphics','aria-pressed="false"')}${btn('Transcript','transcript')}${btn('Replay film','replay')}</div></div>
+<div class="prefs"><label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6"></label>${btn('Still mode','graphics','aria-pressed="false"')}${btn('Transcript','transcript')}${btn('Replay film','replay')}${btn('Free scroll','free-scroll','aria-pressed="false"')}</div></div>
 <main id="film"><h1 class="sr">Thozha — Beyond the Screen, an interactive film</h1>
 <div class="beats">${story.map((s,i)=>`<section class="beat" id="${id(i)}" aria-label="Scene ${num(i)}: ${s.name}"><h2 class="sr">${s.name}</h2>${s.lines.map(l=>`<p class="sr">${l[1]}: ${l[2]}</p>`).join('')}</section>`).join('')}</div>
 <div class="stage">${story.map((_,i)=>`<div class="moment" data-scene="${i}" ${i?'hidden':''}>${moments[i]??''}</div>`).join('')}</div>
@@ -156,6 +157,27 @@ for(const e of ['wheel','touchstart'])addEventListener(e,()=>stop(),{passive:tru
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)||(e.key===' '&&e.target===document.body))stop();});
 addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('a[href^="#"]'))stop();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();cancelAnimationFrame(wavef);}else if(voice.enabled)wavef=requestAnimationFrame(wave);});
+// ── Gesture-directed navigation: one deliberate gesture = one authored beat ──
+const finishAt=()=>starts[N-1]+durations[N-1];
+const stops:number[]=[];story.forEach((a,i)=>{stops.push(starts[i]+(i?.04:0)*a.duration);a.lines.forEach(l=>{const at=Math.min(.66,l[0]+.2);if(at>.1)stops.push(starts[i]+at*a.duration);});});
+stops.push(finishAt()-60);stops.sort((a,b)=>a-b);
+const position=()=>scene<0?0:starts[scene]+phase*durations[scene];
+const nav=new GestureNav({stops,position,seek:ms=>{seek(ms);sync();},interrupt:()=>stop(),
+ onStep:(i,d)=>{root.dataset.nav=d>0?'fwd':'back';root.style.setProperty('--nav-kick','1');requestAnimationFrame(()=>root.style.setProperty('--nav-kick','0'));ambient.tick(d);}});
+(window as any).thozhaNav=nav;
+const freeScroll=$<HTMLButtonElement>('#free-scroll');
+const navOn=()=>nav.enabled&&!motion.matches&&!still;
+freeScroll.onclick=()=>{nav.enabled=!nav.enabled;freeScroll.setAttribute('aria-pressed',String(!nav.enabled));root.classList.toggle('free',!nav.enabled);};
+const inPanel=(t:EventTarget|null)=>t instanceof Element&&!!t.closest('dialog,.editor,iframe,input,textarea,select,.index');
+addEventListener('wheel',e=>{if(!navOn()||e.ctrlKey||inPanel(e.target))return;if(nav.wheel(e.deltaY,e.deltaMode))e.preventDefault();},{passive:false});
+let ty=0,tt=0;
+addEventListener('touchstart',e=>{ty=e.touches[0].clientY;tt=performance.now();},{passive:true});
+addEventListener('touchmove',e=>{if(navOn()&&e.touches.length===1&&!inPanel(e.target))e.preventDefault();},{passive:false});
+addEventListener('touchend',e=>{if(!navOn()||inPanel(e.target))return;const dy=ty-(e.changedTouches[0]?.clientY??ty);if(Math.abs(dy)>42&&performance.now()-tt<900)nav.step(dy>0?1:-1);},{passive:true});
+addEventListener('keydown',e=>{if(!navOn()||inPanel(e.target)||e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target as Element;if(t instanceof HTMLElement&&t!==document.body&&t.tagName!=='MAIN')return;
+ const k=e.key;if(k==='ArrowDown'||k==='PageDown'||(k===' '&&!e.shiftKey)){e.preventDefault();nav.step(1);}else if(k==='ArrowUp'||k==='PageUp'||(k===' '&&e.shiftKey)){e.preventDefault();nav.step(-1);}
+ else if(k==='Home'){e.preventDefault();nav.goto(0);}else if(k==='End'){e.preventDefault();nav.goto(stops.length-1);}});
+let settle=0;addEventListener('scroll',()=>{if(nav.transitioning||playing)return;clearTimeout(settle);settle=window.setTimeout(()=>nav.resync(),120);},{passive:true});
 const menu=$('#index'),toggle=$<HTMLButtonElement>('#index-toggle');
 function toggleIndex(on:boolean){menu.hidden=!on;toggle.setAttribute('aria-expanded',String(on));}
 toggle.onclick=()=>toggleIndex(menu.hasAttribute("hidden"));

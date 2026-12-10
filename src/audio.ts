@@ -47,6 +47,19 @@ export class Atmosphere {
     this.applyOutputState();
   }
 
+  /** A soft filtered-noise swell acknowledging a navigation gesture (rising forward, falling back). */
+  tick(dir: number): void {
+    const c = this.context; if (this.disposed || !this.enabled || !c || !this.master) return;
+    const now = c.currentTime, len = Math.floor(c.sampleRate * 0.9);
+    const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.Q.value = 6;
+    f.frequency.setValueAtTime(dir > 0 ? 260 : 900, now); f.frequency.exponentialRampToValueAtTime(dir > 0 ? 900 : 240, now + 0.85);
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.08, now + 0.25); g.gain.linearRampToValueAtTime(0, now + 0.9);
+    src.connect(f).connect(g).connect(this.master); src.start(now); src.stop(now + 0.92);
+  }
+
   /** Gently retune the bed for a chapter, avoiding abrupt transitions. */
   cue(chapter: number): void {
     if (this.disposed || !Number.isFinite(chapter)) return;
