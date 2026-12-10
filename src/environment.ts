@@ -30,7 +30,8 @@ export function environment(){
 
  // Instanced fins: two converging rows plus a high clerestory row, all one material.
  const titanium=new T.MeshStandardMaterial({color:0x16171a,metalness:.7,roughness:.48,envMapIntensity:.22});
- const fins=new T.InstancedMesh(new T.BoxGeometry(.04,1,.9),titanium,96);const m=new T.Object3D();let k=0;
+ const finMat=titanium.clone();finMat.transparent=true;
+ const fins=new T.InstancedMesh(new T.BoxGeometry(.04,1,.9),finMat,96);const m=new T.Object3D();let k=0;
  for(let n=0;n<32;n++){const z=4-n*1.35,x=3.1+n*.018;for(const s of [-1,1]){m.position.set(s*x,5,z);m.scale.set(1,10+((n*7)%5)*.18,1);m.rotation.set(0,s*.42,0);m.updateMatrix();fins.setMatrixAt(k++,m.matrix);}
   m.position.set(0,9.6,z);m.scale.set(80,1,1);m.rotation.set(0,0,Math.PI/2);m.updateMatrix();fins.setMatrixAt(k++,m.matrix);}
  fins.count=k;stage.add(fins);
@@ -72,7 +73,7 @@ export function environment(){
  const practical=new T.Color();
  const wings=[-1,1].map(side=>{
   const wing=new T.Group();stage.add(wing);
-  const blade=new T.Mesh(new T.BoxGeometry(.10,7.5,2.8),titanium);wing.add(blade);
+  const blade=new T.Mesh(new T.BoxGeometry(.10,7.5,2.8),finMat);wing.add(blade);
   const strip=new T.Mesh(new T.BoxGeometry(.018,6.8,.028),new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
   strip.position.set(-side*.056,0,1.34);wing.add(strip);
   return {wing,strip,side};
@@ -83,16 +84,17 @@ export function environment(){
  const worklight=new T.SpotLight(0xffd5a8,0,7,.50,.82,1.7);worklight.position.set(0,3.42,0);worklight.target.position.set(0,1,0);bench.add(worklight,worklight.target);
  const loadPractical=()=>new GLTFLoader().loadAsync('/models/practical/lamp.gltf');
  const fog=new T.FogExp2(0x060708,.026);
- function dress(time:number,hit:T.Vector3,impact:number,dark:number,cursor:T.Vector2,force:number,aspect:number,pixel:number,opening:number,work:number){
+ function dress(hall:number,time:number,hit:T.Vector3,impact:number,dark:number,cursor:T.Vector2,force:number,aspect:number,pixel:number,opening:number,work:number){
+  finMat.opacity=hall;fins.visible=hall>.02;cone.visible=hall>.02;fog.density=.012+.014*hall;
   bench.visible=work>.05;worklight.intensity=22*work;
   for(const {wing,strip,side} of wings){
-   wing.visible=dark<.55;
+   wing.visible=dark<.55&&hall>.02;
    wing.position.set(side*(2.25+1.16*opening),3.6,-3.6-1.4*opening);
    wing.rotation.y=side*(.42+.96*opening);
    strip.material.color.copy(practical).multiplyScalar(.32+opening*.32);
   }
-  floorU.uTime.value=time;floorU.uHit.value.copy(hit);floorU.uImpact.value=impact;floorU.uDark.value=dark;
-  slitU.uTime.value=time;slitU.uOpen.value=1-dark*.6;coneU.uStrength.value=.5+.5*(1-dark);
+  floorU.uTime.value=time;floorU.uHit.value.copy(hit);floorU.uImpact.value=impact;floorU.uDark.value=Math.max(dark,1-hall);
+  slitU.uTime.value=time;slitU.uOpen.value=(1-dark*.6)*hall;coneU.uStrength.value=(.5+.5*(1-dark))*hall;
   dustU.uTime.value=time;dustU.uCursor.value.copy(cursor);dustU.uForce.value=force;dustU.uAspect.value=aspect;dustU.uPixel.value=pixel;
   cursorLight.position.copy(hit);cursorLight.intensity=hit.z>15?0:2+impact*6;
  }

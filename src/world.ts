@@ -29,7 +29,7 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
  renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.05;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.05,140),hall=environment(),rig=performer(joints),body=particleCharacter(new Int16Array(bytes),new Int16Array(surface),rig,font),sys=systems();
- scene.background=new T.Color(0x060708);scene.fog=hall.fog;scene.add(hall.stage,body.shell,body.points,sys.root);
+ scene.background=new T.Color(0x060708);scene.fog=hall.fog;scene.add(hall.stage,body.shell,body.points,body.filaments,sys.root);
  canvas.dataset.resonator='loading';
  void sys.load(signal).then(()=>{if(!stopped)canvas.dataset.resonator='loaded';}).catch(()=>{if(!stopped)canvas.dataset.resonator='procedural';});
  canvas.dataset.practical='loading';
@@ -39,6 +39,7 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
  const params=new URLSearchParams(location.search),quality=params.get('quality'),profiler=params.has('profile'),mobile=()=>innerWidth<=760;
  const studyParam=params.get('study'),studyNumber=Number(studyParam);
  const study=studyParam!==null&&Number.isInteger(studyNumber)&&studies[studyNumber]?studyNumber:undefined;
+ const looks:Record<string,[number,number,number]>={graphite:[0,0,1],filament:[.6,1,.55],veil:[1,1,.3]};const look0=looks[params.get('look')??'']??looks.filament;
  let level=quality==='low'?0:quality==='high'?2:mobile()?0:1;
  const counts=[54000,92000,108000],dprs=[1.5,2,2],bloom=[0,1,1],frameTimes:number[]=[];
  const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4}));composer.addPass(new RenderPass(scene,camera));
@@ -73,16 +74,16 @@ export async function createWorld(canvas:HTMLCanvasElement,onLoss:()=>void,onPro
   vel.copy(hit).sub(last3).multiplyScalar(1/Math.max(dt,.008)*.02).clampLength(0,.25);last3.copy(hit);
   power=T.MathUtils.damp(power,0,3.6,dt);force=T.MathUtils.damp(force,power,10,dt);hold=T.MathUtils.damp(hold,pressed?1:0,7,dt);charge=T.MathUtils.damp(charge,0,1.8,dt);ripple=T.MathUtils.damp(ripple,0,1.4,dt);
   voice=T.MathUtils.damp(voice,voiceTarget,12,dt);rig.pose(v,time,look,hold,voice);
-  const u=body.u;u.uTime.value=time;u.uForm.value=shot.form+(v<1?(1-shot.form)*.0:0);u.uPresence.value=shot.presence;u.uMorph.value=shot.morph;
+  const u=body.u;u.uTime.value=time;u.uForm.value=shot.form+(v<1?(1-shot.form)*.0:0);u.uPresence.value=shot.presence*(look0[2]+(1-look0[2])*(1-T.MathUtils.smoothstep(u.uForm.value,.9,1)));u.uMorph.value=shot.morph;
   const blink=(time+.75)%4.7;
   u.uBlink.value=T.MathUtils.smoothstep(blink,4.43,4.50)*(1-T.MathUtils.smoothstep(blink,4.51,4.63));
   u.uDissolve.value=envelope(v,4,.75);u.uSignal.value=.18+envelope(v,2)*.9+envelope(v,6)*.5+voice*.6+charge*.4;
-  u.uHit.value.copy(hit);u.uVel.value.copy(vel);u.uHold.value=hold;u.uForce.value=force;u.uPulse.value=charge;
+  u.uLook.value=look0[0];u.uFil.value=look0[1];u.uHit.value.copy(hit);u.uVel.value.copy(vel);u.uHold.value=hold;u.uForce.value=force;u.uPulse.value=charge;
   const op=T.MathUtils.smoothstep(u.uForm.value,.85,1)*shot.presence*(1-shot.morph)*(1-u.uDissolve.value*.9);
-  body.shell.visible=op>.04;body.shellOpacity.value=op*.97;body.shell.material.depthWrite=op>.6;
+  body.filaments.visible=op>.02&&look0[1]>0;body.shell.visible=op>.04;body.shellOpacity.value=op*.97;body.shell.material.depthWrite=op>.6;
   const wings=cue(v,hall.key.color,hall.rim.color,hall.practical,study);
   u.uKeyTone.value.copy(hall.key.color);u.uRimTone.value.copy(hall.rim.color);
-  hall.dress(time,floorHit,ripple+force*.5,shot.morph*.8,ndc,force+hold,camera.aspect,renderer.getPixelRatio(),wings,envelope(v,4,.85));
+  hall.dress(shot.hall,time,floorHit,ripple+force*.5,shot.morph*.8,ndc,force+hold,camera.aspect,renderer.getPixelRatio(),wings,envelope(v,4,.85));
   if(dragging>=0&&active){ray.setFromCamera(ndc,camera);const dp=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(aim).negate(),sys.sats[dragging].position);if(ray.ray.intersectPlane(dp,aim))sys.hold(dragging,aim);}
   sys.update(time,dt,{minds:shot.systems,agents:Math.max(envelope(v,3,1.1),envelope(v,6,.8)*.8,envelope(v,7,.7)*.6),learning:envelope(v,9,.8)},sel,rig.chest,active?hit:undefined,force);
   flow.step(dt,ndc,active,hold,camera.aspect);body.u.uFlow.value=flow.texture;grade.uniforms.uFlow.value=flow.texture;

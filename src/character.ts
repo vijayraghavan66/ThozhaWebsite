@@ -95,7 +95,7 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
  for(const [name,array,size] of [['position',positions,3],['normal',normals,3],['aSeed',seed,3],['aIndex',index,4],['aWeight',weight,4],['aLetter',letters,3]] as const)g.setAttribute(name,new T.BufferAttribute(array,size));
  const u={uBones:{value:rig.skeleton.boneTexture},uTime:{value:0},uForm:{value:1},uPresence:{value:1},uMorph:{value:0},uPixel:{value:1},
   uForce:{value:0},uHold:{value:0},uHit:{value:new T.Vector3(20,20,20)},uVel:{value:new T.Vector3()},uPulse:{value:0},uSignal:{value:0},uLetterScale:{value:1},
-  uBlink:{value:0},uKeyTone:{value:new T.Color(0xe1e4f6)},uRimTone:{value:new T.Color(0xb4bce7)},uKey:{value:new T.Vector3(-.45,.75,.48).normalize()},uRim:{value:new T.Vector3(.7,.3,-.65).normalize()},uDissolve:{value:0},uFlow:{value:null as T.Texture|null}};
+  uBlink:{value:0},uLook:{value:0},uFil:{value:1},uKeyTone:{value:new T.Color(0xe1e4f6)},uRimTone:{value:new T.Color(0xb4bce7)},uKey:{value:new T.Vector3(-.45,.75,.48).normalize()},uRim:{value:new T.Vector3(.7,.3,-.65).normalize()},uDissolve:{value:0},uFlow:{value:null as T.Texture|null}};
  const material=new T.ShaderMaterial({uniforms:u,glslVersion:T.GLSL3,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`
  in vec3 aSeed,aLetter;in vec4 aIndex,aWeight;
  uniform vec3 uHit,uVel,uKey,uRim;uniform sampler2D uFlow;
@@ -142,9 +142,8 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
   vec3 rest=position;
   float eyeL=distance(rest,vec3(.0732,3.7685,.2964)),eyeR=distance(rest,vec3(-.0732,3.7685,.2964));
   float eye=min(eyeL,eyeR);
-  float socket=smoothstep(.055,.025,eye),iris=smoothstep(.024,.014,eye),ring=smoothstep(.004,0.,abs(eye-.017));
   float face=smoothstep(3.45,3.6,rest.y)*smoothstep(.0,.12,rest.z);
-  vLight=(.06+key*.95+rim*.75+fill*.08)*(1.-socket*.55)*(1.-iris*.7)+ring*.55+edge*.18;
+  vLight=(.06+key*.95+rim*.75+fill*.08)+edge*.22*smoothstep(.03,.07,eye);
   vLight*=mix(1.,1.12,face);
   vLight=mix(.4+aSeed.z*.3,vLight,f*(1.-m));
   vLight+=uPulse*fall*.4;
@@ -172,28 +171,46 @@ export function particleCharacter(data:Int16Array,surface:Int16Array,rig:ReturnT
  void main(){mat4 b=skinning(aIndex,aWeight);vec3 n=normalize(mat3(b)*normal),p=(b*vec4(position,1.)).xyz-n*.008;
   vec3 d=p-uHit;float r=length(d);p+=d/max(.08,r)*exp(-r*r*7.)*(uForce*.22-uHold*.16);
   rest=position;vn=n;vec4 w=modelMatrix*vec4(p,1.);vw=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`in vec3 vn,vw,rest;out vec4 result;uniform float shellOpacity,uBlink;uniform vec3 uKey,uRim,uKeyTone,uRimTone;
- void main(){vec3 n=normalize(vn);float fr=pow(1.-max(0.,dot(n,vw)),3.);float k=max(0.,dot(n,uKey));float r=pow(max(0.,dot(n,uRim)),2.);
-  // A charcoal stage costume, not a uniform plastic finish. The material boundary uses rest-space
-  // coordinates so the collar moves with the rig instead of sliding as the actor turns.
-  float collar=rest.y-(3.40-.10*exp(-abs(rest.x)*9.));
-  float skin=smoothstep(-.016,.018,collar)*(1.-smoothstep(.27,.38,abs(rest.x)));
-  float hem=rest.y-(3.18-.26*abs(rest.x));
-  float seam=exp(-abs(hem)*120.)*.022+exp(-abs(rest.x)*155.)*.014;
-  float fill=max(0.,dot(n,normalize(vec3(.2,-.2,1.))));
-  vec3 cloth=vec3(.013,.019,.029)+uKeyTone*(.081*k+.028*fill)+uRimTone*.19*r*fr+seam;
-  vec3 face=vec3(.066,.035,.029)+uKeyTone*vec3(.22,.139,.111)*k+uRimTone*.20*r*fr+vec3(.04,.023,.019)*fill;
+ fragmentShader:`in vec3 vn,vw,rest;out vec4 result;uniform float shellOpacity,uTime,uLook;uniform vec3 uKey,uRim,uKeyTone,uRimTone;
+ ${noise}
+ void main(){vec3 n=normalize(vn);float ndv=max(0.,dot(n,vw));float fr=pow(1.-ndv,3.);float k=max(0.,dot(n,uKey));float r=pow(max(0.,dot(n,uRim)),2.);
+  // One material for the whole body: polished graphite with a titanium sheen, contour lines that
+  // follow the anatomy in rest space (they ride the rig) and a slow internal current. No skin, cloth or eyeballs.
+  float contour=1.-smoothstep(.0,.09,abs(fract(rest.y*46.+vnoise(rest*5.)*.8)-.5)*2.);
+  float current=pow(max(0.,sin(rest.y*7.-uTime*.9+vnoise(rest*3.+uTime*.05)*4.)),18.)*(1.-smoothstep(.0,.4,abs(rest.x)));
   float eye=min(distance(rest,vec3(.0732,3.7685,.2964)),distance(rest,vec3(-.0732,3.7685,.2964)));
-  face*=1.-.29*(1.-smoothstep(.022,.054,eye));
-  float dx=abs(rest.x)-.0732,dy=rest.y-3.7685;
-  float iris=1.-smoothstep(.010,.016,length(vec2(dx,dy*1.6)));
-  float lid=1.-smoothstep(.001,.005,abs(dy)-.007*(1.-uBlink));
-  face=mix(face,vec3(.031,.023,.020),iris*lid*smoothstep(.282,.304,rest.z)*.78);
-  // Broad, antialiased hairline, not particle noise; follow the original skull silhouette.
-  float hairline=mix(3.76,3.92,smoothstep(.00,.30,rest.z))-.022*rest.x;
-  float hair=smoothstep(-.012,.018,rest.y-hairline);
-  face=mix(face,vec3(.018,.013,.013)+uKeyTone*.065*k+uRimTone*.13*fr*r,hair);
-  result=vec4(mix(cloth,face,skin),shellOpacity);}`}));
+  float socket=1.-.18*(1.-smoothstep(.02,.06,eye));
+  vec3 c=vec3(.008,.009,.012)+uKeyTone*(.03*k*k)+uRimTone*(.5*r*fr+.14*fr);
+  c+=uKeyTone*contour*(.02+.06*k)*mix(1.,.35,uLook);
+  c+=vec3(.74,.72,1.)*current*.05;
+  c*=socket;
+  float a=shellOpacity*mix(1.,.62+fr*.38,uLook);
+  result=vec4(c,a);}`}));
  shell.frustumCulled=false;shell.renderOrder=2;
- return {points,shell,shellOpacity,u,count};
+ const K=Math.min(count,26000),fg=new T.BufferGeometry(),fp=new Float32Array(K*6),fn=fp.slice(),fs=fp.slice(),fi=new Float32Array(K*8),fw=fi.slice(),fe=new Float32Array(K*2);
+ for(let i=0;i<K;i++){const src=Math.floor(i*count/K);for(const e of [0,1]){const d=i*2+e;fp.set(positions.subarray(src*3,src*3+3),d*3);fn.set(normals.subarray(src*3,src*3+3),d*3);fs.set(seed.subarray(src*3,src*3+3),d*3);fi.set(index.subarray(src*4,src*4+4),d*4);fw.set(weight.subarray(src*4,src*4+4),d*4);fe[d]=e;}}
+ for(const [name,array,size] of [['position',fp,3],['normal',fn,3],['aSeed',fs,3],['aIndex',fi,4],['aWeight',fw,4],['aEnd',fe,1]] as const)fg.setAttribute(name,new T.BufferAttribute(array,size));
+ const filaments=new T.LineSegments(fg,new T.ShaderMaterial({uniforms:u,glslVersion:T.GLSL3,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`
+ in vec3 aSeed;in vec4 aIndex,aWeight;in float aEnd;
+ uniform vec3 uHit,uKey,uRim;uniform sampler2D uFlow;uniform float uTime,uForm,uPresence,uMorph,uDissolve,uForce,uHold,uFil,uSignal;
+ out float vA;
+ ${boneCode}
+ ${noise}
+ void main(){mat4 skin=skinning(aIndex,aWeight);vec3 n=normalize(mat3(skin)*normal);vec3 body=(skin*vec4(position,1.)).xyz;
+  // A coherent comb: curl flow in rest space, projected onto the surface so strands lie along the body.
+  vec3 c=curl(position*1.7+vec3(0.,-uTime*.06,0.));vec3 t=mat3(skin)*normalize(c+vec3(0.,1.2,0.));t=normalize(t-n*dot(t,n));
+  float len=.035+.05*aSeed.x;
+  float travel=fract(aSeed.y+uTime*(.05+.05*aSeed.z));
+  vec3 p=body+n*.006+t*len*(aEnd-.5+ (travel-.5)*.6);
+  vec3 dlt=p-uHit;float d=length(dlt);float fall=exp(-d*d*7.);
+  p+=dlt/max(d,.08)*fall*(uForce*.26-uHold*.18)+t*fall*uForce*.08*aEnd;
+  vec4 mv=modelViewMatrix*vec4(p,1.);vec4 c0=projectionMatrix*mv;vec2 suv=c0.xy/c0.w*.5+.5;
+  vec4 fl=(suv.x>0.&&suv.x<1.&&suv.y>0.&&suv.y<1.)?texture(uFlow,suv):vec4(0.);mv.xy+=fl.xy*.004*(-mv.z)*(.4+aEnd);
+  gl_Position=projectionMatrix*mv;
+  float key=max(0.,dot(n,uKey)),rim=pow(max(0.,dot(n,uRim)),1.5);
+  float order=.62*clamp(position.y/4.1,0.,1.)+.38*aSeed.z;float f=smoothstep(.6,1.,clamp((uForm*1.4-order)*2.2,0.,1.));
+  vA=(.05+key*.32+rim*.5+uSignal*.08)*sin(travel*3.14159)*f*uPresence*(1.-uMorph)*(1.-uDissolve)*uFil*smoothstep(.05,.9,position.y)*mix(.35,1.,aEnd);}`,
+ fragmentShader:`in float vA;out vec4 result;void main(){result=vec4(vec3(.86,.88,.95)*vA,vA);}`}));
+ filaments.frustumCulled=false;filaments.renderOrder=4;
+ return {points,shell,shellOpacity,filaments,u,count};
 }
