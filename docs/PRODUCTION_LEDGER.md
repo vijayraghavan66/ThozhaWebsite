@@ -52,3 +52,19 @@ Branch `feature/beyond-the-screen` on https://github.com/vijayraghavan66/ThozhaW
 2. Comb fibres along a surface flow field (tangent of a curl field projected on the surface), length ≤ 2 cm, radius ~0.3 mm; satin graphite core, not chrome.
 3. Render titanium / obsidian / fibre treatments at matched cameras; pick one; bake fibre roots + tangents to a binary for the browser.
 4. Swap browser camera keyframes for `production/cameras/*.json`.
+
+## Session — Tide hero (isolated route `/hero.html`)
+| Item | State | Evidence |
+|---|---|---|
+| MakeHuman mannequin abandoned for the hero | Implemented | `production/scripts/tide_hero.py` |
+| Generative 3D (Meshy/Tripo/Hunyuan3D/TRELLIS) | Blocked: no API keys in env; local Hunyuan3D/TRELLIS need CUDA, not MPS-ready on 16 GB | — |
+| Paid libraries (Sketchfab/Fab/CGTrader/BlenderKit) | Blocked: purchase/login needs approval | — |
+| Professional CC0 scans (Poly Haven bust, coastal rocks, cliff, sunset HDRI) | Verified | `production/models/polyhaven/NOTICE.md` |
+| Blender cameras exported to browser (28/85/50 mm) | Verified | `public/models/hero/cameras.json` |
+| Cursor deformation (dent+ripple+warm glow, press, elastic release) on sculpture | Verified | `docs/evidence/tide/acceptance.json` (force 1.25 pressed → 0.004 after 1.8 s) |
+| Pointer ripples on mirror water | Implemented | `src/hero/hero.ts` |
+| Gesture nav reused; fixed slow-start swipe double-step | Verified | gesture suite 16/16, tide 4/4 one-swipe=1 beat |
+| Frame times under continuous pointer motion (Chrome, M5, 1440×900) | Verified | median 16.7 ms, p95 16.7 ms, 0 frames >33 ms, 7 draw calls |
+| WebGPU/TSL, Theatre.js, Rapier, GSAP | Pending: not evaluated this session | — |
+| Extend Tide direction to full film | Pending | — |
+| Character as Thozha (bust is a placeholder antique likeness, not original identity) | Pending | — |

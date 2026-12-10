@@ -30,7 +30,7 @@ const ease=(t:number)=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
 export class GestureNav{
  state:NavState='idle';enabled=true;index=0;steps=0;
- private acc=0;private accAt=0;private lastAt=0;private lastMag=0;private tailDir=0;private inTail=false;
+ private acc=0;private accAt=0;private lastAt=0;private lastMag=0;private tailDir=0;private inTail=false;private decayed=false;
  private from=0;private to=0;private t0=0;private dur=0;private raf=0;
  constructor(private host:Host,private cfg:GestureConfig=defaults){}
  /** Nearest stop at or before the current position (used after free scroll / chapter jumps). */
@@ -43,14 +43,15 @@ export class GestureNav{
   // A momentum tail is same-direction, arrives quickly and never grows. A fresh gesture is a pause,
   // a reversal, or a clear re-acceleration (mouse notches repeat at equal size with longer gaps).
   const gap=now-this.lastAt;
-  const fresh=gap>this.cfg.quiet*2||dir!==this.tailDir||mag>this.lastMag*this.cfg.fresh+4||(gap>=90&&mag>=this.lastMag*.98);
+  const fresh=gap>this.cfg.quiet*2||dir!==this.tailDir||mag>this.lastMag*this.cfg.fresh+4||(gap>=90&&mag>=this.lastMag*.98&&(!this.inTail||this.decayed));
+  if(this.inTail&&mag<this.lastMag*.9)this.decayed=true;
   this.lastAt=now;this.lastMag=mag;
   if(this.inTail&&!fresh)return true;            // absorb the tail of the triggering swipe
   this.inTail=false;
   if(this.state==='transition'||this.state==='settling'){this.state='collecting';this.acc=0;}
   if(this.state==='idle'||now-this.accAt>this.cfg.window||Math.sign(this.acc)!==dir){this.acc=0;}
   this.state='collecting';this.acc+=d;this.accAt=now;
-  if(Math.abs(this.acc)>=this.cfg.threshold){this.acc=0;this.tailDir=dir;this.inTail=true;this.step(dir);}
+  if(Math.abs(this.acc)>=this.cfg.threshold){this.acc=0;this.tailDir=dir;this.inTail=true;this.decayed=false;this.step(dir);}
   return true;
  }
  /** Discrete step (keyboard, touch swipe, buttons). */
