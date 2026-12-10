@@ -11,16 +11,16 @@ const teach=`<div class="teach" aria-label="Teach Mode concept"><div class="cons
 const index=chapters.map((c,i)=>`<a href="#${id(i)}"><span>${num(i)}</span>${c.name}</a>`).join('');
 (document.querySelector('#app') as HTMLElement).innerHTML=`
 <div class="world" aria-hidden="true"><div class="atmosphere"></div><div class="reticle"><i></i><i></i><i></i><i></i><span></span></div><div class="poster"></div><canvas id="world"></canvas><div class="shade"></div></div>
-<header class="header"><a class="brand" href="#chapter-00" aria-label="Thozha, back to beginning">${mark}<span>THOZHA</span></a><span class="header-center"><i></i> AN INTERACTIVE EXPERIENCE</span><div class="tools"><button id="sound" type="button" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sound-label">SOUND OFF</span></button><button id="index-toggle" type="button" aria-expanded="false" aria-controls="index"><span>INDEX</span><span aria-hidden="true">☰</span></button></div></header>
+<header class="header"><a class="brand" href="#chapter-00" aria-label="Thozha, back to beginning">${mark}<span>THOZHA</span></a><span class="header-center"><i></i> THE AWAKENING / AN INTERACTIVE FILM</span><div class="tools"><button id="play" type="button" aria-pressed="false">▶ PLAY</button><button id="sound" type="button" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sound-label">SOUND OFF</span></button><button id="index-toggle" type="button" aria-expanded="false" aria-controls="index"><span>INDEX</span><span aria-hidden="true">☰</span></button></div></header>
 <div class="index" id="index" hidden><nav aria-label="Chapter index">${index}</nav><div class="preferences"><label>Sound level <input id="volume" type="range" min="0" max="1" step="0.05" value="0.45"/></label><button id="graphics" class="outline" aria-pressed="false">Still mode</button></div></div>
 <aside class="rail" aria-label="Chapters"><span class="rail-title">CHAPTERS</span><nav>${chapters.map((c,i)=>`<a aria-label="${num(i)} ${c.name}" href="#${id(i)}"><span>${num(i)}</span><i></i></a>`).join('')}</nav><span class="rail-end">09</span></aside>
 <main id="film">${chapters.map((c,i)=>{
- const label=`<div class="chapter-label"><i></i><span>CHAPTER ${num(i)} <b>/</b> ${c.name.toUpperCase()}</span></div>`;
- if(i===0)return `<section class="scene hero" id="${id(i)}" aria-labelledby="title-${i}"><div class="content">${label}<div class="hero-tag">THE AWAKENING</div><h1 id="title-${i}">THOZHA<span>.</span></h1><p class="hero-line">${c.desc}</p><p class="hero-note">${c.note}</p><a class="primary" href="#chapter-01">Begin the experience <span aria-hidden="true">↓</span></a></div><div class="figure-label"><b>FIG. 00</b><span>THE LATENT FORM</span></div></section>`;
- const extras=i===4?`<div class="agent-list" aria-label="Agents">${agents.map((a,j)=>`<button data-agent="${j}" aria-pressed="${!j}"><span>${num(j+1)}</span>${a[0]}</button>`).join('')}</div><output id="agent-description" aria-live="polite">${agents[0][1]}</output>`:i===5?action:i===6?teach:i===8?`<p class="closing-note">${c.note}</p><div class="links"><a class="primary" href="${branch}">Explore the technology ${arrow}</a><a href="${matrix}">Verified capabilities ${arrow}</a><a href="${source}">View source ${arrow}</a></div>`:'';
+ const label=`<div class="chapter-label"><i></i><span>${i===0?'PROLOGUE':i===8?'FINALE':`ACT ${num(i)}`} <b>/</b> ${c.name.toUpperCase()}</span></div>`;
+ if(i===0)return `<section class="scene hero" id="${id(i)}" aria-labelledby="title-${i}"><div class="content">${label}<div class="hero-tag">THE AWAKENING</div><h1 id="title-${i}">THOZHA<span>.</span></h1><p class="hero-line">${c.desc}</p><p class="hero-note">${c.note}</p><a class="primary" href="#chapter-01">Begin the experience <span aria-hidden="true">↓</span></a></div><div class="figure-label"><b>FIG. 00</b><span>CHAMBER ONE / THOZHA</span></div></section>`;
+ const extras=i===4?`<div class="agent-list" aria-label="Agents">${agents.map((a,j)=>`<button data-agent="${j}" aria-pressed="${!j}"><span>${num(j+1)}</span>${a[0]}</button>`).join('')}</div><output id="agent-description" aria-live="polite">${agents[0][1]}</output>`:i===5?action:i===6?teach:i===8?`<p class="closing-note">${c.note}</p><div class="links"><a class="primary" href="${branch}">Explore the technology ${arrow}</a><a href="${matrix}">Capability matrix ${arrow}</a><a href="${source}">View source ${arrow}</a></div>`:'';
  return `<section class="scene ${i===8?'identity':''}" id="${id(i)}" aria-labelledby="title-${i}"><div class="content">${label}<h2 id="title-${i}">${c.title.replaceAll('\n','<br>')}${i===8?'<span>.</span>':''}</h2><p class="description">${c.desc}</p>${extras}${i===8?'':`<p class="scene-note">${c.note}</p>`}</div><div class="figure-label"><b>FIG. ${num(i)}</b><span>${c.tag}</span></div></section>`;
  }).join('')}</main>
-<div class="hud"><div class="hud-left"><span class="live-dot"></span><span id="status">INITIALIZING</span></div><span class="scroll-hint"><i></i> SCROLL TO EXPLORE</span><div class="hud-right"><b id="chapter-current">00</b><span> / 08</span></div><div class="track"><i></i></div></div>
+<div class="hud"><div class="hud-left"><span class="live-dot"></span><span id="status">INITIALIZING</span></div><span class="scroll-hint"><i></i> SCROLL TO DIRECT</span><div class="hud-right"><b id="chapter-current">00</b><span> / 08</span></div><div class="track"><i></i></div></div>
 <footer><span>THOZHA &nbsp; / &nbsp; A PERSONAL PROJECT</span><a href="#chapter-00">Back to the beginning ↑</a></footer>`;
 const $=<T extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<T>(s)!;
 const sections=[...document.querySelectorAll<HTMLElement>('.scene')];
@@ -33,20 +33,30 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 let still=new URLSearchParams(location.search).get('graphics')==='off';
 function selectChapter(i:number){
  if(chapter===i)return; chapter=i;document.documentElement.dataset.chapter=num(i);
+ sections.forEach((el,j)=>el.classList.toggle('active',i===j));
  rail.forEach((a,j)=>j===i?a.setAttribute('aria-current','step'):a.removeAttribute('aria-current'));
  $('#chapter-current').textContent=num(i);sound.cue(i);
 }
 function sync(){
- frame=0;const y=scrollY+innerHeight*.50;
+ frame=0;const y=scrollY;
  let i=0;while(i+1<sections.length&&sections[i+1].offsetTop<=y)i++;
  const current=sections[i];const full=sections[i+1]?.offsetTop ?? current.offsetTop+current.offsetHeight;
- timeline=Math.min(8.45,Math.max(0,i+(y-current.offsetTop)/Math.max(1,full-current.offsetTop)-.5));
+ timeline=Math.min(8,Math.max(0,i+(y-current.offsetTop)/Math.max(1,full-current.offsetTop)));
  world?.setScroll(timeline);
  selectChapter(Math.round(Math.min(8,timeline)));
  document.documentElement.style.setProperty('--progress',`${Math.max(0,Math.min(100,(scrollY/(document.documentElement.scrollHeight-innerHeight))*100))}%`);
 }
 function requestSync(){if(!frame)frame=requestAnimationFrame(sync);}
 addEventListener('scroll',requestSync,{passive:true}); addEventListener('resize',requestSync);addEventListener('pageshow',requestSync);sync();
+const play=$<HTMLButtonElement>('#play');let playing=false,playFrame=0,playLast=0,playTop=0;
+function stop(){playing=false;cancelAnimationFrame(playFrame);play.setAttribute('aria-pressed','false');play.textContent='▶ PLAY';}
+function advance(now:number){if(!playing)return;const max=sections[8].offsetTop;const dt=playLast?Math.min(50,now-playLast):0;playLast=now;playTop=Math.min(max,playTop+dt*innerHeight/7400);scrollTo({top:playTop,behavior:'instant'});if(playTop>=max)stop();else playFrame=requestAnimationFrame(advance);}
+play.addEventListener('click',()=>{if(playing){stop();return;}if(motion.matches)return;if(scrollY>=sections[8].offsetTop-1)scrollTo({top:0,behavior:'instant'});playing=true;playTop=scrollY;playLast=0;play.textContent='Ⅱ PAUSE';play.setAttribute('aria-pressed','true');playFrame=requestAnimationFrame(advance);});
+for(const event of ['wheel','touchstart'])addEventListener(event,()=>{if(playing)stop();},{passive:true});
+addEventListener('keydown',e=>{if(playing&&['Escape','ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key)&&!(e.target===play&&e.key===' '))stop();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop();});
+document.addEventListener('click',e=>{if(playing&&e.target instanceof Element&&e.target.closest('a[href^="#"]'))stop();});
+motion.addEventListener('change',()=>{if(motion.matches)stop();});
 const button=$<HTMLButtonElement>('#index-toggle'); const indexMenu=$('#index');
 function toggleIndex(on:boolean){indexMenu.hidden=!on;button.setAttribute('aria-expanded',String(on));}
 button.addEventListener('click',()=>toggleIndex(indexMenu.hidden===true));
@@ -65,7 +75,7 @@ async function setGraphics(){
   const {createWorld}=await import('./world'); if(ticket!==loadEpoch)return;
   const instance=await createWorld($<HTMLCanvasElement>('#world'),()=>{if(ticket===loadEpoch){document.documentElement.classList.remove('live');status.textContent='STILL MODE';}});
   if(ticket!==loadEpoch){instance.dispose();return;}
-  world=instance;world.setScroll(timeline);world.setAgent(selectedAgent);world.setPath(path);world.start();document.documentElement.classList.add('live');status.textContent='SYSTEM ONLINE';
+  world=instance;world.setScroll(timeline);world.setAgent(selectedAgent);world.setPath(path);world.start();document.documentElement.classList.add('live');status.textContent='LIVE RENDER';
  }catch{if(ticket===loadEpoch) status.textContent='STILL MODE';}
 }
 motion.addEventListener('change',setGraphics);$('#graphics').addEventListener('click',()=>{still=!still;void setGraphics();});void setGraphics();

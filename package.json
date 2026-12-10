@@ -4,12 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node tests/acceptance.mjs",
+    "test": "node tests/v2.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "research": "node tools/references.mjs",
-    "assets": "node tools/assets.mjs"
+    "research": "node tools/references-v2.mjs",
+    "assets": "node tools/skin.mjs",
+    "record": "node tools/record-v2.mjs"
   },
   "keywords": [],
   "author": "",

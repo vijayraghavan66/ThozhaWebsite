@@ -1,0 +1,14 @@
+
+> thozha-experience@1.0.0 test
+> node tests/v2.mjs
+
+PASS WebGL2, portrait and Sculta GLB
+PASS All chapters, forward/reverse, rapid seek, closing links
+PASS Playback control and live pose/shot telemetry
+PASS Pointer movement, hold, drag and release change rendered frames
+PASS Agent selection, Action simulation, Teaching connections and reset
+PASS Chapter index and audio opt-in/mute
+PASS Resize and reload at a chapter
+PASS WebGL loss falls back to the portrait
+PASS Mobile layout and touch controls
+PASS Reduced motion, explicit fallback and keyboard skip
