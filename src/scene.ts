@@ -1,363 +1,232 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
-import { Reflector } from "three/examples/jsm/objects/Reflector.js";
-import { EffectComposer } from "postprocessing";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
-/**
- * The whole site renders one continuous space: a travertine courtyard at dusk,
- * a teal reflecting pool, and the Thozha form — a thick glass lens on a stepped
- * plinth. Scroll moves a camera along authored shots; the pointer physically
- * dents the glass (spring-driven vertex displacement) and ripples the pool.
- */
+// "Cairn": seven scanned stones, balanced. Each stone is a spring-damped body
+// around its rest pose. The pointer pushes; press-and-drag lifts one stone;
+// release and the stack settles back, upper stones lagging the ones below.
 
-type Shot = { pos: THREE.Vector3; look: THREE.Vector3; fov: number };
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+type Cam = { pos: number[]; quat: number[]; lens: number; sensor: number };
+type Body = {
+  mesh: THREE.Object3D; rest: THREE.Vector3; restQ: THREE.Quaternion;
+  off: THREE.Vector3; vel: THREE.Vector3; tilt: THREE.Vector2; tiltV: THREE.Vector2; mass: number; level: number;
+};
 
-// Authored shots, one per page section (hero, intro, features, showcase, how, close).
-const SHOTS: Shot[] = [
-  { pos: V(0.0, 1.9, 6.4), look: V(0.0, 1.55, 0), fov: 32 },   // hero: frontal, low, lots of sky
-  { pos: V(2.6, 1.7, 3.4), look: V(0.15, 1.55, 0), fov: 30 },  // intro: 3/4 portrait of the form
-  { pos: V(-3.4, 2.0, 4.6), look: V(0.2, 1.5, 0), fov: 34 },   // features: high, agents orbit visible
-  { pos: V(-2.2, 1.1, 4.4), look: V(0.6, 1.55, -0.2), fov: 38 }, // showcase: low, close, through-glass
-  { pos: V(4.8, 2.6, 6.8), look: V(-0.6, 1.2, -1.5), fov: 34 }, // how: wide, architecture
-  { pos: V(0.0, 1.35, 9.5), look: V(0.0, 1.7, -2), fov: 28 },   // close: long lens, pool foreground
-];
+const SHOTS = ["cam_hero", "cam_low", "cam_detail", "cam_wide", "cam_hero"] as const;
 
 export class Stage {
   ready: Promise<void>;
   private r: THREE.WebGLRenderer;
-  private s = new THREE.Scene();
-  private cam = new THREE.PerspectiveCamera(32, 1, 0.05, 120);
-  private camPos = SHOTS[0].pos.clone();
-  private camVel = new THREE.Vector3();
-  private look = SHOTS[0].look.clone();
-  private lookVel = new THREE.Vector3();
-  private fov = SHOTS[0].fov;
-  private form?: THREE.Mesh;
-  private agents: THREE.Mesh[] = [];
-  private agentPhase = [0, 2.1, 4.2];
+  private scene = new THREE.Scene();
+  private cam = new THREE.PerspectiveCamera(40, 1, 0.05, 400);
+  private cams: Record<string, { p: THREE.Vector3; q: THREE.Quaternion; fov: number }> = {};
+  private bodies: Body[] = [];
   private ray = new THREE.Raycaster();
   private ndc = new THREE.Vector2(9, 9);
-  private ndcPrev = new THREE.Vector2(9, 9);
-  private pointerSpeed = 0;
+  private ndcPrev = new THREE.Vector2();
+  private pVel = 0;
   private pressed = false;
-  private uDent = { value: new THREE.Vector3(0, 0, 9) };
-  private dent = 0; private dentVel = 0;
-  private dentTarget = new THREE.Vector3(0, 0, 9);
-  private uDentAmt = { value: 0 };
-  private uTime = { value: 0 };
-  private ripples: THREE.Vector4[] = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0));
-  private rippleIdx = 0;
-  private lastRipple = 0;
-  private approval = 0; // 0 neutral, 1 allowed, -1 declined (decays)
+  private grab: Body | null = null;
+  private grabPlane = new THREE.Plane();
+  private grabPoint = new THREE.Vector3();
+  private grabStart = new THREE.Vector3();
+  private camP = new THREE.Vector3(); private camQ = new THREE.Quaternion(); private camFov = 40;
+  private camV = new THREE.Vector3();
   private paused = false;
-  private reduce: boolean;
-  private tmp = new THREE.Vector3();
+  private last = 0;
   private sun!: THREE.DirectionalLight;
-  private formMat!: THREE.MeshPhysicalMaterial;
-  private faceGroup!: THREE.Group;
-  private fibres!: THREE.Points;
-  private uPulse = { value: 0 };
-  private gazeYaw = 0; private gazePitch = 0;
-  private nextBlink = 3; private blinkAt = -10;
+  private reduce: boolean;
+  private height = 3;
+  private tmp = new THREE.Vector3();
+  private settleEnergy = 0;
 
-  constructor(canvas: HTMLCanvasElement, opts: { reduce: boolean; onProgress: (p: number) => void }) {
-    this.reduce = opts.reduce;
+  constructor(canvas: HTMLCanvasElement, o: { reduce: boolean; onProgress: (p: number) => void }) {
+    this.reduce = o.reduce;
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }));
-    if (!r.getContext()) throw new Error("no webgl");
-    r.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 800 ? 1.5 : 2));
-    r.toneMapping = THREE.AgXToneMapping;
-    r.toneMappingExposure = 1.05;
-    r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.s.fog = new THREE.FogExp2(0xb7a49a, 0.007);
-    addEventListener("resize", () => this.resize());
-    this.resize();
+    r.setPixelRatio(Math.min(devicePixelRatio, 2));
+    r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.05;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    this.resize(); addEventListener("resize", () => this.resize());
 
     const mgr = new THREE.LoadingManager();
-    mgr.onProgress = (_u, a, b) => opts.onProgress(a / b);
-    this.ready = Promise.all([
-      new HDRLoader(mgr).loadAsync("/env/sunset.hdr"),
-      new GLTFLoader(mgr).loadAsync("/models/studio.glb"),
-      new GLTFLoader(mgr).loadAsync("/models/face.glb"),
-    ]).then(([hdr, gltf, face]) => this.build(hdr, gltf.scene, face.scene));
+    mgr.onProgress = (_u, a, b) => o.onProgress(a / b);
+    this.ready = this.build(mgr);
   }
 
-  private build(hdr: THREE.DataTexture, root: THREE.Object3D, faceRoot: THREE.Object3D) {
+  private async build(mgr: THREE.LoadingManager) {
+    const s = this.scene;
+    const [hdr, gltf, camJson] = await Promise.all([
+      new HDRLoader(mgr).loadAsync("/env/dusk.hdr"),
+      new GLTFLoader(mgr).setMeshoptDecoder(MeshoptDecoder).loadAsync("/models/cairn.glb"),
+      fetch("/models/cairn-cameras.json").then((r) => r.json()),
+    ]);
     hdr.mapping = THREE.EquirectangularReflectionMapping;
-    this.s.environment = hdr;
-    this.s.background = hdr;
-    this.s.backgroundBlurriness = 0.06;
-    this.s.backgroundIntensity = 0.85;
-    this.s.environmentIntensity = 0.9;
+    s.environment = hdr; s.background = hdr; s.environmentIntensity = 0.55; s.backgroundIntensity = 0.55;
+    s.fog = new THREE.Fog(0xcbb3a6, 30, 150);
 
-    // Low warm sun from camera-left, raking across the plinth: long soft shadows.
-    const sun = (this.sun = new THREE.DirectionalLight(0xffc89a, 3.2));
-    sun.position.set(-7, 4.2, 5);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -6; sun.shadow.camera.right = 6;
-    sun.shadow.camera.top = 6; sun.shadow.camera.bottom = -3;
-    sun.shadow.radius = 6; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
-    this.s.add(sun);
-    // Cool sky fill from behind (rim on the glass).
-    const rim = new THREE.DirectionalLight(0x9fc4ff, 1.1); rim.position.set(3, 5, -6); this.s.add(rim);
+    // Sun matches Blender: low, warm, from front-right, long shadows across the pan.
+    const sun = (this.sun = new THREE.DirectionalLight(0xffb87a, 4.2));
+    sun.position.set(7, 3.2, 8.5); sun.castShadow = true;
+    sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+    Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -4, near: 0.5, far: 40 });
+    s.add(sun);
+    const rim = new THREE.DirectionalLight(0x9db4ff, 0.9); rim.position.set(-3, 3, -4); s.add(rim);
 
-    const stone = new THREE.MeshPhysicalMaterial({ color: 0xd7c3a8, roughness: 0.78, sheen: 0.3, sheenColor: 0xffe0c0 });
-    stoneGrain(stone);
-    const darkStone = stone.clone(); darkStone.color.set(0xb79e82); stoneGrain(darkStone);
-    const plinth = new THREE.MeshPhysicalMaterial({ color: 0xe6d6c0, roughness: 0.45, clearcoat: 0.3, clearcoatRoughness: 0.4 });
-    stoneGrain(plinth);
-
-    // The Thozha form: thick, faintly tinted optical glass with dispersion.
-    this.formMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 0.7, ior: 1.52,
-      dispersion: 4, attenuationColor: new THREE.Color(0x7fd6d2), attenuationDistance: 2.2,
-      iridescence: 0.25, iridescenceIOR: 1.3, specularIntensity: 1, envMapIntensity: 1.2,
-    });
-    this.injectDent(this.formMat);
-    const agentMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffd9a0, metalness: 0, roughness: 0.08, transmission: 0.9, thickness: 0.4, ior: 1.45, iridescence: 1, iridescenceIOR: 1.6, emissive: 0xffa545, emissiveIntensity: 0.9, envMapIntensity: 1.2,
-    });
-
-    root.traverse((o) => {
-      if (!(o as THREE.Mesh).isMesh) return;
-      const m = o as THREE.Mesh;
-      m.castShadow = m.receiveShadow = true;
-      if (m.name === "ThozhaForm") { m.visible = false; m.castShadow = false; }
-      else if (m.name.startsWith("Agent")) { m.material = agentMat; this.agents.push(m); }
-      else if (m.name.startsWith("Plinth")) m.material = plinth;
-      else if (m.name.startsWith("Floor")) m.material = darkStone;
-      else if (m.name === "PoolRim") { m.material = plinth; }
-      else m.material = stone;
-    });
-    // The face: optical glass over an inner luminous fibre layer that follows the same surface.
-    let faceMesh!: THREE.Mesh;
-    faceRoot.traverse((o) => { if ((o as THREE.Mesh).isMesh) faceMesh = o as THREE.Mesh; });
-    faceMesh.material = this.formMat; faceMesh.castShadow = false;
-    faceMesh.geometry.computeBoundingBox();
-    const fb = faceMesh.geometry.boundingBox!, fs = 1.0;
-    faceMesh.scale.setScalar(fs);
-    this.faceGroup = new THREE.Group();
-    this.faceGroup.position.set(0, 1.55, 0);
-    this.faceGroup.add(faceMesh);
-    this.form = faceMesh;
-    // inner light: points sampled on vertices, pulled 6% inside, warm gold, slowly flowing
-    const pos = faceMesh.geometry.attributes.position, nrm = faceMesh.geometry.attributes.normal;
-    const pts: number[] = [], ph: number[] = [];
-    for (let i = 0; i < pos.count; i += 3) {
-      pts.push(pos.getX(i) - nrm.getX(i) * 0.05, pos.getY(i) - nrm.getY(i) * 0.05, pos.getZ(i) - nrm.getZ(i) * 0.05);
-      ph.push(Math.random());
-    }
-    const pg = new THREE.BufferGeometry();
-    pg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    pg.setAttribute("ph", new THREE.Float32BufferAttribute(ph, 1));
-    const pm = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uTime: this.uTime, uPulse: this.uPulse, uPx: { value: Math.min(devicePixelRatio, 2) } },
-      vertexShader: `attribute float ph; uniform float uTime; uniform float uPulse; uniform float uPx; varying float vA;
-        void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mv;
-          float flow = 0.5+0.5*sin(position.y*5.0 - uTime*1.2 + ph*6.28);
-          vA = (0.12 + 0.6*flow*flow + uPulse*0.5) * (0.4+0.6*ph);
-          gl_PointSize = (1.4 + 1.6*ph) * uPx * (3.0/ -mv.z) * 2.0; }`,
-      fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5) discard;
-        gl_FragColor = vec4(vec3(1.0,0.78,0.45)*vA*smoothstep(0.5,0.0,d), 1.0); }`,
-    });
-    this.fibres = new THREE.Points(pg, pm);
-    faceMesh.add(this.fibres);
-    this.s.add(this.faceGroup);
-    void fb;
-    this.agents.sort((a, b) => a.name.localeCompare(b.name));
-    this.s.add(root);
-
-    // Teal reflecting pool with pointer ripples (normal perturbation on a Reflector).
-    const pool = new Reflector(new THREE.PlaneGeometry(11.6, 4.6), {
-      textureWidth: innerWidth * 0.6, textureHeight: innerHeight * 0.6, color: 0x5d8f8c, clipBias: 0.002,
-    });
-    pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.125, 4.5);
-    this.rippleShader(pool.material as THREE.ShaderMaterial);
-    this.s.add(pool);
-    (this as any).pool = pool;
-  }
-
-  /** Spring-driven Gaussian dent in object space, plus a slow breathing swell. */
-  private injectDent(m: THREE.MeshPhysicalMaterial) {
-    m.onBeforeCompile = (sh) => {
-      sh.uniforms.uDent = this.uDent; sh.uniforms.uDentAmt = this.uDentAmt; sh.uniforms.uTime = this.uTime;
-      sh.vertexShader = "uniform vec3 uDent; uniform float uDentAmt; uniform float uTime;\n" + sh.vertexShader
-        .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
-          float dd = distance(position, uDent);
-          float g = exp(-dd*dd*16.0);
-          // analytic normal tilt so highlights slide across the dent
-          objectNormal = normalize(objectNormal + (position-uDent) * g * uDentAmt * 3.0);`)
-        .replace("#include <begin_vertex>", `#include <begin_vertex>
-          float breath = 1.0 + 0.012*sin(uTime*0.9 + position.y*2.0);
-          transformed *= breath;
-          transformed -= normal * g * uDentAmt * 0.12;
-          // ring that rolls outward from the dent
-          transformed += normal * uDentAmt * 0.04 * sin(dd*14.0 - uTime*6.0) * exp(-dd*2.5);`);
+    // Ground: scanned dry pan, tiled; physically shadowed.
+    const tl = new THREE.TextureLoader(mgr);
+    const tex = (n: string, srgb = false) => {
+      const t = tl.load(`/tex/ground_${n}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 26);
+      t.anisotropy = this.r.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
     };
-  }
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 96).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ map: tex("Diffuse", true), normalMap: tex("nor_gl"), roughnessMap: tex("Rough"), color: 0xd8c4b4 }));
+    ground.receiveShadow = true; s.add(ground);
 
-  private rippleShader(m: THREE.ShaderMaterial) {
-    m.uniforms.uRip = { value: this.ripples };
-    m.uniforms.uTime = this.uTime;
-    m.fragmentShader = m.fragmentShader
-      .replace("uniform sampler2D tDiffuse;", "uniform sampler2D tDiffuse; uniform vec4 uRip[6]; uniform float uTime; varying vec2 vPlane;")
-      .replace("vec4 base = texture2DProj( tDiffuse, vUv );", `
-        vec2 off = vec2(0.0);
-        for (int i=0;i<6;i++){ vec4 r=uRip[i]; float age=uTime-r.z; if(age<0.0||age>3.0) continue;
-          vec2 d=vPlane-r.xy; float l=length(d)+1e-4; float w=l-age*1.6;
-          off += d/l * sin(w*16.0) * exp(-w*w*6.0) * (1.0-age/3.0) * r.w; }
-        vec4 uvp = vUv; uvp.xy += off * 0.06 * uvp.w;
-        vec4 base = texture2DProj( tDiffuse, uvp );
-        base.rgb *= 0.88 + 0.12*clamp(1.0-length(off),0.0,1.0);`);
-    m.vertexShader = m.vertexShader
-      .replace("void main() {", "varying vec2 vPlane; void main() { vPlane = position.xy;");
-    m.needsUpdate = true;
-  }
-
-  pointer(x: number, y: number, _type: string) {
-    this.ndc.set(x * 2 - 1, -(y * 2 - 1));
-  }
-  press(v: boolean) { this.pressed = v; }
-  approve(yes: boolean) { this.approval = yes ? 1 : -1; }
-  setPaused(p: boolean) { this.paused = p; }
-
-  private resize() {
-    this.r.setSize(innerWidth, innerHeight, false);
-    this.cam.aspect = innerWidth / innerHeight;
-    this.cam.updateProjectionMatrix();
-  }
-
-  private lastT = 0;
-  update(t: number, p: number, scrollVel: number) {
-    if (this.paused || !this.form) return;
-    const dt = Math.min(0.05, t - (this.lastT || t)); this.lastT = t;
-    this.uTime.value = t;
-
-    // --- Camera: Catmull-Rom between neighbouring shots, then a critically
-    // damped spring (ω≈2.4 → ~1.6 s settle) so motion is slow and steady no
-    // matter how hard the visitor scrolls.
-    const i = Math.min(SHOTS.length - 2, Math.floor(p)), f = smooth(p - i);
-    const a = SHOTS[Math.max(0, i - 1)], b = SHOTS[i], c = SHOTS[i + 1], d = SHOTS[Math.min(SHOTS.length - 1, i + 2)];
-    const tPos = catmull(a.pos, b.pos, c.pos, d.pos, f, this.tmp.clone());
-    const tLook = catmull(a.look, b.look, c.look, d.look, f, new THREE.Vector3());
-    // portrait screens: pull back so the form stays framed
-    if (this.cam.aspect < 0.8) tPos.sub(tLook).multiplyScalar(1.45).add(tLook);
-    const w = this.reduce ? 12 : 2.4;
-    spring(this.camPos, this.camVel, tPos, w, dt);
-    spring(this.look, this.lookVel, tLook, w, dt);
-    this.fov += (THREE.MathUtils.lerp(b.fov, c.fov, f) - this.fov) * (1 - Math.exp(-dt * 2.4));
-    // subtle hand-held parallax from pointer, bounded
-    const px = THREE.MathUtils.clamp(this.ndc.x, -1, 1), py = THREE.MathUtils.clamp(this.ndc.y, -1, 1);
-    this.cam.position.copy(this.camPos).add(this.tmp.set(px * 0.12, py * 0.06, 0));
-    this.cam.fov = this.fov; this.cam.updateProjectionMatrix();
-    this.cam.lookAt(this.look);
-
-    // --- Pointer physics on the glass.
-    const moved = this.ndc.distanceTo(this.ndcPrev); this.ndcPrev.copy(this.ndc);
-    this.pointerSpeed += (Math.min(moved / Math.max(dt, 1e-3), 6) - this.pointerSpeed) * Math.min(1, dt * 8);
-    this.ray.setFromCamera(this.ndc, this.cam);
-    const hit = this.ray.intersectObject(this.form, false)[0];
-    let target = 0;
-    if (hit) {
-      this.dentTarget.copy(this.form.worldToLocal(hit.point.clone()));
-      target = 0.25 + Math.min(this.pointerSpeed, 4) * 0.12 + (this.pressed ? 0.6 : 0);
-    }
-    this.uDent.value.lerp(this.dentTarget, 1 - Math.exp(-dt * 14));
-    // underdamped spring on dent depth: overshoots once, then settles (glass "rings")
-    const k = 60, damp = 7;
-    this.dentVel += (k * (target - this.dent) - damp * this.dentVel) * dt;
-    this.dent += this.dentVel * dt;
-    this.uDentAmt.value = this.dent;
-
-    // Pool ripples from pointer over the water.
-    const pool = (this as any).pool as THREE.Mesh;
-    const ph = this.ray.intersectObject(pool, false)[0];
-    if (ph && (this.pointerSpeed > 0.4 || this.pressed) && t - this.lastRipple > 0.12) {
-      const l = pool.worldToLocal(ph.point.clone());
-      this.ripples[this.rippleIdx++ % 6].set(l.x, l.y, t, Math.min(1, 0.35 + this.pointerSpeed * 0.2 + (this.pressed ? 0.5 : 0)));
-      this.lastRipple = t;
+    this.height = camJson.height;
+    for (const [k, c] of Object.entries(camJson.cameras as Record<string, Cam>)) {
+      const fov = THREE.MathUtils.radToDeg(2 * Math.atan(c.sensor / (2 * c.lens) / (this.cam.aspect >= 1.6 ? 1.6 : this.cam.aspect)));
+      // exported quat is the basis-conjugated rotation; the camera's own -Z/+Y frame needs C applied on the right
+      const C = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+      this.cams[k] = { p: new THREE.Vector3(...c.pos), q: new THREE.Quaternion(...c.quat).multiply(C), fov };
     }
 
-    // --- Form slowly turns; scroll velocity adds a little inertia (weight).
-    // Gaze: the head eases toward the pointer (bounded, spring-smoothed), over a slow idle drift
-    // and breathing. Scroll adds a small yaw so the profile still reveals through the sections.
-    const gazeYaw = px * 0.35 * (hit ? 0.6 : 1), gazePitch = -py * 0.18;
-    const idleYaw = Math.sin(t * 0.12) * 0.1 + p * 0.12;
-    const idlePitch = Math.sin(t * 0.31) * 0.02;
-    const k2 = 1 - Math.exp(-dt * 3);
-    this.gazeYaw += (gazeYaw + idleYaw - this.gazeYaw) * k2;
-    this.gazePitch += (gazePitch + idlePitch - this.gazePitch) * k2;
-    this.form.rotation.y = this.gazeYaw;
-    this.form.rotation.x = this.gazePitch;
-    this.form.rotation.z = THREE.MathUtils.clamp(scrollVel * 0.004, -0.08, 0.08) * 0.5 + this.form.rotation.z * 0.5;
-    // Optical "blink": the inner light dips briefly every 4–7 s, then returns.
-    if (t > this.nextBlink) { this.blinkAt = t; this.nextBlink = t + 4 + Math.random() * 3; }
-    const bt = (t - this.blinkAt) / 0.28;
-    const blink = bt >= 0 && bt < 1 ? Math.sin(bt * Math.PI) : 0;
-    // glass thickens toward the close-up "through-glass" shot: a slow optical warp
-    const through = Math.exp(-((p - 3) ** 2) * 2.2);
-    this.formMat.thickness = 0.7 + through * 1.2;
-    this.formMat.dispersion = 4 + through * 6;
-
-    // --- Agents: hidden inside at hero; emerge and orbit for features;
-    // line up toward the camera for control; settle on the plinth after.
-    this.approval *= Math.exp(-dt * 0.6);
-    const emerge = smooth(THREE.MathUtils.clamp(p - 1.2, 0, 1));
-    this.agents.forEach((ag, k) => {
-      const ang = this.agentPhase[k] + t * (0.22 + k * 0.03);
-      const rad = 1.7 + 0.1 * Math.sin(t * 0.5 + k);
-      const orbit = V(Math.cos(ang) * rad, 1.55 + Math.sin(ang * 1.3) * 0.28, Math.sin(ang) * rad);
-      const line = V(-0.9 + k * 0.9, 2.35 + this.approval * 0.15 * (k === 1 ? 1 : 0.4), 0.8);
-      const rest = V(Math.cos(k * 2.1) * 1.35, 0.75 + 0.18, Math.sin(k * 2.1) * 1.35);
-      const ctrl = Math.exp(-((p - 3) ** 2) * 1.8);
-      const settle = smooth(THREE.MathUtils.clamp(p - 3.6, 0, 1));
-      const pos = V(0, 1.55, 0).lerp(orbit, emerge).lerp(line, ctrl).lerp(rest, settle);
-      ag.position.lerp(pos, 1 - Math.exp(-dt * 3));
-      ag.scale.setScalar(0.12 + 0.28 * emerge);
-      ag.rotation.y += dt * (0.3 + k * 0.1);
-      ag.visible = emerge > 0.01;
+    gltf.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true; m.receiveShadow = true;
+      (m.material as THREE.MeshStandardMaterial).envMapIntensity = 0.6;
+    });
+    s.add(gltf.scene);
+    gltf.scene.updateMatrixWorld(true);
+    const stones: THREE.Object3D[] = [];
+    gltf.scene.traverse((o) => { if (/^stone_\d$/.test(o.name)) stones.push(o); });
+    stones
+      .sort((a, b) => +a.name.split("_")[1] - +b.name.split("_")[1]);
+    stones.forEach((m, i) => {
+      const box = new THREE.Box3().setFromObject(m); const size = box.getSize(new THREE.Vector3());
+      this.bodies.push({ mesh: m, rest: m.position.clone(), restQ: m.quaternion.clone(), off: new THREE.Vector3(),
+        vel: new THREE.Vector3(), tilt: new THREE.Vector2(), tiltV: new THREE.Vector2(), mass: size.x * size.y * size.z, level: i });
     });
 
-    this.uPulse.value = Math.max(0, Math.max(this.approval, 0) + 0.15 * Math.sin(t * 0.8) ** 2 - blink * 0.4);
-    this.sun.intensity = 3.2 - p * 0.25;
-    this.r.render(this.s, this.cam);
+    // the site's hero frames the cairn right of centre, low, against the sky
+    this.cams.cam_hero.p.set(-2.0, 0.55, 4.7);
+    this.cams.cam_hero.q.setFromRotationMatrix(new THREE.Matrix4().lookAt(this.cams.cam_hero.p, new THREE.Vector3(-1.05, 1.75, 0), new THREE.Vector3(0, 1, 0)));
+    const h = this.cams.cam_hero; this.camP.copy(h.p); this.camQ.copy(h.q); this.camFov = h.fov;
+    this.r.compile(s, this.cam);
   }
-}
 
-function smooth(x: number) { return x * x * x * (x * (x * 6 - 15) + 10); }
-function spring(x: THREE.Vector3, v: THREE.Vector3, target: THREE.Vector3, w: number, dt: number) {
-  // critically damped: a = w²(target-x) - 2w v
-  const ax = w * w * (target.x - x.x) - 2 * w * v.x;
-  const ay = w * w * (target.y - x.y) - 2 * w * v.y;
-  const az = w * w * (target.z - x.z) - 2 * w * v.z;
-  v.x += ax * dt; v.y += ay * dt; v.z += az * dt;
-  x.addScaledVector(v, dt);
-}
-function catmull(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, t: number, out: THREE.Vector3) {
-  const t2 = t * t, t3 = t2 * t;
-  for (const k of ["x", "y", "z"] as const) {
-    out[k] = 0.5 * (2 * b[k] + (-a[k] + c[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (-a[k] + 3 * b[k] - 3 * c[k] + d[k]) * t3);
+  resize() {
+    const w = innerWidth, h = innerHeight;
+    this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
-  return out;
-}
-/** Procedural travertine: horizontal banded pores + subtle colour variation. */
-function stoneGrain(m: THREE.MeshPhysicalMaterial) {
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace("void main() {", "varying vec3 vW; void main() {")
-      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\n vW = (modelMatrix*vec4(transformed,1.0)).xyz;");
-    sh.fragmentShader = sh.fragmentShader.replace("void main() {", `varying vec3 vW;
-      float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-      float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
-        return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
-                   mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-      void main() {`)
-      .replace("#include <color_fragment>", `#include <color_fragment>
-        float band = n3(vec3(vW.x*0.6, vW.y*7.0, vW.z*0.6));
-        float pore = smoothstep(0.78,0.86,n3(vW*vec3(9.0,40.0,9.0)));
-        diffuseColor.rgb *= 0.9 + 0.14*band - 0.18*pore;`);
-  };
+
+  pointer(x: number, y: number) {
+    this.ndcPrev.copy(this.ndc);
+    this.ndc.set(x * 2 - 1, -(y * 2 - 1));
+    const d = this.ndc.distanceTo(this.ndcPrev);
+    if (d < 1) this.pVel = Math.min(1, this.pVel + d * 6);
+    if (this.grab) {
+      this.ray.setFromCamera(this.ndc, this.cam);
+      if (this.ray.ray.intersectPlane(this.grabPlane, this.tmp)) {
+        const want = this.tmp.sub(this.grabPoint).add(this.grabStart).sub(this.grab.rest);
+        want.clampLength(0, 0.55 + this.grab.level * 0.06); want.y = Math.max(want.y, -0.02);
+        this.grab.off.lerp(want, 0.6);
+      }
+    }
+  }
+
+  press(down: boolean) {
+    this.pressed = down;
+    if (down) {
+      this.ray.setFromCamera(this.ndc, this.cam);
+      const hit = this.ray.intersectObjects(this.bodies.map((b) => b.mesh), true)[0];
+      let o: THREE.Object3D | null = hit ? hit.object : null;
+      while (o && !this.bodies.some((x) => x.mesh === o)) o = o.parent;
+      const b = o && this.bodies.find((x) => x.mesh === o);
+      if (b && b.level > 0) {
+        this.grab = b; this.grabPoint.copy(hit.point); this.grabStart.copy(b.mesh.position);
+        this.grabPlane.setFromNormalAndCoplanarPoint(this.cam.getWorldDirection(this.tmp).negate(), hit.point);
+      }
+    } else if (this.grab) {
+      this.settleEnergy = 1; this.grab = null;
+    }
+  }
+
+  setPaused(p: boolean) { this.paused = p; this.last = 0; }
+  get grabbing() { return !!this.grab; }
+  project(i: number) { const v = new THREE.Box3().setFromObject(this.bodies[i].mesh).getCenter(new THREE.Vector3()).project(this.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
+  get disturbance() { return this.bodies.reduce((a, b) => a + b.off.length() + Math.abs(b.tilt.x) + Math.abs(b.tilt.y), 0); }
+  get shot() { return this.camP.toArray(); }
+
+  update(t: number, p: number) {
+    if (this.paused || !this.bodies.length) return;
+    const dt = Math.min(0.033, this.last ? t - this.last : 0.016); this.last = t;
+
+    // Camera: piecewise path between authored shots. Target pose from scroll;
+    // camera position is critically damped (ω≈2.4 rad/s → ~1.6 s settle), so
+    // flicks can't jerk it and gentle scrolls still move it visibly.
+    const i = Math.min(SHOTS.length - 2, Math.floor(p)), f = THREE.MathUtils.smootherstep(p - i, 0, 1);
+    const A = this.cams[SHOTS[i]], B = this.cams[SHOTS[i + 1]];
+    const tp = this.tmp.lerpVectors(A.p, B.p, f);
+    // gentle arc so moves read as dolly + crane rather than straight lines
+    tp.y += Math.sin(f * Math.PI) * 0.35;
+    const w = this.reduce ? 30 : 2.4;
+    const a = tp.sub(this.camP).multiplyScalar(w * w).addScaledVector(this.camV, -2 * w);
+    this.camV.addScaledVector(a, dt); this.camP.addScaledVector(this.camV, dt);
+    const tq = new THREE.Quaternion().slerpQuaternions(A.q, B.q, f);
+    this.camQ.slerp(tq, 1 - Math.exp(-dt * (this.reduce ? 30 : 2.6)));
+    this.camFov += (THREE.MathUtils.lerp(A.fov, B.fov, f) - this.camFov) * (1 - Math.exp(-dt * 2.6));
+    // breath of handheld parallax from the pointer (≤ 4 cm), never a spin
+    const par = this.reduce ? 0 : 0.04;
+    this.cam.position.copy(this.camP).add(new THREE.Vector3(this.ndc.x * par, this.ndc.y * par * 0.5, 0).applyQuaternion(this.camQ));
+    this.cam.quaternion.copy(this.camQ);
+    if (Math.abs(this.cam.fov - this.camFov) > 0.01) { this.cam.fov = this.camFov; this.cam.updateProjectionMatrix(); }
+
+    // Pointer push: stones near the ray get a small impulse along the pointer
+    // direction, scaled down by mass. Upper stones are lighter, so they lean more.
+    this.pVel *= Math.exp(-dt * 5);
+    this.ray.setFromCamera(this.ndc, this.cam);
+    const dir = this.tmp.set(this.ndc.x - this.ndcPrev.x, 0, -(this.ndc.y - this.ndcPrev.y));
+    for (const b of this.bodies) {
+      if (b === this.grab) continue;
+      const world = b.mesh.getWorldPosition(new THREE.Vector3());
+      const d = this.ray.ray.distanceToPoint(world);
+      const reach = 0.5 + b.level * 0.03;
+      if (d < reach && b.level > 0 && !this.reduce) {
+        const k = (1 - d / reach) ** 2 * (0.25 + this.pVel * 1.6) / Math.max(0.4, b.mass * 6);
+        b.tiltV.x += dir.z * k * 40; b.tiltV.y -= dir.x * k * 40;
+      }
+    }
+
+    this.ndcPrev.copy(this.ndc); // pointer delta is consumed once per frame
+
+    // Springs. Each stone also inherits half of the offset of the stone below
+    // it, so a lifted lower stone carries the column, and the column settles
+    // top-last — the visible "weight" in the motion.
+    for (let j = 0; j < this.bodies.length; j++) {
+      const b = this.bodies[j], below = j ? this.bodies[j - 1] : null;
+      const k = 34 / (1 + b.mass * 2), c = 2 * Math.sqrt(k) * 0.42; // underdamped: one soft wobble
+      if (b !== this.grab) {
+        // rest = 0; the stone below drags it along only while it is moving (velocity coupling),
+        // so every stone still returns to its own rest pose.
+        if (below) b.vel.addScaledVector(below.vel, 0.12 * dt * 60 * 0.1);
+        b.vel.addScaledVector(b.off, -k * dt).addScaledVector(b.vel, -c * dt);
+        b.off.addScaledVector(b.vel, dt);
+        if (b.off.y < -0.002) { b.off.y = -0.002; b.vel.y *= -0.2; }
+      }
+      const tk = 46, tc = 2 * Math.sqrt(tk) * 0.36;
+      if (below) b.tiltV.addScaledVector(below.tiltV, 0.02);
+      b.tiltV.addScaledVector(b.tilt, -tk * dt).addScaledVector(b.tiltV, -tc * dt);
+      b.tilt.addScaledVector(b.tiltV, dt);
+      b.tilt.clampScalar(-0.22, 0.22);
+      b.mesh.position.copy(b.rest).add(b.off);
+      b.mesh.quaternion.copy(b.restQ).premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(b.tilt.x, 0, b.tilt.y)));
+    }
+    this.settleEnergy *= Math.exp(-dt * 2);
+
+    // Sun creeps lower as you reach the end: dusk becomes evening.
+    this.sun.intensity = THREE.MathUtils.lerp(4.2, 2.6, Math.min(1, p / (SHOTS.length - 1)));
+    this.r.render(this.scene, this.cam);
+  }
 }

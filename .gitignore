@@ -3,3 +3,9 @@ dist
 artifacts
 production/models
 *.blend1
+production/sources/
+production/sources/
+production/blender/*.blend
+production/blender/*.blend1
+production/renders/*.png
+artifacts/

@@ -1,22 +1,22 @@
 import "@fontsource-variable/inter-tight";
 import "./site.css";
-import Lenis from "lenis";
 import { Stage } from "./scene";
 import { Sound } from "./sound";
 
+declare const __BUILD__: string;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const loader = document.getElementById("loader")!;
 const bar = document.getElementById("loadbar")!;
 const canvas = document.getElementById("gl") as HTMLCanvasElement;
+const build = document.getElementById("build")!;
+build.textContent = __BUILD__;
+if (import.meta.env.DEV || location.search.includes("build")) build.hidden = false;
+document.documentElement.dataset.build = __BUILD__;
 
-// One scroll source: Lenis smooths wheel input lightly (lerp 0.1 ≈ 150 ms
-// settle) so gentle scrolls move visibly and big flicks can't teleport the
-// camera. Camera itself is then critically damped toward the scroll target.
-const lenis = reduce ? null : new Lenis({ lerp: 0.1, wheelMultiplier: 0.9 });
-
+// Native scroll is the single input. The camera does the smoothing (critically
+// damped in Stage), so there is exactly one smoothing layer.
 const sections = [...document.querySelectorAll<HTMLElement>("[data-shot]")];
 function progress(): number {
-  // Continuous shot index: 0 at hero, 1 at intro... based on section centres.
   const mid = innerHeight * 0.5;
   for (let i = 0; i < sections.length - 1; i++) {
     const a = sections[i].getBoundingClientRect(), b = sections[i + 1].getBoundingClientRect();
@@ -29,36 +29,16 @@ function progress(): number {
 let stage: Stage | null = null;
 try {
   stage = new Stage(canvas, { reduce, onProgress: (p) => (bar.style.transform = `scaleX(${p})`) });
-  await stage.ready;
+  await Promise.race([stage.ready, new Promise((_, r) => setTimeout(() => r(new Error("load timeout")), 30000))]);
 } catch (e) {
-  console.warn("3D unavailable, showing still layout", e);
+  console.warn("3D unavailable, showing still", e);
   document.documentElement.classList.add("no-gl");
   stage = null;
 }
 loader.classList.add("done");
-document.documentElement.classList.add("ready");
 
-// Reveal text as sections arrive.
-const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("in", e.isIntersecting)), { threshold: 0.25 });
+const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("in", e.isIntersecting)), { threshold: 0.2 });
 sections.forEach((s) => io.observe(s));
-
-// Pointer → stage (immediate, no smoothing here; stage owns the physics).
-addEventListener("pointermove", (e) => stage?.pointer(e.clientX / innerWidth, e.clientY / innerHeight, e.pointerType));
-addEventListener("pointerdown", () => stage?.press(true));
-addEventListener("pointerup", () => stage?.press(false));
-document.addEventListener("visibilitychange", () => stage?.setPaused(document.hidden));
-
-// Approval illustration.
-const out = document.querySelector<HTMLElement>(".d-out")!;
-document.querySelectorAll<HTMLButtonElement>(".d-act button").forEach((b) =>
-  b.addEventListener("click", () => {
-    const yes = b.dataset.a === "yes";
-    out.textContent = yes ? "Allowed · ghost cursor enters 48 × 12 · result 576" : "Declined · nothing was touched";
-    out.dataset.state = yes ? "yes" : "no";
-    stage?.approve(yes);
-    sound.cue(yes ? "yes" : "no");
-  }),
-);
 
 const sound = new Sound();
 const sb = document.getElementById("sound") as HTMLButtonElement;
@@ -68,25 +48,34 @@ sb.addEventListener("click", () => {
   sb.textContent = on ? "Sound on" : "Sound off";
 });
 
-document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) =>
-  a.addEventListener("click", (e) => {
-    const t = document.querySelector(a.getAttribute("href")!);
-    if (!t) return;
-    e.preventDefault();
-    lenis ? lenis.scrollTo(t as HTMLElement, { duration: 2.2 }) : t.scrollIntoView();
-    (t as HTMLElement).setAttribute("tabindex", "-1");
-    (t as HTMLElement).focus({ preventScroll: true });
+addEventListener("pointermove", (e) => stage?.pointer(e.clientX / innerWidth, e.clientY / innerHeight));
+addEventListener("pointerdown", (e) => {
+  if ((e.target as HTMLElement).closest("a,button")) return;
+  stage?.press(true);
+  if (stage?.grabbing) { document.documentElement.classList.add("grabbing"); sound.cue("move"); }
+});
+const release = () => { const g = stage?.grabbing; stage?.press(false); if (g) sound.cue("no"); document.documentElement.classList.remove("grabbing"); };
+addEventListener("pointerup", release); addEventListener("pointercancel", release); addEventListener("blur", release);
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("visibilitychange", () => stage?.setPaused(document.hidden));
+
+const out = document.querySelector<HTMLElement>(".d-out")!;
+document.querySelectorAll<HTMLButtonElement>(".d-act button").forEach((b) =>
+  b.addEventListener("click", () => {
+    const yes = b.dataset.a === "yes";
+    out.textContent = yes ? "Allowed · ghost cursor enters 48 × 12 · 576" : "Declined · nothing was touched";
+    out.dataset.state = yes ? "yes" : "no";
+    sound.cue(yes ? "yes" : "no");
   }),
 );
 
 let lastShot = 0;
 function frame(t: number) {
-  lenis?.raf(t);
   const p = progress();
   const shot = Math.round(p);
   if (shot !== lastShot) { sound.cue("move"); lastShot = shot; }
-  stage?.update(t / 1000, p, lenis ? lenis.velocity : 0);
+  stage?.update(t / 1000, p);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-(window as any).__thozha = { progress, stage: () => stage };
+(window as any).__thozha = { progress, stage: () => stage, build: __BUILD__ };
