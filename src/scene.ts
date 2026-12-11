@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { EffectComposer } from "postprocessing";
 
 /**
  * The whole site renders one continuous space: a travertine courtyard at dusk,
@@ -58,6 +59,8 @@ export class Stage {
   private faceGroup!: THREE.Group;
   private fibres!: THREE.Points;
   private uPulse = { value: 0 };
+  private gazeYaw = 0; private gazePitch = 0;
+  private nextBlink = 3; private blinkAt = -10;
 
   constructor(canvas: HTMLCanvasElement, opts: { reduce: boolean; onProgress: (p: number) => void }) {
     this.reduce = opts.reduce;
@@ -280,8 +283,21 @@ export class Stage {
     }
 
     // --- Form slowly turns; scroll velocity adds a little inertia (weight).
-    this.form.rotation.y = -0.2 + Math.sin(t * 0.12) * 0.25 + p * 0.35;
+    // Gaze: the head eases toward the pointer (bounded, spring-smoothed), over a slow idle drift
+    // and breathing. Scroll adds a small yaw so the profile still reveals through the sections.
+    const gazeYaw = px * 0.35 * (hit ? 0.6 : 1), gazePitch = -py * 0.18;
+    const idleYaw = Math.sin(t * 0.12) * 0.1 + p * 0.12;
+    const idlePitch = Math.sin(t * 0.31) * 0.02;
+    const k2 = 1 - Math.exp(-dt * 3);
+    this.gazeYaw += (gazeYaw + idleYaw - this.gazeYaw) * k2;
+    this.gazePitch += (gazePitch + idlePitch - this.gazePitch) * k2;
+    this.form.rotation.y = this.gazeYaw;
+    this.form.rotation.x = this.gazePitch;
     this.form.rotation.z = THREE.MathUtils.clamp(scrollVel * 0.004, -0.08, 0.08) * 0.5 + this.form.rotation.z * 0.5;
+    // Optical "blink": the inner light dips briefly every 4–7 s, then returns.
+    if (t > this.nextBlink) { this.blinkAt = t; this.nextBlink = t + 4 + Math.random() * 3; }
+    const bt = (t - this.blinkAt) / 0.28;
+    const blink = bt >= 0 && bt < 1 ? Math.sin(bt * Math.PI) : 0;
     // glass thickens toward the close-up "through-glass" shot: a slow optical warp
     const through = Math.exp(-((p - 3) ** 2) * 2.2);
     this.formMat.thickness = 0.7 + through * 1.2;
@@ -306,7 +322,7 @@ export class Stage {
       ag.visible = emerge > 0.01;
     });
 
-    this.uPulse.value = Math.max(this.approval, 0) + 0.15 * Math.sin(t * 0.8) ** 2;
+    this.uPulse.value = Math.max(0, Math.max(this.approval, 0) + 0.15 * Math.sin(t * 0.8) ** 2 - blink * 0.4);
     this.sun.intensity = 3.2 - p * 0.25;
     this.r.render(this.s, this.cam);
   }

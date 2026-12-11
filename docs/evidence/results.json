@@ -1,10 +1,10 @@
 {
   "url": "http://127.0.0.1:4300/",
-  "date": "2026-12-10T18:21:16.142Z",
+  "date": "2026-12-11T03:22:37.667Z",
   "perf": {
-    "samples": 885,
+    "samples": 895,
     "median": "16.7",
-    "p95": "16.7",
+    "p95": "16.8",
     "p99": "16.8",
     "over33": 0,
     "note": "Includes screenshot stalls every 2nd step."
@@ -13,7 +13,7 @@
     {
       "name": "loads",
       "pass": true,
-      "info": "611 ms to ready"
+      "info": "314 ms to ready"
     },
     {
       "name": "reaches closing section by wheel",
@@ -33,12 +33,12 @@
     {
       "name": "pointer dents glass",
       "pass": true,
-      "info": "0.242"
+      "info": "0.144"
     },
     {
       "name": "press deepens dent",
       "pass": true,
-      "info": "0.979"
+      "info": "0.996"
     },
     {
       "name": "release recovers",
@@ -63,7 +63,7 @@
     {
       "name": "frame timing recorded",
       "pass": true,
-      "info": "{\"samples\":885,\"median\":\"16.7\",\"p95\":\"16.7\",\"p99\":\"16.8\",\"over33\":0,\"note\":\"Includes screenshot stalls every 2nd step.\"}"
+      "info": "{\"samples\":895,\"median\":\"16.7\",\"p95\":\"16.8\",\"p99\":\"16.8\",\"over33\":0,\"note\":\"Includes screenshot stalls every 2nd step.\"}"
     },
     {
       "name": "mobile reduced-motion renders",
