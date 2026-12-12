@@ -120,3 +120,9 @@ html.paused .beat{grid-area:auto;opacity:1;visibility:visible;translate:none;tra
   .features{min-height:560vh}
   .beat{background:linear-gradient(0deg,rgba(7,9,13,.85),rgba(7,9,13,.5));padding:1rem;border-radius:.5rem}
 }
+
+[hidden]{display:none!important}
+.bar{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);background:linear-gradient(180deg,rgba(7,9,13,.9),rgba(7,9,13,.35))}
+.beat{background:linear-gradient(90deg,rgba(7,9,13,.78),rgba(7,9,13,.35));padding:1.25rem 1.5rem;border-radius:.6rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.beat p{color:#c3c9d4}
+@media (pointer:coarse){#hint{display:none}}

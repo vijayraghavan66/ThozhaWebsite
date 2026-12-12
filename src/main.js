@@ -62,8 +62,8 @@ vec3 gRoot, gR, gU, gS; vec2 gLean; float gL;
 vec2 leanAt(vec2 xz, float seed){
   vec2 L = 0.05*vec2(sin(uTime*.5+xz.x*.45+seed*6.), cos(uTime*.4+xz.y*.4+seed*4.));
   vec2 d = xz - uPtr.xz; float r = length(d)+1e-4; vec2 n = d/r;
-  L += -n*0.55*exp(-pow(r/2.6,2.))*(0.55+0.9*uPress);                 // blades incline toward the cursor
-  L += n*0.95*(1.-smoothstep(0.,0.85+0.7*uPress,r));                   // ...and part around it
+  L += -n*0.8*exp(-pow(r/3.6,2.))*(0.55+0.9*uPress);                 // blades incline toward the cursor
+  L += n*1.5*(1.-smoothstep(0.,1.7+1.0*uPress,r));                   // ...and part around it
   L += uPtrVel*0.45*exp(-pow(r/1.9,2.));                               // velocity wake
   for(int i=0;i<10;i++){ vec4 tr=uTrail[i]; vec2 dd=xz-tr.xy; float rr=length(dd)+1e-4; L += (dd/rr)*tr.w*exp(-pow(rr/1.15,2.))*0.5; }
   for(int i=0;i<4;i++){ vec4 rp=uRip[i]; if(rp.w>0.){ vec2 dd=xz-rp.xy; float rr=length(dd); float w=exp(-pow((rr-rp.z*4.2)/0.6,2.)); L += (dd/(rr+1e-4))*w*rp.w*1.0*exp(-rp.z*0.9);} }
@@ -196,9 +196,9 @@ const poses = [
   { p: [0, 2.6, 9.5], t: [0, 0.5, -3], f: 38, s: 0, lit: 0, ap: 0, fog: 0.05, spin: 0 },      // hero
   { p: [0.4, 0.55, 5.4], t: [0, 0.7, -3], f: 38, s: 0, lit: 0, ap: 0, fog: 0.055, spin: 0 },   // listens
   { p: [0, 0.8, 3.6], t: [0, 0.4, -2], f: 34, s: 0, lit: 0, ap: 1, fog: 0.05, spin: 0 },       // sees
-  { p: [4.2, 2.5, 4.0], t: [0, 2.6, -2], f: 34, s: 1, lit: 0, ap: 0, fog: 0.05, spin: 0 },     // does it for you: column forms
-  { p: [-3.4, 3.4, 3.0], t: [0, 3.2, -2], f: 34, s: 1, lit: 1, ap: 0, fog: 0.05, spin: 0 },    // never forgets: light climbs the column
-  { p: [0.4, 9.5, 3.2], t: [0, 0, -2], f: 40, s: 2, lit: 0, ap: 0, fog: 0.05, spin: 0.4 },     // knows which tool: ring
+  { p: [5.5, 2.8, 8.5], t: [0, 2.9, -2], f: 38, s: 1, lit: 0, ap: 0, fog: 0.05, spin: 0 },     // does it for you: column forms
+  { p: [-5.5, 3.2, 8.5], t: [0, 3.0, -2], f: 38, s: 1, lit: 1, ap: 0, fog: 0.05, spin: 0 },    // never forgets: light climbs the column
+  { p: [0.4, 8.5, 7.5], t: [0, 0.5, -2], f: 40, s: 2, lit: 0, ap: 0, fog: 0.05, spin: 0.4 },     // knows which tool: ring
   { p: [5.0, 1.3, 6.5], t: [0, 1.2, -2], f: 36, s: 2, lit: 0, ap: 0, fog: 0.085, spin: 1.6 },  // works while you don't
   { p: [0, 15, -1.2], t: [0, 0, -2], f: 34, s: 2, lit: 0, ap: 0, fog: 0.06, spin: 2.0 },        // showcase
   { p: [0, 1.1, 7.5], t: [0, 1.0, -5], f: 36, s: 0, lit: 0, ap: 0, fog: 0.05, spin: 2.0 },      // how it works
