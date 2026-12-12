@@ -1,91 +1,181 @@
 import * as THREE from 'three';
-import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { createAudio } from './audio.js';
-import { makeEnv, makeScreen, ease } from './common.js';
-import * as c1 from './chapters/c1_title.js';
-import * as c2 from './chapters/c2_laptop.js';
-import * as c3 from './chapters/c3_voice.js';
-import * as c4 from './chapters/c4_neural.js';
+import { createAudio } from './core/audio.js';
+import { createPost } from './core/post.js';
+import { createSpeech } from './core/speech.js';
+import { preload, disposeTree, loadEnv } from './core/assets.js';
+import { damp, ease } from './core/kit.js';
+import { CHAPTERS } from './chapters/index.js';
 
-const $ = (s) => document.querySelector(s), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const CH = [
-  { mod: c1, kicker: 'Chapter 1', title: 'Thozha', text: 'A personal voice assistant that works your computer. Say it, and it is done.', sound: 'open' },
-  { mod: c2, kicker: 'Chapter 2 · Your computer comes alive', title: 'It starts on your own machine.', text: 'Thozha runs on your desktop and talks to you through your speakers and microphone.', sound: 'activate', badge: 'The laptop is a 3D model. The screen is an illustrative recreation of the real desktop HUD.' },
-  { mod: c3, kicker: 'Chapter 3 · Voice', title: 'You speak. It listens.', text: 'Choose something to say. Watch the sound travel to the machine and become text.', sound: 'transform', badge: 'Locally generated sample. Your microphone is not used and nothing is sent anywhere.' },
-  { mod: c4, kicker: 'Chapter 4 · Understanding', title: 'Making sense of the request.', text: '', sound: 'beat', badge: 'A visual metaphor for processing, not a depiction of the model’s internal reasoning.' },
-];
+/* ============================================================================================
+   Thozha film engine
+   - One renderer, one post chain. Each chapter is a module with build(ctx) -> {scene, camera, steps, update}.
+   - Streaming: only the active chapter and its neighbours exist on the GPU; others are disposed.
+   - Navigation: one intentional gesture = one step. Wheel momentum tails are filtered by a quiet-gap
+     detector + direction lock, but a NEW gesture is accepted during a transition (queued, max 1) so
+     scrolling never feels dead. Steps inside a chapter are continuous (spring-damped progress k).
+   - Transitions are rendered optical warps through the actual frame (post.js), with the incoming
+     chapter's camera starting where the outgoing one dived.
+   ============================================================================================ */
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('reduced');
+const isMobile = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+let quality = params.get('q') || localStorage.getItem('thozha-q') || (isMobile ? 'low' : 'high');
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('#stage'), antialias: true, powerPreference: 'high-performance' });
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
-RectAreaLightUniformsLib.init();
-const env = makeEnv(renderer), shared = { screen: makeScreen() }, audio = createAudio();
-const built = CH.map((c) => c.mod.build({ env, shared }));
-const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
-addEventListener('pointermove', (e) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = -((e.clientY / innerHeight) * 2 - 1); });
+const renderer = new THREE.WebGLRenderer({ canvas: $('#stage'), antialias: false, powerPreference: 'high-performance', stencil: false });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false;
+const post = createPost(renderer);
+const audio = createAudio();
+const speech = createSpeech(audio, $('#captions'));
+const pointer = { x: 0, y: 0, sx: 0, sy: 0, vx: 0, vy: 0, down: false, px: 0, py: 0 };
+const ctx = { renderer, audio, speech, pointer, reduced, quality: () => quality, isMobile, env: {}, ui: $('#ui'), live: $('#live') };
 
-let cur = 0, step = 0, k = 0, tEnter = 0, locked = false;
-const info = { stage: 0 }, dpr = Math.min(devicePixelRatio, 1.75);
-function resize() { renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); built.forEach((b) => { b.camera.aspect = innerWidth / innerHeight; b.camera.updateProjectionMatrix(); }); }
-addEventListener('resize', resize); resize();
+/* environment maps shared by all chapters (CC0 Poly Haven HDRIs) */
+const envReady = Promise.all([loadEnv(renderer, 'studio_small_09'), loadEnv(renderer, 'photo_studio_loft_hall')]).then(([a, b]) => { a.userData.shared = b.userData.shared = true; ctx.env.studio = a; ctx.env.loft = b; });
 
-/* ---- text / UI ---- */
-const dots = $('#dots'); CH.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', c.kicker); b.onclick = () => go(i); dots.append(b); });
-function setText() {
-  const c = CH[cur], cap = $('.cap'); cap.classList.add('out');
-  setTimeout(() => {
-    $('#kicker').textContent = c.kicker; $('#title').textContent = c.title; $('#text').textContent = c.text; const bd = $('#badge'); bd.hidden = !c.badge; bd.textContent = c.badge || '';
-    const chips = $('#chips'); chips.hidden = cur !== 2; chips.replaceChildren();
-    if (cur === 2) c3.SAMPLES.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = '“' + s.label + '”'; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { chips.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); built[2].speak(i, now()); audio.play('press'); $('#live').textContent = ''; setTimeout(() => $('#live').textContent = s.kind === 'task' ? 'Understood as: a task to carry out' : 'Understood as: a conversation', 4200); }; chips.append(b); });
-    $('#live').textContent = ''; cap.classList.remove('out');
-  }, 380);
-  dots.querySelectorAll('button').forEach((b, i) => b.toggleAttribute('aria-current', i === cur) || (i === cur ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
-  document.title = `${c.title} — Thozha`;
+/* ---------- streaming ---------- */
+const live = new Map(); // index -> built chapter
+function ensure(i) {
+  if (i < 0 || i >= CHAPTERS.length || live.has(i)) return live.get(i);
+  const b = CHAPTERS[i].build(ctx); b.index = i; live.set(i, b); preload(CHAPTERS[i].assets || []);
+  b.camera.aspect = innerWidth / innerHeight; b.camera.updateProjectionMatrix(); return b;
 }
+function stream(i) {
+  [i, i + 1, i - 1].forEach(ensure);
+  preload(CHAPTERS[i + 2]?.assets || []);
+  for (const [j, b] of live) if (Math.abs(j - i) > 1) { b.dispose?.(); disposeTree(b.scene); live.delete(j); }
+}
+
+/* ---------- sizing + adaptive resolution ---------- */
+let dprMax = Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1), dpr = dprMax;
+function resize() {
+  renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); post.setSize(innerWidth, innerHeight, dpr);
+  for (const b of live.values()) { b.camera.aspect = innerWidth / innerHeight; b.camera.updateProjectionMatrix(); b.resize?.(); }
+}
+addEventListener('resize', resize);
+
+/* ---------- state ---------- */
+let cur = 0, step = 0, k = 0, tEnter = 0, trans = null, queued = 0;
 const clock = new THREE.Clock(); const now = () => clock.elapsedTime;
 
-/* ---- chapter transition: light warp, swap at the peak ---- */
-function warp(done) {
-  const w = $('.warp'), cv = $('#stage');
-  if (reduced) { done(); return; }
-  locked = true; let a = 0, swapped = false; const t0 = performance.now();
-  (function f() { const p = (performance.now() - t0) / 1300, q = p < 0.5 ? ease(p * 2) : 1 - ease((p - 0.5) * 2); w.style.opacity = q * 0.9; cv.style.filter = `blur(${q * 10}px) brightness(${1 + q * 0.6})`; cv.style.transform = `scale(${1 + q * 0.08})`;
-    if (p >= 0.5 && !swapped) { swapped = true; done(); } if (p < 1) requestAnimationFrame(f); else { w.style.opacity = 0; cv.style.filter = ''; cv.style.transform = ''; locked = false; } })();
+/* ---------- DOM: chapter rail + caption ---------- */
+const rail = $('#rail');
+CHAPTERS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span class="n">${String(i + 1).padStart(2, '0')}</span><span class="l">${c.nav}</span>`; b.setAttribute('aria-label', `Chapter ${i + 1}: ${c.nav}`); b.onclick = () => go(i); rail.append(b); });
+function setCaption() {
+  const c = CHAPTERS[cur], b = live.get(cur), cap = $('#cap');
+  const s = (b.copy && b.copy[step]) || {};
+  const kicker = `${String(cur + 1).padStart(2, '0')} — ${c.nav}`, title = s.title ?? c.title, text = s.text ?? c.text, badge = s.badge ?? c.badge;
+  const key = kicker + title + text;
+  if (cap.dataset.key === key) return; cap.dataset.key = key; cap.classList.add('out');
+  clearTimeout(setCaption.t); setCaption.t = setTimeout(() => {
+    $('#kicker').textContent = kicker; $('#title').textContent = title; $('#text').textContent = text || '';
+    const bd = $('#badge'); bd.hidden = !badge; bd.textContent = badge || ''; cap.dataset.pos = s.pos || c.pos || 'left'; cap.classList.remove('out');
+  }, reduced ? 0 : 320);
+  rail.querySelectorAll('button').forEach((x, i) => (i === cur ? x.setAttribute('aria-current', 'step') : x.removeAttribute('aria-current')));
+  document.title = `${c.nav} — Thozha`;
+  $('#progress').style.transform = `scaleX(${(cur + (b.steps > 1 ? step / (b.steps - 1) : 1)) / CHAPTERS.length})`;
 }
-function enterChapter(i, fromEnd) {
-  cur = i; tEnter = now(); step = fromEnd ? built[i].steps - 1 : 0; k = 0; setText(); built[i].enter?.(); audio.play(CH[i].sound);
-  $('#hint').style.opacity = i === CH.length - 1 ? 0 : 1;
+
+function enter(i, fromEnd) {
+  live.get(cur)?.exit?.(); speech.stop(); ctx.ui.replaceChildren(); ctx.live.textContent = '';
+  cur = i; stream(i); const b = live.get(i); step = fromEnd ? b.steps - 1 : 0; k = b.goals ? b.goals[step] : (fromEnd ? 1 : 0);
+  if (!fromEnd) k = 0; tEnter = now(); b.enter?.({ fromEnd }); setCaption();
+  audio.play(CHAPTERS[i].sound || 'beat'); audio.setScene?.(CHAPTERS[i].intensity ?? 0.3, i);
+  $('#hint').style.opacity = i === CHAPTERS.length - 1 ? 0 : 1;
+  history.replaceState(null, '', `#${CHAPTERS[i].id}`);
 }
-function go(i) { if (i === cur || locked || i < 0 || i >= CH.length) return; const rev = i < cur; warp(() => enterChapter(i, rev)); }
+function go(i, dir) {
+  if (i < 0 || i >= CHAPTERS.length || i === cur) return;
+  if (trans) { queued = i > cur ? 1 : -1; return; }
+  const d = dir || (i > cur ? 1 : -1); stream(cur); ensure(i);
+  if (reduced) { enter(i, d < 0); return; }
+  audio.play('warp', d);
+  trans = { from: cur, to: i, t0: now(), dur: 1.15, dir: d, swapped: false };
+}
 function advance(dir) {
-  if (locked) return; const b = built[cur];
-  const ns = step + dir;
-  if (ns >= b.steps) { if (cur < CH.length - 1) go(cur + 1); return; }
-  if (ns < 0) { if (cur > 0) go(cur - 1); return; }
-  step = ns; audio.play('beat', dir);
+  if (trans) { queued = dir; return; }
+  const b = live.get(cur); const ns = step + dir;
+  if (ns >= b.steps) return go(cur + 1, 1);
+  if (ns < 0) return go(cur - 1, -1);
+  step = ns; b.onStep?.(step, dir); setCaption(); audio.play('beat', dir);
 }
-/* gesture gate: one intentional gesture = one step, momentum is ignored until the wheel goes quiet */
-let acc = 0, gate = false, quietT;
-addEventListener('wheel', (e) => { e.preventDefault(); acc += e.deltaY; clearTimeout(quietT); quietT = setTimeout(() => { acc = 0; gate = false; }, 140); if (!gate && Math.abs(acc) > 40) { gate = true; advance(acc > 0 ? 1 : -1); } }, { passive: false });
-addEventListener('keydown', (e) => { if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); advance(1); } if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); advance(-1); } });
-let ty = null; addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; }, { passive: true });
-addEventListener('touchend', (e) => { if (ty == null) return; const d = ty - e.changedTouches[0].clientY; ty = null; if (Math.abs(d) > 50) advance(d > 0 ? 1 : -1); }, { passive: true });
 
-/* sound */
-const sb = $('#sound'); audio.onchange = (on) => { sb.textContent = on ? 'Sound on' : 'Sound off'; sb.setAttribute('aria-pressed', on); }; sb.onclick = () => audio.toggle();
+/* ---------- input ---------- */
+// Wheel: accumulate within a gesture; fire once when |acc| crosses threshold; ignore the rest of that
+// gesture (momentum tail) until either the wheel is quiet for 180 ms or the direction reverses with force.
+let acc = 0, fired = false, quietT = 0, lastDir = 0, lastMag = 0;
+addEventListener('wheel', (e) => {
+  if (e.target.closest?.('.scrollable')) return; e.preventDefault();
+  const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY; const dir = Math.sign(dy), mag = Math.abs(dy);
+  clearTimeout(quietT); quietT = setTimeout(() => { acc = 0; fired = false; lastMag = 0; }, 180);
+  if (fired) { // a rising magnitude after decay = a new deliberate flick riding on the tail
+    if ((dir !== lastDir && mag > 12) || (mag > lastMag * 1.8 && mag > 40)) { fired = false; acc = 0; } else { lastMag = mag * 0.9 + lastMag * 0.1; return; }
+  }
+  acc += dy; lastMag = mag; lastDir = dir;
+  if (Math.abs(acc) > 60) { fired = true; advance(acc > 0 ? 1 : -1); acc = 0; }
+}, { passive: false });
+addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input,textarea,select')) return;
+  if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { if (e.key === ' ' && e.target.closest?.('button')) return; e.preventDefault(); advance(1); }
+  if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); advance(-1); }
+  if (e.key === 'Home') go(0); if (e.key === 'End') go(CHAPTERS.length - 1);
+  if (e.key === 'm' || e.key === 'M') audio.toggle();
+});
+let ty = null, tx = null, tt = 0;
+addEventListener('touchstart', (e) => { if (e.target.closest?.('button,.scrollable')) { ty = null; return; } ty = e.touches[0].clientY; tx = e.touches[0].clientX; tt = performance.now(); }, { passive: true });
+addEventListener('touchend', (e) => { if (ty == null) return; const d = ty - e.changedTouches[0].clientY, dx = tx - e.changedTouches[0].clientX; ty = null; if (Math.abs(d) > 46 && Math.abs(d) > Math.abs(dx) && performance.now() - tt < 900) advance(d > 0 ? 1 : -1); }, { passive: true });
+addEventListener('pointermove', (e) => { const x = (e.clientX / innerWidth) * 2 - 1, y = -((e.clientY / innerHeight) * 2 - 1); pointer.vx = x - pointer.x; pointer.vy = y - pointer.y; pointer.x = x; pointer.y = y; pointer.px = e.clientX; pointer.py = e.clientY; });
+addEventListener('pointerdown', (e) => { if (e.target === $('#stage')) { pointer.down = true; live.get(cur)?.press?.(pointer); } });
+addEventListener('pointerup', () => { pointer.down = false; });
 
-/* neural chapter step text */
-function stageText() { if (cur !== 3) return; const s = c4.STAGES[info.stage]; const t = $('#text'); if (t.dataset.s !== String(info.stage)) { t.dataset.s = info.stage; t.textContent = s.name; $('#title').textContent = ['It hears the words.', 'It recalls what is relevant.', 'It works out what you mean.', 'It decides what kind of request this is.', 'It keeps only what matters.'][info.stage]; } }
+/* ---------- controls ---------- */
+const sb = $('#sound'), vol = $('#vol');
+audio.onchange = (on) => { sb.querySelector('span').textContent = on ? 'Sound on' : 'Sound off'; sb.setAttribute('aria-pressed', on); vol.hidden = !on; if (on) audio.setScene(CHAPTERS[cur].intensity ?? 0.3, cur); };
+sb.onclick = () => audio.toggle(); vol.oninput = () => audio.setVolume(+vol.value);
+const qb = $('#quality'); const setQ = (q) => { quality = q; localStorage.setItem('thozha-q', q); qb.textContent = q === 'high' ? 'Quality: high' : 'Quality: light'; dprMax = Math.min(devicePixelRatio, q === 'high' ? 1.5 : 1); dpr = dprMax; renderer.shadowMap.enabled = q === 'high'; resize(); };
+qb.onclick = () => setQ(quality === 'high' ? 'low' : 'high');
+$('#start').onclick = async () => { await audio.enable(); $('#intro').classList.add('gone'); $('#stage').focus?.(); };
+$('#silent').onclick = () => { $('#intro').classList.add('gone'); };
+$('#credits-btn').onclick = () => $('#credits').showModal();
 
-/* loop */
-let frames = 0, tf = 0; S_expose();
-function S_expose() { window.__THREE = THREE; window.__cine = { get cur() { return cur; }, get step() { return step; }, go, advance, fps: 0, renderer, built, audio }; }
-setText(); enterChapter(0); document.documentElement.dataset.ready = '1';
-renderer.setAnimationLoop(() => {
-  const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime, b = built[cur];
-  pointer.sx += (pointer.x - pointer.sx) * 0.08; pointer.sy += (pointer.y - pointer.sy) * 0.08;
+/* ---------- perf instrumentation (exposed for scripts/capture.mjs) ---------- */
+const frameTimes = []; let lastF = performance.now(), slow = 0, fast = 0;
+const perf = () => { const a = [...frameTimes].sort((x, y) => x - y); const q = (p) => +(a[Math.min(a.length - 1, Math.floor(a.length * p))] || 0).toFixed(2); const info = renderer.info; return { frames: a.length, median: q(0.5), p95: q(0.95), p99: q(0.99), long: a.filter((x) => x > 33.4).length, calls: info.render.calls, tris: info.render.triangles, geos: info.memory.geometries, texs: info.memory.textures, dpr }; };
+window.__cine = {
+  chapters: CHAPTERS.length, get cur() { return cur; }, get step() { return step; }, get steps() { return live.get(cur)?.steps; }, get ready() { return !trans && (live.get(cur)?.isReady?.() ?? true); },
+  go, advance, jump: (i) => { trans = null; enter(i, false); }, demo: () => live.get(cur)?.demo?.(), perf, perfReset: () => (frameTimes.length = 0), renderer, audio, live,
+};
+
+/* ---------- loop ---------- */
+function frame() {
+  const t = now(), dt = Math.min(0.05, clock.getDelta() || 0.016); renderer.info.reset();
+  const pf = performance.now(), ft = pf - lastF; lastF = pf; frameTimes.push(ft); if (frameTimes.length > 600) frameTimes.shift();
+  // adaptive resolution: hold 60 fps by trading pixels before effects
+  if (window.__cine.dprLock) { if (dpr !== window.__cine.dprLock) { dpr = window.__cine.dprLock; resize(); } } else if (ft > 22) slow++; else if (ft < 14) fast++; if (slow > 40) { dpr = Math.max(0.6, dpr - 0.1); resize(); slow = fast = 0; } else if (fast > 240 && dpr < dprMax) { dpr = Math.min(dprMax, dpr + 0.1); resize(); slow = fast = 0; }
+  pointer.sx = damp(pointer.sx, pointer.x, 5, dt); pointer.sy = damp(pointer.sy, pointer.y, 5, dt); pointer.vx *= 0.9; pointer.vy *= 0.9;
+
+  let warp = 0;
+  if (trans) {
+    const p = (t - trans.t0) / trans.dur;
+    if (p >= 0.5 && !trans.swapped) { trans.swapped = true; enter(trans.to, trans.dir < 0); }
+    warp = p < 0.5 ? ease(p * 2) : 1 - ease((p - 0.5) * 2);
+    if (p >= 1) { trans = null; warp = 0; if (queued) { const q = queued; queued = 0; setTimeout(() => advance(q), 60); } }
+  }
+  const b = live.get(cur);
   const goal = b.goals ? b.goals[step] : (b.steps === 1 ? 1 : step / (b.steps - 1));
-  k += (goal - k) * (1 - Math.exp(-dt * 1.6));
-  b.update(t - tEnter, dt, 0, k, { x: pointer.sx, y: pointer.sy }, info); stageText();
-  renderer.render(b.scene, b.camera);
-  frames++; if (t - tf > 1) { window.__cine.fps = Math.round(frames / (t - tf)); frames = 0; tf = t; }
+  k = reduced ? goal : damp(k, goal, b.kRate || 1.7, dt);
+  const sp = speech.tick();
+  // during the first half of a transition the outgoing chapter keeps playing and dives (exit = warp)
+  b.update({ t: t - tEnter, dt, k, step, pointer: { x: pointer.sx, y: pointer.sy, rx: pointer.x, ry: pointer.y, vx: pointer.vx, vy: pointer.vy, down: pointer.down }, speech: sp, exit: trans && !trans.swapped ? warp * trans.dir : 0, enter: trans && trans.swapped ? warp * trans.dir : 0, abs: t });
+  post.U.uTime.value = t; post.U.uWarp.value = warp; post.U.uDir.value = trans ? trans.dir : 1;
+  post.render(b.scene, b.camera, b.post || {});
+}
+
+/* ---------- boot ---------- */
+const startHash = CHAPTERS.findIndex((c) => '#' + c.id === location.hash);
+envReady.finally(() => {
+  setQ(quality); stream(Math.max(0, startHash)); resize(); enter(Math.max(0, startHash), false);
+  document.documentElement.dataset.ready = '1'; renderer.setAnimationLoop(frame);
+  const bar = $('#loadbar'); if (bar) bar.style.opacity = 0;
 });

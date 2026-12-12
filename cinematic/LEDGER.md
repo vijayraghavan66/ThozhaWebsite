@@ -47,3 +47,22 @@ Contradictions with the brief (decided: show only what exists; label the rest "I
 - Known issues: hall reads very white/bright; caption overlaps laptop; screen texture orientation unchecked; ch1 title, ch3 voice (still procedural laptop), ch4 neural (still procedural) not yet rebuilt; no human, no speech audio, no continuous camera link between chapters.
 - Lip-sync plan: presenters have skin only. Options: (a) retarget a licensed 52-shape head (facecap licence unverified), (b) build visemes in Blender via shape keys on the head region of the Renderpeople mesh + Rhubarb timings, (c) jaw-bone only. Decide after inspecting the head topology in Blender.
 - NVIDIA measurement still outstanding (pane cannot use the dGPU; plan: Edge via extension).
+
+## 2026-12-12 — Checkpoint 4: full 15-chapter rebuild (this session)
+Verified facts this session:
+- Remote `feature/cinematic-production` was at 5275071 (matches brief). Worked in a git worktree `C:\Users\vijay\Downloads\ThozhaCinematic` on that branch; `main` and other branches untouched; no force push.
+- Re-inspected MarkThozha HEAD fd801b3 (read-only clone). FEATURES.md above was stale: the current feature matrix records live researcher/coder/verifier children with depends_on, a Teach Mode first increment (experimental), an Android companion transport (no device acceptance), and HeyClicky-style ghost cursor wired to real dispatch (physical acceptance pending). Site copy updated to these statuses.
+- GPU: Edge launched by Playwright renders on **NVIDIA GTX 1650 Ti (ANGLE D3D11)**; Windows already sets Edge to high-performance GPU (registry UserGpuPreferences, unchanged).
+- Engine rewritten (`src/main.js`, `src/core/*`): streaming, post chain with in-frame optical warp, gesture gate, adaptive DPR, captions, volume, quality toggle, credits dialog.
+- All 15 chapters implemented (`src/chapters/c01..c15`).
+- Measured on GTX 1650 Ti @1600x900: every chapter step median 6.9-7.1 ms; worst p95 32 ms (ch06 last step, ch08). Zero console errors desktop and mobile emulation.
+- Perf fixes found by attribution: canvas UI textures throttled to 30 Hz and mip generation off (26 ms → 7 ms median in ch02); depth pre-pass on the brain shell (140 ms → 7 ms in ch04).
+- Continuous run (`evidence/film.mp4`, 132 s) via real wheel input: a single flick with an 11-event momentum tail advanced exactly 1 step; reached ch15 end; reverse and keyboard navigation verified; live verification chapter produced first run [pass, pass, FAIL] and retest [pass, pass, pass].
+
+Known limitations (honest):
+- Presenters have no facial blendshapes: lip sync is jaw + mouth corners from real audio envelopes; no viseme shapes.
+- Sample voices are Windows SAPI (robotic compared with Gemini voices); labelled as stand-ins.
+- Brand marks: MacBook and Redmi models still carry their maker's form; credits note trademarks. Re-skinning not done.
+- Independent visual review by a separate agent was not available in this environment; review here is the integrator's own inspection of screenshots, luminance maps and the recording — not an independent score.
+- Blender production files for this checkpoint were not authored (Blender 5.3 is installed; existing `blender/*.py` are earlier concept scripts).
+- Sound was not audibly verified by a person (headless runs); the audio graph is exercised only when enabled.

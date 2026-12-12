@@ -1,0 +1,657 @@
+﻿[
+    {
+        "voice":  "Microsoft David Desktop",
+        "words":  [
+                      {
+                          "w":  "Thozha",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "build",
+                          "t":  1.253
+                      },
+                      {
+                          "w":  "me",
+                          "t":  1.639
+                      },
+                      {
+                          "w":  "a",
+                          "t":  1.846
+                      },
+                      {
+                          "w":  "portfolio",
+                          "t":  1.942
+                      },
+                      {
+                          "w":  "website",
+                          "t":  2.886
+                      }
+                  ],
+        "id":  "req_build",
+        "text":  "Thozha, build me a portfolio website."
+    },
+    {
+        "voice":  "Microsoft David Desktop",
+        "words":  [
+                      {
+                          "w":  "Thozha",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "how",
+                          "t":  1.26
+                      },
+                      {
+                          "w":  "are",
+                          "t":  1.563
+                      },
+                      {
+                          "w":  "you",
+                          "t":  1.749
+                      },
+                      {
+                          "w":  "today",
+                          "t":  1.984
+                      }
+                  ],
+        "id":  "req_talk",
+        "text":  "Thozha, how are you today?"
+    },
+    {
+        "voice":  "Microsoft David Desktop",
+        "words":  [
+                      {
+                          "w":  "Thozha",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "research",
+                          "t":  1.253
+                      },
+                      {
+                          "w":  "bearings",
+                          "t":  1.853
+                      },
+                      {
+                          "w":  "for",
+                          "t":  2.438
+                      },
+                      {
+                          "w":  "my",
+                          "t":  2.672
+                      },
+                      {
+                          "w":  "hexapod",
+                          "t":  2.893
+                      },
+                      {
+                          "w":  "and",
+                          "t":  3.85
+                      },
+                      {
+                          "w":  "write",
+                          "t":  4.105
+                      },
+                      {
+                          "w":  "me",
+                          "t":  4.436
+                      },
+                      {
+                          "w":  "a",
+                          "t":  4.643
+                      },
+                      {
+                          "w":  "summary",
+                          "t":  4.739
+                      }
+                  ],
+        "id":  "req_research",
+        "text":  "Thozha, research bearings for my hexapod and write me a summary."
+    },
+    {
+        "voice":  "Microsoft Zira Desktop",
+        "words":  [
+                      {
+                          "w":  "I",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "am",
+                          "t":  0.309
+                      },
+                      {
+                          "w":  "doing",
+                          "t":  0.516
+                      },
+                      {
+                          "w":  "well",
+                          "t":  0.957
+                      },
+                      {
+                          "w":  "thank",
+                          "t":  2.046
+                      },
+                      {
+                          "w":  "you",
+                          "t":  2.459
+                      },
+                      {
+                          "w":  "What",
+                          "t":  4.002
+                      },
+                      {
+                          "w":  "would",
+                          "t":  4.23
+                      },
+                      {
+                          "w":  "you",
+                          "t":  4.478
+                      },
+                      {
+                          "w":  "like",
+                          "t":  4.643
+                      },
+                      {
+                          "w":  "to",
+                          "t":  4.953
+                      },
+                      {
+                          "w":  "work",
+                          "t":  5.111
+                      },
+                      {
+                          "w":  "on",
+                          "t":  5.483
+                      }
+                  ],
+        "id":  "resp_talk",
+        "text":  "I am doing well, thank you. What would you like to work on?"
+    },
+    {
+        "voice":  "Microsoft Zira Desktop",
+        "words":  [
+                      {
+                          "w":  "On",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "it",
+                          "t":  0.351
+                      },
+                      {
+                          "w":  "I",
+                          "t":  1.832
+                      },
+                      {
+                          "w":  "will",
+                          "t":  1.984
+                      },
+                      {
+                          "w":  "build",
+                          "t":  2.176
+                      },
+                      {
+                          "w":  "it",
+                          "t":  2.535
+                      },
+                      {
+                          "w":  "in",
+                          "t":  2.679
+                      },
+                      {
+                          "w":  "the",
+                          "t":  2.838
+                      },
+                      {
+                          "w":  "background",
+                          "t":  2.941
+                      },
+                      {
+                          "w":  "and",
+                          "t":  3.823
+                      },
+                      {
+                          "w":  "tell",
+                          "t":  4.023
+                      },
+                      {
+                          "w":  "you",
+                          "t":  4.381
+                      },
+                      {
+                          "w":  "when",
+                          "t":  4.574
+                      },
+                      {
+                          "w":  "the",
+                          "t":  4.815
+                      },
+                      {
+                          "w":  "preview",
+                          "t":  4.918
+                      },
+                      {
+                          "w":  "is",
+                          "t":  5.593
+                      },
+                      {
+                          "w":  "ready",
+                          "t":  5.814
+                      }
+                  ],
+        "id":  "resp_build",
+        "text":  "On it. I will build it in the background and tell you when the preview is ready."
+    },
+    {
+        "voice":  "Microsoft Zira Desktop",
+        "words":  [
+                      {
+                          "w":  "Your",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "portfolio",
+                          "t":  0.371
+                      },
+                      {
+                          "w":  "is",
+                          "t":  1.515
+                      },
+                      {
+                          "w":  "ready",
+                          "t":  1.715
+                      },
+                      {
+                          "w":  "The",
+                          "t":  3.362
+                      },
+                      {
+                          "w":  "preview",
+                          "t":  3.479
+                      },
+                      {
+                          "w":  "passed",
+                          "t":  4.106
+                      },
+                      {
+                          "w":  "its",
+                          "t":  4.643
+                      },
+                      {
+                          "w":  "checks",
+                          "t":  4.877
+                      }
+                  ],
+        "id":  "resp_done",
+        "text":  "Your portfolio is ready. The preview passed its checks."
+    },
+    {
+        "voice":  "Microsoft David Desktop",
+        "words":  [
+                      {
+                          "w":  "While",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "that",
+                          "t":  0.447
+                      },
+                      {
+                          "w":  "runs",
+                          "t":  0.723
+                      },
+                      {
+                          "w":  "what",
+                          "t":  1.846
+                      },
+                      {
+                          "w":  "is",
+                          "t":  2.108
+                      },
+                      {
+                          "w":  "the",
+                          "t":  2.294
+                      },
+                      {
+                          "w":  "weather",
+                          "t":  2.438
+                      },
+                      {
+                          "w":  "like",
+                          "t":  2.872
+                      },
+                      {
+                          "w":  "tomorrow",
+                          "t":  3.182
+                      }
+                  ],
+        "id":  "mid_talk",
+        "text":  "While that runs, what is the weather like tomorrow?"
+    },
+    {
+        "voice":  "Microsoft Zira Desktop",
+        "words":  [
+                      {
+                          "w":  "Tomorrow",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "looks",
+                          "t":  0.736
+                      },
+                      {
+                          "w":  "clear",
+                          "t":  1.122
+                      },
+                      {
+                          "w":  "with",
+                          "t":  2.294
+                      },
+                      {
+                          "w":  "a",
+                          "t":  2.507
+                      },
+                      {
+                          "w":  "high",
+                          "t":  2.617
+                      },
+                      {
+                          "w":  "of",
+                          "t":  3.017
+                      },
+                      {
+                          "w":  "twenty",
+                          "t":  3.182
+                      },
+                      {
+                          "w":  "nine",
+                          "t":  3.685
+                      },
+                      {
+                          "w":  "degrees",
+                          "t":  4.078
+                      }
+                  ],
+        "id":  "mid_answer",
+        "text":  "Tomorrow looks clear, with a high of twenty nine degrees."
+    },
+    {
+        "voice":  "Microsoft Zira Desktop",
+        "words":  [
+                      {
+                          "w":  "Hello",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "This",
+                          "t":  1.86
+                      },
+                      {
+                          "w":  "is",
+                          "t":  2.142
+                      },
+                      {
+                          "w":  "a",
+                          "t":  2.307
+                      },
+                      {
+                          "w":  "female",
+                          "t":  2.383
+                      },
+                      {
+                          "w":  "sample",
+                          "t":  2.969
+                      },
+                      {
+                          "w":  "voice",
+                          "t":  3.547
+                      },
+                      {
+                          "w":  "I",
+                          "t":  5.373
+                      },
+                      {
+                          "w":  "can",
+                          "t":  5.511
+                      },
+                      {
+                          "w":  "speak",
+                          "t":  5.759
+                      },
+                      {
+                          "w":  "at",
+                          "t":  6.221
+                      },
+                      {
+                          "w":  "a",
+                          "t":  6.352
+                      },
+                      {
+                          "w":  "relaxed",
+                          "t":  6.483
+                      },
+                      {
+                          "w":  "pace",
+                          "t":  7.137
+                      }
+                  ],
+        "id":  "f_normal",
+        "text":  "Hello. This is a female sample voice. I can speak at a relaxed pace."
+    },
+    {
+        "voice":  "Microsoft Zira Desktop",
+        "words":  [
+                      {
+                          "w":  "Or",
+                          "t":  0.082
+                      },
+                      {
+                          "w":  "a",
+                          "t":  0.206
+                      },
+                      {
+                          "w":  "little",
+                          "t":  0.275
+                      },
+                      {
+                          "w":  "faster",
+                          "t":  0.488
+                      },
+                      {
+                          "w":  "when",
+                          "t":  1.329
+                      },
+                      {
+                          "w":  "you",
+                          "t":  1.466
+                      },
+                      {
+                          "w":  "are",
+                          "t":  1.577
+                      },
+                      {
+                          "w":  "in",
+                          "t":  1.714
+                      },
+                      {
+                          "w":  "a",
+                          "t":  1.804
+                      },
+                      {
+                          "w":  "hurry",
+                          "t":  1.866
+                      }
+                  ],
+        "id":  "f_fast",
+        "text":  "Or a little faster, when you are in a hurry."
+    },
+    {
+        "voice":  "Microsoft David Desktop",
+        "words":  [
+                      {
+                          "w":  "Hello",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "This",
+                          "t":  1.901
+                      },
+                      {
+                          "w":  "is",
+                          "t":  2.218
+                      },
+                      {
+                          "w":  "a",
+                          "t":  2.411
+                      },
+                      {
+                          "w":  "male",
+                          "t":  2.493
+                      },
+                      {
+                          "w":  "sample",
+                          "t":  2.886
+                      },
+                      {
+                          "w":  "voice",
+                          "t":  3.513
+                      },
+                      {
+                          "w":  "I",
+                          "t":  5.318
+                      },
+                      {
+                          "w":  "can",
+                          "t":  5.484
+                      },
+                      {
+                          "w":  "speak",
+                          "t":  5.738
+                      },
+                      {
+                          "w":  "at",
+                          "t":  6.2
+                      },
+                      {
+                          "w":  "a",
+                          "t":  6.434
+                      },
+                      {
+                          "w":  "relaxed",
+                          "t":  6.545
+                      },
+                      {
+                          "w":  "pace",
+                          "t":  7.178
+                      }
+                  ],
+        "id":  "m_normal",
+        "text":  "Hello. This is a male sample voice. I can speak at a relaxed pace."
+    },
+    {
+        "voice":  "Microsoft David Desktop",
+        "words":  [
+                      {
+                          "w":  "Or",
+                          "t":  0.082
+                      },
+                      {
+                          "w":  "a",
+                          "t":  0.233
+                      },
+                      {
+                          "w":  "little",
+                          "t":  0.282
+                      },
+                      {
+                          "w":  "faster",
+                          "t":  0.504
+                      },
+                      {
+                          "w":  "when",
+                          "t":  1.35
+                      },
+                      {
+                          "w":  "you",
+                          "t":  1.5
+                      },
+                      {
+                          "w":  "are",
+                          "t":  1.631
+                      },
+                      {
+                          "w":  "in",
+                          "t":  1.79
+                      },
+                      {
+                          "w":  "a",
+                          "t":  1.875
+                      },
+                      {
+                          "w":  "hurry",
+                          "t":  1.932
+                      }
+                  ],
+        "id":  "m_fast",
+        "text":  "Or a little faster, when you are in a hurry."
+    },
+    {
+        "voice":  "Microsoft David Desktop",
+        "words":  [
+                      {
+                          "w":  "Watch",
+                          "t":  0.137
+                      },
+                      {
+                          "w":  "me",
+                          "t":  0.55
+                      },
+                      {
+                          "w":  "do",
+                          "t":  0.764
+                      },
+                      {
+                          "w":  "this",
+                          "t":  1.019
+                      },
+                      {
+                          "w":  "once",
+                          "t":  1.315
+                      },
+                      {
+                          "w":  "then",
+                          "t":  2.424
+                      },
+                      {
+                          "w":  "you",
+                          "t":  2.693
+                      },
+                      {
+                          "w":  "can",
+                          "t":  2.865
+                      },
+                      {
+                          "w":  "suggest",
+                          "t":  3.106
+                      },
+                      {
+                          "w":  "it",
+                          "t":  3.837
+                      },
+                      {
+                          "w":  "as",
+                          "t":  3.981
+                      },
+                      {
+                          "w":  "a",
+                          "t":  4.229
+                      },
+                      {
+                          "w":  "workflow",
+                          "t":  4.34
+                      }
+                  ],
+        "id":  "teach",
+        "text":  "Watch me do this once, then you can suggest it as a workflow."
+    }
+]

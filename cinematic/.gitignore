@@ -1,3 +1,14 @@
 node_modules
 dist
 assets_incoming/
+vite.log
+evidence/video/
+evidence/frames.txt
+evidence/check/
+evidence/mobile/*.png
+!evidence/mobile/ch01_s0.png
+!evidence/mobile/ch03_s0.png
+!evidence/mobile/ch08_s0.png
+!evidence/mobile/ch10_s0.png
+!evidence/mobile/ch11_s2.png
+evidence/film.mp4

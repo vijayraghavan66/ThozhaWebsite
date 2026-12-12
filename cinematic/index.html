@@ -4,31 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Thozha — say it, it's done</title>
-<meta name="description" content="Thozha is a personal voice assistant that works your computer. An interactive 3D walk-through.">
+<meta name="description" content="Thozha is a personal voice assistant that works your computer. An interactive cinematic walk-through.">
 <meta name="theme-color" content="#06080c">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
 <a class="skip" href="#cap">Skip to chapter text</a>
-<canvas id="stage" aria-hidden="true"></canvas>
-<div class="grade" aria-hidden="true"></div>
-<div class="warp" aria-hidden="true"></div>
+<canvas id="stage" aria-hidden="true" tabindex="-1"></canvas>
+<div id="loadbar" aria-hidden="true"></div>
 <header>
-  <a class="mark" href="#" aria-label="Thozha">தோழா</a>
+  <a class="mark" href="#title-chapter" aria-label="Thozha, back to start"><span lang="ta">தோழா</span><small>THOZHA</small></a>
   <div class="ctl">
-    <button id="sound" type="button" aria-pressed="false">Sound off</button>
+    <button id="credits-btn" type="button" aria-haspopup="dialog">Credits</button>
+    <button id="quality" type="button" title="Switch rendering quality">Quality: high</button>
+    <input id="vol" type="range" min="0" max="1" step="0.01" value="0.68" aria-label="Volume" hidden>
+    <button id="sound" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>Sound off</span></button>
   </div>
 </header>
-<main id="cap" class="cap" aria-live="polite">
+<main id="cap" class="cap" aria-live="polite" data-pos="left">
   <p class="kicker" id="kicker"></p>
   <h1 id="title"></h1>
   <p id="text"></p>
-  <p class="badge" id="badge" hidden>Illustrative demonstration. Not a live connection.</p>
-  <div class="chips" id="chips" hidden></div>
-  <p class="live" id="live"></p>
+  <p class="badge" id="badge" hidden></p>
 </main>
-<nav class="dots" id="dots" aria-label="Chapters"></nav>
-<p class="hint" id="hint">Scroll, swipe or press ↓ to continue</p>
+<section id="ui" class="ui" aria-label="Chapter controls"></section>
+<p id="live" class="live" role="status"></p>
+<p id="captions" class="captions" role="log" aria-live="polite" hidden></p>
+<nav id="rail" class="rail" aria-label="Chapters"></nav>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
+<p class="hint" id="hint">Scroll, swipe or press ↓</p>
+<div id="intro" class="intro" role="dialog" aria-modal="false" aria-labelledby="intro-t">
+  <p id="intro-t">A cinematic walk-through of Thozha, a personal AI assistant.</p>
+  <div><button id="start" type="button" class="primary">Enter with sound</button><button id="silent" type="button">Enter silently</button></div>
+  <small>Everything you see is a self-contained illustration. It never uses your microphone, files or computer.</small>
+</div>
+<dialog id="credits" class="credits" aria-labelledby="cr-t">
+  <h2 id="cr-t">Credits and licences</h2>
+  <ul>
+    <li>“Macbook Pro 13 inch 2020” by timblewee — CC BY 4.0 (Sketchfab). Screen content replaced.</li>
+    <li>“Human Brain” by Versal — CC BY 4.0 (Sketchfab). Re-shaded.</li>
+    <li>“Android Phone - Xiaomi Redmi 9” by Miguel Adao — CC BY 4.0 (Sketchfab). Extracted from its box scene.</li>
+    <li>“Carla Rigged 001” and “Eric Rigged 001” by Renderpeople — CC BY 4.0 (Sketchfab). Procedurally animated.</li>
+    <li>“Sci Fi Hallway FREE” by Seesha — CC BY 4.0 (Sketchfab). Decimated and re-surfaced.</li>
+    <li>HDRIs studio_small_09, photo_studio_loft_hall — Poly Haven, CC0.</li>
+    <li>Music and sound effects — original, synthesised in the browser. Sample voices — Microsoft David / Zira (Windows speech synthesis), used as illustrative stand-ins.</li>
+    <li>Fonts — Hanken Grotesk, JetBrains Mono (SIL OFL). Rendering — three.js (MIT).</li>
+  </ul>
+  <p>Product names (MacBook, Xiaomi, Gemini, Codex) belong to their owners and do not imply endorsement.</p>
+  <form method="dialog"><button type="submit">Close</button></form>
+</dialog>
 <noscript><p class="ns">Thozha is a personal voice assistant that hears you, works your computer and hands the result back to you. This page is a 3D walk-through and needs JavaScript and WebGL.</p></noscript>
 <script type="module" src="/src/main.js"></script>
 </body>

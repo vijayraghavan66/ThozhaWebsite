@@ -83,6 +83,26 @@ export function createAudio() {
       noise(t, 0.9, o, { type: 'lowpass', f: 300, f2: 3200, q: 1.2, gain: 0.05, a: 0.3, r: 0.3 }); osc('sine', 110, t, 0.9, o, { f2: 220, gain: 0.05, a: 0.3, d: 0.4, s: 0.3, r: 0.3 }); },
     confirm() { const t = ctx.currentTime, o = out(0, -0.3, -0.8);
       [[A3, 0], [A3 * 1.5, 0.09]].forEach(([f, dt]) => { osc('triangle', f, t + dt, 0.3, o, { gain: 0.09, a: 0.003, d: 0.12, s: 0.15, r: 0.2 }); osc('sine', f * 2, t + dt, 0.15, o, { gain: 0.02, a: 0.002, d: 0.08, s: 0.1, r: 0.1 }); }); },
+    warp(dir = 1) { if (!rate('warp', 500)) return; const t = ctx.currentTime, o = out(0, 0, -1); // optical transition: rising air + sub thump at the peak
+      noise(t, 0.7, o, { type: 'bandpass', f: dir > 0 ? 400 : 3000, f2: dir > 0 ? 5200 : 300, q: 1.4, gain: 0.07, a: 0.45, r: 0.35 });
+      osc('sine', 46, t + 0.6, 0.6, o, { f2: 34, gain: 0.22, a: 0.01, d: 0.3, s: 0.2, r: 0.4 });
+      osc('triangle', D4 * (dir > 0 ? 1 : 0.75), t + 0.62, 0.8, o, { gain: 0.03, a: 0.01, d: 0.4, s: 0.2, r: 0.6 }); },
+    hinge() { const t = ctx.currentTime, o = out(0.1, -0.2, -0.7); // damped friction hinge, magnetic release click first
+      noise(t, 0.012, o, { type: 'highpass', f: 2500, gain: 0.14, r: 0.02 }); osc('sine', 820, t, 0.03, o, { gain: 0.03, a: 0.001, d: 0.02, s: 0.1, r: 0.02 });
+      noise(t + 0.08, 1.3, o, { type: 'bandpass', f: 380, f2: 240, q: 3, gain: 0.03, a: 0.2, r: 0.4 }); },
+    boot() { const t = ctx.currentTime + 0.05, o = out(0, 0, -0.8); // startup: soft chord bloom + glassy shimmer
+      [[D3, 0], [A3, 0.06], [D4, 0.12], [F4 * 1.0595, 0.18], [A4, 0.24]].forEach(([f, dt]) => osc('sine', f, t + dt, 1.6, o, { gain: 0.045, a: 0.15, d: 0.8, s: 0.35, r: 1.4 }));
+      noise(t, 1.2, o, { type: 'highpass', f: 6000, gain: 0.012, a: 0.4, r: 0.8 }); },
+    click(x = 0, y = 0) { if (!rate('ck', 60)) return; const t = ctx.currentTime, o = out(x, y, -0.6); noise(t, 0.006, o, { type: 'bandpass', f: 4200, q: 3, gain: 0.16, r: 0.012 }); osc('sine', 1900, t, 0.02, o, { gain: 0.02, a: 0.001, d: 0.01, s: 0.1, r: 0.01 }); },
+    type() { if (!rate('ty', 45)) return; const t = ctx.currentTime, o = out(v(0, 0.5) + 0.1, -0.3, -0.6); noise(t, 0.008, o, { type: 'bandpass', f: v(2600, 0.2), q: 2, gain: 0.06, r: 0.02 }); },
+    notify() { const t = ctx.currentTime + 0.02, o = out(0.4, 0, -0.6); [[A4, 0], [D5, 0.12]].forEach(([f, dt]) => { osc('sine', f, t + dt, 0.4, o, { gain: 0.07, a: 0.003, d: 0.2, s: 0.2, r: 0.4 }); osc('sine', f * 3, t + dt, 0.1, o, { gain: 0.01, a: 0.002, d: 0.05, s: 0.1, r: 0.1 }); }); },
+    approve() { const t = ctx.currentTime + 0.02, o = out(0, 0, -0.7); [[D4, 0], [A4, 0.09], [D5, 0.18]].forEach(([f, dt]) => osc('triangle', f, t + dt, 0.5, o, { gain: 0.07, a: 0.003, d: 0.2, s: 0.25, r: 0.5 })); },
+    reject() { const t = ctx.currentTime + 0.02, o = out(0, 0, -0.7); [[A3, 0], [F3, 0.14]].forEach(([f, dt]) => osc('triangle', f, t + dt, 0.35, o, { gain: 0.08, a: 0.003, d: 0.15, s: 0.2, r: 0.35 })); osc('sine', 70, t, 0.3, o, { gain: 0.08, a: 0.01, d: 0.2, s: 0.2, r: 0.2 }); },
+    fail() { const t = ctx.currentTime + 0.02, o = out(0, 0, -0.7); osc('sawtooth', 155, t, 0.25, o, { f2: 130, gain: 0.025, a: 0.01, d: 0.15, s: 0.3, r: 0.2 }); osc('sine', F3, t + 0.15, 0.3, o, { gain: 0.06, a: 0.01, d: 0.2, s: 0.2, r: 0.3 }); },
+    success() { const t = ctx.currentTime + 0.02, o = out(0, 0.1, -0.7); [[D4, 0], [F4 * 1.0595, 0.1], [A4, 0.2], [D5, 0.3]].forEach(([f, dt]) => { osc('sine', f, t + dt, 0.9, o, { gain: 0.055, a: 0.004, d: 0.4, s: 0.3, r: 0.8 }); }); },
+    route(side = 0) { if (!rate('rt', 300)) return; const t = ctx.currentTime, o = out(side, 0, -1); noise(t, 0.9, o, { type: 'bandpass', f: 600, f2: 2600, q: 4, gain: 0.05, a: 0.3, r: 0.4 }); osc('sine', side < 0 ? A3 : D4, t + 0.5, 1, o, { gain: 0.05, a: 0.05, d: 0.5, s: 0.3, r: 0.8 }); },
+    tick(x = 0) { if (!rate('tk', 90)) return; const t = ctx.currentTime, o = out(x, 0, -0.8); osc('sine', v(1250, 0.08), t, 0.04, o, { gain: 0.02, a: 0.001, d: 0.03, s: 0.1, r: 0.03 }); },
+    pulse() { if (!rate('pu', 140)) return; const t = ctx.currentTime, o = out(v(0, 1), v(0, 1), -1.2); osc('sine', v(D5, 0.01) * (Math.random() < 0.5 ? 1 : 1.5), t, 0.3, o, { gain: 0.012, a: 0.002, d: 0.2, s: 0.1, r: 0.3 }); },
     close() { const t = ctx.currentTime + 0.05, o = out(0, 0, -1.2); // ~3.5s warm major-ish resolve (D, A, F#, D5)
       osc('sine', D2, t, 3.4, o, { gain: 0.14, a: 0.9, d: 1.0, s: 0.5, r: 1.6 });
       [[D3, 0.1], [A3, 0.25], [185, 0.45], [D4, 0.7], [D5, 1.0]].forEach(([f, dt], i) => osc(i % 2 ? 'sine' : 'triangle', f, t + dt, 2.4, o, { gain: 0.05, a: 0.25, d: 1.0, s: 0.3, r: 1.8 }));
@@ -115,6 +135,21 @@ export function createAudio() {
     api.sounds.open(); setTimeout(() => ctx && enabled && startAmbient(), 1800); api.onchange?.(true);
   };
   api.disable = () => { if (!ctx) { enabled = false; localStorage.setItem('thozha-sound', 'off'); api.onchange?.(false); return; } enabled = false; localStorage.setItem('thozha-sound', 'off'); master.gain.setTargetAtTime(0, ctx.currentTime, 0.08); api.friction(0); api.onchange?.(false); };
+  /* score: the ambient bed's brightness and an evolving chord pad follow the chapter's intensity (0..1) */
+  let score = null;
+  const CHORDS = [[D3, F3, A3], [A2 * 1.335, C4 / 1.0, F3 * 1.0], [F3 / 1.0, A3, C4], [A2 * 1.0, D3 * 1.335, F3 * 1.122]];
+  api.setScene = (intensity = 0.3, chord = 0) => {
+    if (!ok()) return; const t = ctx.currentTime;
+    if (!score) { const g = ctx.createGain(); g.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.connect(g); g.connect(out(0, 0.2, -2.2));
+      const vs = [0, 1, 2].map((i) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = (i - 1) * 7; const og = ctx.createGain(); og.gain.value = 0.02; o.connect(og); og.connect(lp); o.start(); return o; });
+      score = { g, lp, vs }; }
+    const c = CHORDS[chord % CHORDS.length]; score.vs.forEach((o, i) => o.frequency.setTargetAtTime(c[i], t, 1.2));
+    score.g.gain.setTargetAtTime(0.05 + intensity * 0.1, t, 1.5); score.lp.frequency.setTargetAtTime(400 + intensity * 1800, t, 1.5);
+  };
+  /* voice lines play through an <audio> element routed into the same master bus (respects mute/volume) */
+  api.voice = (url) => { if (!ok()) return null; const el = new Audio(url); el.crossOrigin = 'anonymous'; const src = ctx.createMediaElementSource(el); const g = ctx.createGain(); g.gain.value = 1.15; src.connect(g); g.connect(comp_bypass()); el.play().catch(() => {}); return el; };
+  let _vb = null; const comp_bypass = () => { if (!_vb) { _vb = ctx.createGain(); _vb.connect(master); } return _vb; };
+  api.setVolume = (x) => { vol = x; if (ctx && enabled) master.gain.setTargetAtTime(vol, ctx.currentTime, 0.05); };
   api.peak = () => { if (!an) return 0; const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); let p = 0; for (const x of d) p = Math.max(p, Math.abs(x)); return +p.toFixed(4); };
   api.state = () => ctx && ctx.state;
   api.toggle = () => (enabled ? api.disable() : api.enable());
