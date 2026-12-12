@@ -91,7 +91,10 @@ function go(i, dir) {
   const d = dir || (i > cur ? 1 : -1); stream(cur); ensure(i);
   if (reduced) { enter(i, d < 0); return; }
   audio.play('warp', d);
-  trans = { from: cur, to: i, t0: now(), dur: 0.95, dir: d, swapped: false };
+  // authored hand-off: forward uses the incoming chapter's transition, reverse replays the outgoing one backwards
+  const h = (d > 0 ? CHAPTERS[i].hand : CHAPTERS[cur].hand) || { mode: 0, center: [0.5, 0.5], dur: 0.95 };
+  post.U.uMode.value = h.mode; post.U.uCenter.value.set(...(h.center || [0.5, 0.5])); post.U.uTravel.value.set(...(h.travel || [1, 0])).multiplyScalar(d);
+  trans = { from: cur, to: i, t0: now(), dur: h.dur, dir: d, swapped: false };
 }
 function advance(dir) {
   if (trans) { queued = dir; return; }
@@ -149,7 +152,7 @@ function stopWatch() { if (watching) setWatch(false); }
 function toggleWatch() { if (!watching && cur === CHAPTERS.length - 1 && step === (live.get(cur)?.steps ?? 1) - 1) { trans = null; enter(0, false); } setWatch(!watching); }
 function watchTick() {
   if (!watching || trans) { watchSince = trans ? now() : watchSince; return; }
-  const minDwell = reduced ? 6 : 4.2;
+  const minDwell = (reduced ? 1.5 : 1) * (CHAPTERS[cur].dwell ?? 4.2);
   if (speech.tick().id) { watchSince = now(); return; } // wait for dialogue to finish
   if (now() - watchSince < minDwell) return;
   const b = live.get(cur); if (cur === CHAPTERS.length - 1 && step >= b.steps - 1) { setWatch(false); return; }
@@ -182,7 +185,7 @@ function frame() {
     const p = (t - trans.t0) / trans.dur;
     if (p >= 0.5 && !trans.swapped) { trans.swapped = true; enter(trans.to, trans.dir < 0); }
     warp = p < 0.5 ? ease(p * 2) : 1 - ease((p - 0.5) * 2);
-    if (p >= 1) { trans = null; warp = 0; if (queued) { const q = queued; queued = 0; setTimeout(() => advance(q), 60); } }
+    if (p >= 1) { trans = null; warp = 0; post.U.uCenter.value.set(0.5, 0.5); if (queued) { const q = queued; queued = 0; advance(q); } }
   }
   const b = live.get(cur);
   const goal = b.goals ? b.goals[step] : (b.steps === 1 ? 1 : step / (b.steps - 1));

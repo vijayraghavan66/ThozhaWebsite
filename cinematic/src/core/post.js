@@ -11,26 +11,29 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
    instead of cross-fading DOM layers. */
 const Grade = {
   uniforms: {
-    tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uDir: { value: 1 }, uVig: { value: 0.32 },
+    tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uDir: { value: 1 }, uVig: { value: 0.32 }, uMode: { value: 0 }, uTravel: { value: new THREE.Vector2(1, 0) },
     uCenter: { value: new THREE.Vector2(0.5, 0.5) }, uRes: { value: new THREE.Vector2(1, 1) }, uLift: { value: new THREE.Vector3(0.0, 0.004, 0.012) },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float uTime, uWarp, uDir, uVig; uniform vec2 uCenter, uRes; uniform vec3 uLift; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float uTime, uWarp, uDir, uVig, uMode; uniform vec2 uCenter, uRes, uTravel; uniform vec3 uLift; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     void main(){
       vec2 d = vUv - uCenter; float r = length(d);
       vec3 col = vec3(0.);
-      // radial streak: 12 taps along the ray toward/away from the centre
-      float amt = uWarp * 0.22 * uDir; float tot = 0.;
-      for (int i = 0; i < 12; i++) { float f = float(i) / 11.; float w = 1. - f * 0.6; vec2 o = d * amt * f;
+      // authored hand-off modes: 0 dive (radial, toward a story focus point), 1 signal (streak along a travel
+      // direction, used when we follow a signal/data packet), 2 iris (a focus point opens/closes like an aperture)
+      vec2 dirv = uMode > 0.5 && uMode < 1.5 ? uTravel * 0.35 : d;
+      float amt = uWarp * (uMode > 0.5 && uMode < 1.5 ? 0.6 : 0.22) * uDir; float tot = 0.;
+      for (int i = 0; i < 12; i++) { float f = float(i) / 11.; float w = 1. - f * 0.6; vec2 o = dirv * amt * f;
         col.r += texture2D(tDiffuse, vUv - o * 1.06).r * w; col.g += texture2D(tDiffuse, vUv - o).g * w; col.b += texture2D(tDiffuse, vUv - o * 0.94).b * w; tot += w; }
       col /= tot;
+      if (uMode > 1.5) { float ap = mix(1.2, 0.0, uWarp); col *= smoothstep(ap, ap - 0.08, r); col += uWarp * vec3(0.3, 0.55, 0.9) * smoothstep(0.02, 0.0, abs(r - ap)) * 0.8; }
       // subtle lens chromatic aberration at the frame edge
       float ca = 0.0012 * r * r * 4.;
       col.r = mix(col.r, texture2D(tDiffuse, vUv - d * ca).r, 0.5); col.b = mix(col.b, texture2D(tDiffuse, vUv + d * ca).b, 0.5);
       // transition energy: exposure lift with a cool core
-      col += uWarp * uWarp * vec3(0.55, 0.62, 0.8) * smoothstep(0.75, 0.0, r) * 0.9;
+      col += uWarp * uWarp * vec3(0.55, 0.62, 0.8) * smoothstep(0.75, 0.0, r) * (uMode > 1.5 ? 0.2 : 0.6);
       // grade: lifted cool shadows, gentle warm highlights, vignette, fine grain (kept below visibility as noise)
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       col += uLift * (1. - smoothstep(0., 0.35, l));
