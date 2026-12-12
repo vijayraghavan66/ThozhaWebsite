@@ -37,7 +37,7 @@ export const LAB_LAYOUT = [
   // on the desk (desk top at 0.52 world -> prop y = 0.52)
   ['industrial_microscope', -0.58, -0.12, 0.5, { y: 0.52 }],
   ['retro_multimeter', 0.5, 0.12, -0.4, { y: 0.52 }],
-  ['circuit_board', -0.28, 0.18, 0.2, { y: 0.52 }],
+  ['circuit_board', -0.45, -0.25, 0.2, { y: 0.52, s: 0.45 }], // was foreground-filling in the ch2 close-up
   ['desk_lamp_arm_01', 0.66, -0.26, -2.2, { y: 0.52 }],
   // back wall
   ['steel_frame_shelves_02', -1.25, -1.15, 0],

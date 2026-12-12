@@ -70,7 +70,9 @@ export async function makeLaptopModel(hud) {
     });
     o.material = Array.isArray(o.material) ? out : out[0];
   });
-  hud.tex.flipY = true; hud.tex.needsUpdate = true; // screen UVs are V-up; flipY=false rendered the HUD upside down
+  // Screen UVs are V-up. Flip via the UV transform, NOT tex.flipY: UNPACK_FLIP_Y on a 30 Hz canvas upload forces
+  // Chrome's CPU flip path (profiled: ch1-3 p95 30 ms -> ~8 ms with the laptop hidden).
+  hud.tex.flipY = false; hud.tex.repeat.set(1, -1); hud.tex.offset.set(0, 1); hud.tex.needsUpdate = true;
   const mixer = new THREE.AnimationMixer(m); const action = mixer.clipAction(animations[0]); action.play(); action.paused = true;
   return { group: wrap, model: m, mixer, action, screen, mark, setMark(v) { if (mark) mark.emissiveIntensity = v; }, setOpen(f) { action.time = 0.05 + f * 4.4; mixer.update(0); } };
 }

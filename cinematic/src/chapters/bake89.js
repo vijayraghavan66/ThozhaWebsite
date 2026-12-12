@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { instanceGLB } from '../core/assets.js';
+import { fastCanvasTex } from '../core/kit.js';
 
 /* Helpers for the Blender-authored sets of chapters 8, 9 and 11.
    The big static surfaces (floor, walls, desk top) were lit and baked in Cycles (direct + indirect + emission,
@@ -34,7 +35,7 @@ export function bindScreen(node, tex, intensity = 1) {
     for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) - bb.min.x) / fx; uv[i * 2 + 1] = (p.getComponent(i, ax === 'y' ? 1 : 2) - bb.min[ax]) / fy; }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   }
-  tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
+  tex.flipY = false; if (tex.isCanvasTexture) fastCanvasTex(tex); else tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
   const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); m.color.setScalar(intensity);
   node.material = m; return m;
 }

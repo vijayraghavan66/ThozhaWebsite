@@ -71,10 +71,15 @@ export function haze(count = 400, box = [12, 6, 10], color = '#a9b8ff', size = 0
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.userData.tick = (t) => (m.uniforms.uT.value = t); return pts;
 }
 
+/* Animated canvas textures: an SRGB8_ALPHA8 internal format makes Chrome/ANGLE convert every 30 Hz canvas upload
+   on the CPU (profiled ch1: p95 29 ms vs 7 ms). Three's video-texture path uploads RGBA8 and decodes sRGB in the
+   shader instead — same colours, no stall. update() is the per-frame hook the video path calls. */
+export function fastCanvasTex(tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.isVideoTexture = true; tex.update = () => {}; return tex; }
+
 /* Canvas-backed UI surface (screens, phone, panels). draw(g, w, h, t) is supplied by the chapter. */
 export function surface(w = 1280, h = 800, draw) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+  const tex = fastCanvasTex(new THREE.CanvasTexture(cv)); tex.anisotropy = 4; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
   // UI surfaces refresh at 30 Hz: texture upload is the dominant cost, and UI motion reads fine at 30
   let last = -1;
   return { cv, g, tex, w, h, draw(t, ...a) { if (t - last < 1 / 30 && t >= last) return; last = t; draw(g, w, h, t, ...a); tex.needsUpdate = true; } };

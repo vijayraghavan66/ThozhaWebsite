@@ -88,3 +88,10 @@ Reproduce with `npm run build`, `node scripts/mobile-check.mjs`, `node scripts/w
 - Fixed c09/c12/c13 dressing: dressSet uses set metres (floor y=0); the old bbox anchor included sky/ground shells. Verified in Edge, 0 errors.
 - Background props no longer cast shadows. ch02/03 p95 still 21-26 ms; triangle count (0.9-1.4M) is the likely cause, not prop shadows.
 - NEXT: simplify heavy lab props/laptop with gltf-transform, then dress ch4-8,10,11,14,15 (sc_holo_pedestal for c04/c15).
+
+## Session 5 checkpoint
+- ROOT CAUSE of ch1-3 (and ch9) frame spikes: animated CanvasTextures uploaded as SRGB8_ALPHA8 force a CPU conversion in Chrome/ANGLE. core/kit.js fastCanvasTex() routes them through three's video-texture path (RGBA8 + shader sRGB decode). Applied to surface(), env_common glbScreen, bake89 bindScreen. Verified Edge/GTX 1650 Ti: all 15 chapters p95 7-10 ms (was 21-35 ms), 0 errors (evidence/s5).
+- Laptop HUD flip moved from tex.flipY to UV repeat/offset.
+- 14 more Poly Haven CC0 props fetched; new scripts/optimize-props.mjs (meshopt+webp+simplify); heavy props re-simplified at 0.3.
+- Tools: scripts/probe-hud.mjs, scripts/probe-children.mjs.
+- NEXT: KITS for c05/c06/c07/c08/c11/c14/c15 in dressing.js using new props (metal_stool_02, worn_metal_rack, hanging_industrial_lamp, plastic_crate_01, portable_generator, potted_plant_02, modern_arm_chair_01, side_table_01) + sc_holo_pedestal; wire via dressSet after each loadSet.

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { instanceGLB } from '../core/assets.js';
-import { PAL } from '../core/kit.js';
+import { PAL, fastCanvasTex } from '../core/kit.js';
 
 /* Shared helpers for the Thozha-facility sets built in Blender (blender/facility.py). The GLBs carry baked AO
    (occlusionTexture) and baked lit-albedo (emissiveTexture, texCoord 1); chapters animate named nodes. */
@@ -25,7 +25,7 @@ export async function loadSet(name, { gain = 1, env = 0.4, shadowStatic = false 
 /* canvas texture oriented for glTF UVs (flipY false). draw(g, W, H, t, ...args) */
 export function glbScreen(W, H, draw) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const tex = fastCanvasTex(new THREE.CanvasTexture(cv)); tex.flipY = false; tex.anisotropy = 8;
   let last = -1;
   return { cv, g, tex, draw(t, ...a) { if (t - last < 1 / 30 && t >= last) return; last = t; draw(g, W, H, t, ...a); tex.needsUpdate = true; }, force(t, ...a) { last = t; draw(g, W, H, t, ...a); tex.needsUpdate = true; } };
 }
