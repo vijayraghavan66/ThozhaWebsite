@@ -19,7 +19,7 @@ export const CHAPTERS = [
   { id: 'title-chapter', nav: 'Thozha', dwell: 5.5, build: c01.build, sound: 'open', intensity: 0.2 },
   { id: 'computer', hand: { mode: 2, center: [0.5, 0.5], dur: 1.3 }, nav: 'Your computer', dwell: 4.8, build: c02.build, assets: ['laptop', 'hall'], sound: 'transform', intensity: 0.3 },
   { id: 'voice', hand: { mode: 0, center: [0.5, 0.42], dur: 1.0 }, nav: 'Speak naturally', build: c03.build, assets: ['laptop', 'hall', 'presenter_m'], sound: 'transform', intensity: 0.35 },
-  { id: 'understanding', hand: { mode: 1, travel: [0, 1], dur: 1.2 }, nav: 'Understanding', dwell: 4.6, build: c04.build, assets: ['brain'], sound: 'transform', intensity: 0.55 },
+  { id: 'understanding', hand: { mode: 1, travel: [0, 1], dur: 1.2 }, nav: 'Understanding', dwell: 4.6, build: c04.build, assets: ['brain-refined'], sound: 'transform', intensity: 0.55 },
   { id: 'routing', hand: { mode: 1, travel: [1, 0], dur: 1.1 }, nav: 'Routing', build: c05.build, sound: 'transform', intensity: 0.6 },
   { id: 'planning', hand: { mode: 0, center: [0.62, 0.5], dur: 1.0 }, nav: 'Planning', build: c06.build, sound: 'transform', intensity: 0.5 },
   { id: 'agents', hand: { mode: 1, travel: [1, 0.3], dur: 1.0 }, nav: 'Specialists', build: c07.build, sound: 'transform', intensity: 0.65 },

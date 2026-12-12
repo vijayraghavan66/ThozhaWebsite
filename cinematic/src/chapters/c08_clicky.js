@@ -9,6 +9,8 @@ import { chips } from './ui.js';
    visitor's own pointer is the owner's cursor; Thozha's ghost cursor (periwinkle halo + label pill) runs
    a safe task: open Calculator, compute 12 × 7, then READ BACK the display to verify "84". Everything is
    drawn in a canvas; nothing touches the visitor's operating system. */
+import { createCalculator } from './calculator.js';
+
 const W = 1600, H = 900;
 const SCRIPT = [ // [time, action]
   [0.0, 'say', 'Open Calculator and work out 12 times 7'], [0.6, 'move', 70, 860], [1.3, 'click', 'dock-calc'], [1.6, 'open', 'calc'],
@@ -36,7 +38,7 @@ export function build(ctx) {
       for (const k in keys) { const p = keys[k]; g.fillStyle = '=×÷−+'.includes(k) ? 'rgba(232,189,131,.25)' : 'rgba(255,255,255,.06)'; UI.rr(g, p.x - 40, p.y - 30, 82, 62, 10); g.fill(); UI.font(g, 26, 400); g.fillStyle = PAL.white; g.fillText(k, p.x, p.y + 9); }
       g.textAlign = 'left'; g.restore(); }
     // verification evidence card
-    if (sim.verify > 0) { g.save(); g.globalAlpha = Math.min(1, sim.verify * 2); UI.panel(g, 90, 610, 760, 200, 'VERIFY · READ BACK FROM THE SCREEN'); UI.font(g, 20, 400, true); g.fillStyle = PAL.text; g.fillText('expected  84', 120, 680); g.fillText('AX value  "84"  (Calculator display)', 120, 714); g.fillStyle = sim.done ? PAL.green : PAL.amber; g.fillText(sim.done ? '✓ verified · result delivered by voice' : 'reading…', 120, 760); g.restore(); }
+    if (sim.verify > 0) { g.save(); g.globalAlpha = Math.min(1, sim.verify * 2); UI.panel(g, 90, 610, 760, 200, 'VERIFY · READ BACK FROM THE SCREEN'); UI.font(g, 20, 400, true); g.fillStyle = PAL.text; g.fillText('expected  84', 120, 680); g.fillText(`Display value  "${sim.display}"  (local simulation)`, 120, 714); g.fillStyle = sim.done ? PAL.green : PAL.amber; g.fillText(sim.done ? '✓ verified · result delivered by voice' : 'reading…', 120, 760); g.restore(); }
     // dock
     g.fillStyle = 'rgba(20,24,32,.7)'; UI.rr(g, w / 2 - 260, h - 74, 520, 62, 18); g.fill(); ['#4a6bd8', '#e8bd83', '#73d4aa', '#9aa4b4', '#e47e8c', '#92aaff'].forEach((c, i) => { g.fillStyle = c; UI.rr(g, w / 2 - 236 + i * 80, h - 66, 46, 46, 12); g.fill(); });
     UI.font(g, 12, 500); g.fillStyle = '#000'; g.fillText('CALC', w / 2 - 236 + 1 * 80 + 6, h - 38);
@@ -54,7 +56,12 @@ export function build(ctx) {
   const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.62, 24), new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 1, roughness: 0.3 })); stand.position.set(0, 0.92, -0.12); scene.add(stand);
   const desk = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.05, 1.4), new THREE.MeshPhysicalMaterial({ color: '#21160f', roughness: 0.45, clearcoat: 0.5 })); desk.position.set(0, 0.6, 0.3); desk.receiveShadow = true; scene.add(desk);
   const ray = new THREE.Raycaster(), hits = [];
-  const run = () => { sim.t0 = performance.now() / 1000; sim.i = 0; sim.calc = 0; sim.display = '0'; sim.verify = 0; sim.done = false; sim.label = 'listening'; ctx.speech.play('req_build', ''); ctx.speech.stop(); };
+  let calculator = createCalculator(), lastDraw = -1;
+  const run = () => {
+    calculator = createCalculator(); lastDraw = -1;
+    Object.assign(sim, { t0: performance.now() / 1000, i: 0, calc: 0, display: '0', verify: 0, done: false, label: 'listening', ripple: [] });
+    ctx.live.textContent = '';
+  };
   const sx = new Spring(25, 9);
   return {
     steps: 2, goals: [0.4, 1], scene, camera, assets: [], kRate: 1.2,
@@ -72,10 +79,10 @@ export function build(ctx) {
         const [, a, b, c, d] = SCRIPT[sim.i++];
         if (a === 'say') sim.label = 'planning';
         if (a === 'move') { sim.label = 'moving'; if (d) sim.gTarget = { ...keys[d] }; else sim.gTarget = { x: W / 2 - 236 + 80 + 23, y: H - 43 }; }
-        if (a === 'click') { sim.label = 'click'; sim.ripple.push({ x: sim.ghost.x, y: sim.ghost.y, t }); ctx.audio.play('click'); if (b !== 'dock-calc') { if (b === '=') sim.display = '84'; else if (b === '×') sim.display = sim.display + ' ×'; else sim.display = sim.display === '0' ? b : sim.display + (sim.display.endsWith('×') ? ' ' : '') + b; } }
+        if (a === 'click') { sim.label = 'click'; sim.ripple.push({ x: sim.ghost.x, y: sim.ghost.y, t }); ctx.audio.play('click'); if (b !== 'dock-calc') sim.display = calculator.press(b); }
         if (a === 'open') sim.label = 'opening';
         if (a === 'verify') { sim.label = 'verifying'; sim.verify = 0.01; }
-        if (a === 'done') { sim.done = true; sim.label = 'done'; ctx.audio.play('success'); ctx.live.textContent = 'Thozha: “12 times 7 is 84. I checked the Calculator display.”'; }
+        if (a === 'done') { sim.done = calculator.display === '84'; sim.label = sim.done ? 'done' : 'check failed'; if (sim.done) ctx.audio.play('success'); ctx.live.textContent = sim.done ? `Verified the simulated Calculator display: ${calculator.display}.` : `Calculator check failed. Display: ${calculator.display}.`; }
       }
       if (el > 1.6) sim.calc = Math.min(1, sim.calc + dt * 3);
       if (sim.verify > 0) sim.verify = Math.min(1, sim.verify + dt);
@@ -84,7 +91,10 @@ export function build(ctx) {
       // owner cursor from the visitor's pointer projected onto the monitor
       ray.setFromCamera(new THREE.Vector2(pointer.rx, pointer.ry), camera); hits.length = 0; mon.screen.raycast(ray, hits);
       if (hits[0]) { const uv = hits[0].uv; sim.owner.x = uv.x * W; sim.owner.y = (1 - uv.y) * H; }
-      mon.draw(t); mon.glow.intensity = 1.2;
+      // Rate-limit 2D painting and GPU texture uploads independently of the 3D camera.
+      const interval = 1 / (ctx.quality() === 'high' ? 30 : 24);
+      if (lastDraw < 0 || t - lastDraw >= interval) { mon.draw(t); lastDraw = t; }
+      mon.glow.intensity = 1.2;
       sx.t = pointer.x; const px = sx.step(dt);
       const narrow = camera.aspect < 1 ? 2.4 : 1; const push = easeIO(seg(k, 0.4, 1));
       // whole monitor stays in frame; push is gentle so the desktop is never cropped behind the copy

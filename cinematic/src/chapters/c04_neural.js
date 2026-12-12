@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 import { instanceGLB } from '../core/assets.js';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ease, easeIO, seg, lerp, rng, glowSprite, haze, Spring } from '../core/kit.js';
 
 /* 04 — Neural understanding (visual metaphor)
@@ -25,25 +25,17 @@ export function build(ctx) {
   const U = { uT: { value: 0 }, uAct: { value: new Float32Array(5) }, uFocus: { value: new THREE.Vector3(9, 9, 9) }, uGrow: { value: 0 }, uCol: { value: STAGES.map((s) => new THREE.Color(s.col)) }, uCen: { value: STAGES.map((s) => new THREE.Vector3(...s.at)) } };
   let ready = false;
   const sx = new Spring(20, 8), sy = new Spring(20, 8);
-  instanceGLB('brain').then(({ scene: b }) => {
-    b.updateMatrixWorld(true); /* the GLB is meshopt-quantized (normalized Int16 positions). Transforming in place clamps to [-1,1]
-       and tears the triangles, so dequantize to Float32 (in world space) before merging.
-       The scan is 16 separate meshes (lobes, cerebellum, stem); previously only the first was used. */
-    const parts = []; b.traverse((o) => { if (o.isMesh) parts.push(o); });
-    const P = []; const v3 = new THREE.Vector3();
-    for (const mesh of parts) {
-      const src = mesh.geometry, pa = src.attributes.position, idx = src.index;
-      const n = idx ? idx.count : pa.count;
-      for (let i = 0; i < n; i++) { const vi = idx ? idx.getX(i) : i; v3.set(pa.getX(vi), pa.getY(vi), pa.getZ(vi)).applyMatrix4(mesh.matrixWorld); P.push(v3.x, v3.y, v3.z); }
-    }
-    let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    // weld split vertices (position-only, so mergeVertices can match) -> smooth shared normals instead of facets
+  let disposed = false;
+  instanceGLB('brain-refined').then(({ scene: b }) => {
+    if (disposed) return;
+    b.updateMatrixWorld(true);
+    const parts = [];
+    b.traverse(o => { if (o.isMesh) parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld)); });
+    const geo = parts.length === 1 ? parts[0] : mergeGeometries(parts);
+    if (parts.length !== 1) parts.forEach(g => g.dispose());
     geo.computeBoundingBox();
     const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = 2.2 / Math.max(...bb.getSize(new THREE.Vector3()).toArray());
     geo.translate(-c.x, -c.y, -c.z); geo.scale(s, s, s);
-    // vertices are split per face in the optimised GLB -> recomputed normals were flat (faceted "low-poly" look). Weld first.
-    geo = mergeVertices(geo, 2e-4); // after normalising to 2.2 units, so the tolerance is scale-independent
-    geo.computeVertexNormals();
     // orient: longest axis = front/back (z)
     const sz = new THREE.Box3().setFromBufferAttribute(geo.attributes.position).getSize(new THREE.Vector3()); if (sz.x > sz.z) geo.rotateY(Math.PI / 2);
     // tissue shell: dark wet translucent with fresnel rim and region glow from activity
@@ -65,7 +57,8 @@ export function build(ctx) {
     shell.renderOrder = 2; shell.material.depthFunc = THREE.LessEqualDepth;
     world.add(shell);
     // dendritic forest: random walks constrained near the cortex surface
-    const sampler = new MeshSurfaceSampler(new THREE.Mesh(geo)).build(); const R = rng(17);
+    const R = rng(17);
+    const sampler = new MeshSurfaceSampler(new THREE.Mesh(geo)).setRandomGenerator(R).build();
     const p = new THREE.Vector3(), n = new THREE.Vector3(), pos = [], aT = [], aStage = [], aPh = [];
     const NB = ctx.quality() === 'high' ? 950 : 420, STEPS = 16;
     const nearestStage = (v) => { let bi = 0, bd = 9; STAGES.forEach((s, i) => { const d = v.distanceTo(new THREE.Vector3(...s.at)); if (d < bd) { bd = d; bi = i; } }); return bi; };
@@ -114,7 +107,8 @@ export function build(ctx) {
   const ray = new THREE.Raycaster(), hitS = new THREE.Sphere(new THREE.Vector3(), 1.1), hit = new THREE.Vector3();
   let lastStage = -1;
   return {
-    steps: 5, scene, camera, assets: ['brain'], kRate: 1.3, STAGES,
+    steps: 5, scene, camera, assets: ['brain-refined'], kRate: 1.3, STAGES,
+    dispose: () => { disposed = true; },
     post: { bloom: 0.7, threshold: 0.55, radius: 0.6 },
     isReady: () => ready,
     copy: STAGES.map((s, i) => ({ title: s.name + '.', text: [
@@ -130,7 +124,7 @@ export function build(ctx) {
       U.uGrow.value = ease(seg(t, 0.8, 4));
       const sf = k * 4; for (let i = 0; i < 5; i++) { const d = Math.abs(sf - i); U.uAct.value[i] = Math.max(0, 1 - d) * (i === 0 ? Math.max(inP, 0) : 1) + (i < sf ? 0.12 : 0); }
       const cs = Math.round(sf); if (cs !== lastStage) { lastStage = cs; ctx.audio.play('pulse'); }
-      if (Math.random() < 0.08) ctx.audio.play('pulse');
+
       ray.setFromCamera(new THREE.Vector2(pointer.rx, pointer.ry), camera); world.updateMatrixWorld();
       if (ray.ray.intersectSphere(hitS, hit)) U.uFocus.value.copy(world.worldToLocal(hit.clone())); else U.uFocus.value.set(9, 9, 9);
       sx.t = pointer.x; sy.t = pointer.y; const px = sx.step(dt), py = sy.step(dt);

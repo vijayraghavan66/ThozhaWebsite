@@ -23,7 +23,7 @@
     <button id="sound" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>Sound off</span></button>
   </div>
 </header>
-<main id="cap" class="cap" aria-live="polite" data-pos="left">
+<main id="cap" class="cap" tabindex="-1" aria-live="polite" data-pos="left">
   <p class="kicker" id="kicker"></p>
   <h1 id="title"></h1>
   <p id="text"></p>
@@ -44,7 +44,7 @@
   <h2 id="cr-t">Credits and licences</h2>
   <ul>
     <li>“Macbook Pro 13 inch 2020” by timblewee — CC BY 4.0 (Sketchfab). Screen content replaced.</li>
-    <li>“Human Brain” by Versal — CC BY 4.0 (Sketchfab). Re-shaded.</li>
+    <li>“Human Brain” by Versal — CC BY 4.0 (Sketchfab). Chapter 4 mesh smoothed in Blender and re-shaded.</li>
     <li>“Android Phone - Xiaomi Redmi 9” by Miguel Adao — CC BY 4.0 (Sketchfab). Extracted from its box scene.</li>
     <li>“Carla Rigged 001” and “Eric Rigged 001” by Renderpeople — CC BY 4.0 (Sketchfab). Procedurally animated.</li>
     <li>“Sci Fi Hallway FREE” by Seesha — CC BY 4.0 (Sketchfab). Decimated and re-surfaced.</li>
@@ -55,6 +55,12 @@
   <p>Product names (MacBook, Xiaomi, Gemini, Codex) belong to their owners and do not imply endorsement.</p>
   <form method="dialog"><button type="submit">Close</button></form>
 </dialog>
+<main id="transcript" tabindex="-1" hidden>
+  <h1>Meet Thozha</h1>
+  <p>This device could not start the 3D experience. Thozha is a personal voice assistant for conversation and computer-based tasks. The website demonstrates voice input, task planning and execution, owner approvals, and checking the result before delivery.</p>
+  <h2>Chapters in the experience</h2><ol></ol>
+  <p>These are illustrative demonstrations, not a connection to your devices. Teach Mode is experimental.</p>
+</main>
 <noscript><p class="ns">Thozha is a personal voice assistant that hears you, works your computer and hands the result back to you. This page is a 3D walk-through and needs JavaScript and WebGL.</p></noscript>
 <script type="module" src="/src/main.js"></script>
 </body>

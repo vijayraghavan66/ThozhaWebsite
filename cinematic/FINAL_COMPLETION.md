@@ -12,7 +12,7 @@ Status key: Pending · In progress · Implemented · Verified · Blocked.
 | 5 | Chapter 3 presenter framing / exposure | Verified | polish pass 2 |
 | 6 | Chapter 3 posture, gestures, acoustic VFX refinement | Pending | |
 | 7 | Chapter 4 brain: all meshes merged, welded normals, NaN-safe shader | Verified | commit 6f64cd4, evidence/polish5 |
-| 8 | Chapter 4 brain: offline Blender smoothing pass | Pending | needs Blender run |
+| 8 | Chapter 4 brain: offline Blender smoothing pass | Verified | Edited in Blender 5.3.1; rendered in Edge |
 | 9 | Chapter 5 routing: replace disc / boxes | Pending | glare fixed (Verified) |
 | 10 | Chapter 6 planning spatial redesign | Pending | glare/overlap fixed (Verified) |
 | 11 | Chapter 7 distinct specialist environments | Pending | |
@@ -25,18 +25,26 @@ Status key: Pending · In progress · Implemented · Verified · Blocked.
 | 18 | Queued gesture during transition fires immediately (removed 60 ms delay) | Implemented | main.js |
 | 19 | Watch Experience: autoplay, pause, hand-back on manual input | Verified | scripts/watch-check.mjs: 0→ch3 in 25 s, wheel stops, W resumes, 0 errors |
 | 20 | Watch: per-chapter dwell timing hook | Implemented | `dwell` field on chapters (defaults 4.2 s) |
-| 21 | Watch: full 15-chapter recording reviewed | Pending | |
+| 21 | Watch: full 15-chapter recording reviewed | In progress | Complete video-only capture; full review and audio capture pending |
 | 22 | Score sections + audio cancellation on reverse | Pending | |
 | 23 | Audio heard by a human | Pending | needs owner listening test |
 | 24 | Scroll friction profiled with real wheel input | Pending | |
-| 25 | p95 ≤ 16.7 ms on all chapters | Pending | ch1–3 watch run: median 7.0, p95 17.8, p99 21.7 ms, 3 long frames |
-| 26 | Mobile / reduced-motion / accessibility re-verification | Pending | |
+| 25 | p95 ≤ 16.7 ms on all chapters | Pending | Full Edge playback without video encoding missed the target; rolling windows peaked at p95 39.0 ms in Chapter 7, 34.7 ms in Chapter 8, and 27.9 ms in Chapter 9; these are not isolated per-shot windows |
+| 26 | Mobile / reduced-motion / accessibility re-verification | In progress | 15/15 chapter links, caption bounds, keyboard reversal, emulated touch and WebGL fallback passed; real-device and screen-reader review pending |
 | 27 | Independent visual review | Blocked | no independent reviewer process available in this environment |
 | 28 | GitHub publication, main untouched, no force-push | Verified | per-commit remote check |
 | 29 | Asset licensing docs | Verified | docs/ASSETS.md, in-site Credits |
 
-## Next action
-Visually verify each authored hand-off (rows 17), then chapter art passes in story order (rows 3–14).
+## Latest evidence and remaining acceptance gates
+
+- **Verified:** Blender 5.3.1 produced the Chapter 4 mesh, and it rendered in Edge. Detailed neural art direction and signal choreography remain pending.
+- **Verified:** Full Watch playback reached the end of Chapter 15 (36 beats, 14 transitions, no console errors; GTX 1650 Ti / Edge / Direct3D 11). The capture had browser audio enabled but records video only. `evidence/watch-film/watch.mp4` and `report.json` are local. Selected stills were inspected; the full continuous recording was not independently reviewed. Recording-frame timing is not clean benchmark evidence.
+- **Verified in emulation:** All 15 chapter destinations at 390×844 with reduced motion and light quality, caption bounds, forward/reverse keyboard input, touch swipe and start-up without WebGL. Real mobile, full motion-design accessibility, screen-reader listening and other viewport review remain pending. The WebGL fallback is a summary with a chapter list, not the complete experience.
+- **Implemented:** HeyClicky computes a browser-local result and checks the display state; the screen texture uploads at up to 30 Hz. Calculation unit checks pass, and Edge verified the live display on entry and replay. Comparative performance still needs isolated profiling. No native device interaction was added.
+- **Implemented:** Caption DOM updates only when the text changes; chapter changes cancel stale speech completion callbacks. Auditory review, a narrative score, natural voices and facial visemes are not complete.
+- **Pending:** Cross-chapter set and material refinement, scene-authored hand-offs beyond optical warps, pointer and physical gesture profiling, stable frame pacing through all chapters, individual demo branches, replay and audio pause/reverse QA, audio-inclusive capture and independent artistic approval.
+
+Reproduce with `npm run build`, `node scripts/mobile-check.mjs`, `node scripts/watch-film.mjs evidence/watch-film --sound`, and `node scripts/watch-film.mjs evidence/final-check/perf --no-video --sound` against the local Vite server.
 
 ## Update after 7c6eb24
 - Sound: per-scene SFX bus cut on chapter change (no stale sounds on reverse/rapid nav) - Implemented, not heard.

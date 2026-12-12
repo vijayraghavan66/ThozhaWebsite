@@ -22,7 +22,22 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params
 const isMobile = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 let quality = params.get('q') || localStorage.getItem('thozha-q') || (isMobile ? 'low' : 'high');
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('#stage'), antialias: false, powerPreference: 'high-performance', stencil: false });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $('#stage'), antialias: false, powerPreference: 'high-performance', stencil: false });
+} catch {
+  document.documentElement.classList.add('static-mode');
+  const transcript = $('#transcript');
+  transcript.hidden = false;
+  const list = transcript.querySelector('ol');
+  for (const chapter of CHAPTERS) {
+    const li = document.createElement('li'); li.textContent = chapter.nav; list.append(li);
+  }
+  transcript.focus();
+}
+if (renderer) boot();
+
+function boot() {
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false;
 const post = createPost(renderer);
@@ -120,7 +135,7 @@ addEventListener('wheel', (e) => {
   if (Math.abs(acc) > 28) { fired = true; advance(acc > 0 ? 1 : -1); acc = 0; }
 }, { passive: false });
 addEventListener('keydown', (e) => {
-  if (e.target.closest?.('input,textarea,select')) return;
+  if (e.target.closest?.('input,textarea,select,dialog')) return;
   if (e.key === 'w' || e.key === 'W') { toggleWatch(); return; }
   if (e.key !== 'm' && e.key !== 'M') stopWatch();
   if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { if (e.key === ' ' && e.target.closest?.('button')) return; e.preventDefault(); advance(1); }
@@ -205,3 +220,4 @@ envReady.finally(() => {
   document.documentElement.dataset.ready = '1'; renderer.setAnimationLoop(frame);
   const bar = $('#loadbar'); if (bar) bar.style.opacity = 0;
 });
+}

@@ -6,6 +6,12 @@
 | public/hdri/studio_small_09.hdr (1k) | Poly Haven | CC0 |
 | public/hdri/photo_studio_loft_hall.hdr (1k) | Poly Haven | CC0 |
 
+## Chapter 4 refined mesh
+
+`public/models/brain-refined.glb` derives from Versal’s “Human Brain” (CC BY 4.0, linked below). Blender 5.3.1 welded the optimized scan, recalculated normals and applied a boundary-pinned corrective smoothing modifier. The optimized input imports as one mesh object; the source inventory below describes the acquired scan before optimization. No UVs or materials are exported because Chapter 4 supplies its own shader. Reproduction and editable `.blend` export are documented in `blender/refine_brain.py`.
+
+SHA-256: `e9d20fcd63728fc1d7d3c05383e1587cb017f070daa57dfe6b740a29206deac7`.
+
 ## Needs the owner's Sketchfab login (downloads are token-gated; not bypassed)
 Open each link signed in, click Download 3D model, choose **glTF (.glb/zip)**, save into `assets_incoming/<name>/`. All are CC Attribution unless noted: attribution is required and recorded here after download. Models that show Apple logos/branding get re-skinned as Thozha hardware before use.
 
