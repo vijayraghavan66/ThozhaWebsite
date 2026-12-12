@@ -27,6 +27,17 @@ export function makeLab(scene, ctx, { deskAt = DESK_AT, desk = true, mirror = tr
     const lip = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.004, 0.006), new THREE.MeshBasicMaterial({ color: '#92aaff', toneMapped: false })); lip.position.set(0, 0.48, 0.401); lab.desk.add(lip);
     lab.lip = lip;
     lab.desk.position.copy(deskAt); lab.desk.position.y = FLOOR_Y; scene.add(lab.desk);
+    // Production desk: Poly Haven CC0 metal office desk with the darkened PBR grade from the Blender hero
+    // (assets-src/blender/hero_laptop.py). Replaces the placeholder box desk once loaded; top kept at 0.52.
+    instanceGLB('hero_desk_set').then(({ scene: s }) => {
+      const fl = s.getObjectByName('floor'); if (fl) fl.removeFromParent();
+      const b = new THREE.Box3().setFromObject(s), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+      const k = Math.min(1, 1.6 / Math.max(sz.x, sz.z)), ky = 0.52 / sz.y;
+      s.scale.set(k, ky, k); s.position.set(-c.x * k, -b.min.y * ky, -c.z * k);
+      s.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.envMapIntensity = 0.35; o.material.color.multiply(new THREE.Color(0.22, 0.23, 0.25)); o.material.roughness = Math.max(0.6, o.material.roughness); } }); // Blender MULTIPLY/MapRange grade does not survive glTF export
+      lab.desk.children.forEach((ch) => { if (ch !== lab.lip) ch.visible = false; });
+      lab.lip.position.y = 0.5; lab.desk.add(s); lab.prodDesk = s;
+    }).catch(() => {});
   }
   lab.deskTop = new THREE.Vector3(deskAt.x, FLOOR_Y + 0.52, deskAt.z);
   const hz = haze(ctx.quality() === 'high' ? 380 : 140, [4, 2.8, 6], '#a9b8ff', 0.012, 0.25, 8); hz.position.set(deskAt.x, FLOOR_Y, deskAt.z); scene.add(hz); lab.haze = hz;
@@ -47,7 +58,7 @@ export async function makeLaptopModel(hud) {
     if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const out = mats.map((mt) => {
-      if (mt.name === 'Material.002') { screen = o; return new THREE.MeshBasicMaterial({ map: hud.tex, toneMapped: false }); }
+      if (mt.name === 'Material.002') { screen = o; return new THREE.MeshBasicMaterial({ map: hud.tex, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); } // screen quad is coplanar with the bezel
       const c2 = mt.clone(); c2.envMapIntensity = 1.1;
       if (mt.name === 'ThozhaMark') { c2.metalness = 1; c2.roughness = 0.2; c2.color.set('#0a0c12'); c2.emissive = new THREE.Color('#92aaff'); c2.emissiveIntensity = 0; mark = c2; }
       // keycap material: broad, low-contrast specular (the scan's glossy keycaps shimmered under point lights)
@@ -56,7 +67,7 @@ export async function makeLaptopModel(hud) {
     });
     o.material = Array.isArray(o.material) ? out : out[0];
   });
-  hud.tex.flipY = false; hud.tex.needsUpdate = true;
+  hud.tex.flipY = true; hud.tex.needsUpdate = true; // screen UVs are V-up; flipY=false rendered the HUD upside down
   const mixer = new THREE.AnimationMixer(m); const action = mixer.clipAction(animations[0]); action.play(); action.paused = true;
   return { group: wrap, model: m, mixer, action, screen, mark, setMark(v) { if (mark) mark.emissiveIntensity = v; }, setOpen(f) { action.time = 0.05 + f * 4.4; mixer.update(0); } };
 }

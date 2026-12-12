@@ -79,12 +79,19 @@ for o in lap:
     for slot in getattr(o, 'material_slots', []):
         mt = slot.material
         if mt and mt.name.startswith('Material.002') and mt.use_nodes:
+            # screen quad is coplanar with the bezel (z-fighting tore the HUD diagonally): lift it off the bezel
+            nrm = o.data.polygons[0].normal.copy()
+            for v in o.data.vertices: v.co += nrm * 0.004
             nt2 = mt.node_tree
             for nd in list(nt2.nodes):
                 if nd.type != 'OUTPUT_MATERIAL': nt2.nodes.remove(nd)
             ti = nt2.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(hud_path)
             em = nt2.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.6
             nt2.links.new(ti.outputs['Color'], em.inputs['Color'])
+            # the scan's screen UVs run top-to-bottom (glTF convention); flip V so the HUD reads upright
+            uvn = nt2.nodes.new('ShaderNodeTexCoord'); mpn = nt2.nodes.new('ShaderNodeMapping')
+            mpn.inputs['Scale'].default_value = (1, -1, 1); mpn.inputs['Location'].default_value = (0, 1, 0)
+            nt2.links.new(uvn.outputs['UV'], mpn.inputs['Vector']); nt2.links.new(mpn.outputs['Vector'], ti.inputs['Vector'])
             nt2.links.new(em.outputs['Emission'], nt2.nodes['Material Output'].inputs['Surface'])
 
 # Desk top: raise roughness so the key light reads as a soft sheen, not a white streak
