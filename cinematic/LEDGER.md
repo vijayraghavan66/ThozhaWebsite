@@ -39,3 +39,11 @@ Contradictions with the brief (decided: show only what exists; label the rest "I
 - GPU: browser pane renders on Intel UHD (ANGLE D3D11). Scene is cheap (9 draw calls, ~46k tris), so slowness = Intel + RectAreaLights + physical materials. Edge is already set to High performance (NVIDIA) in Windows; Claude app is not. Must measure in Edge, not the pane.
 - Assets: Poly Haven has no modern laptop/phone/human (only a retro "classic_laptop"). Sketchfab/BlenderKit need the owner's login. Plan: hard-surface laptop and phone modelled in Blender (bevels, ports, keyboard, UV'd, Cycles-baked AO) -> GLB; characters via MakeHuman (CC0 output) or owner-supplied Sketchfab/Mixamo downloads; Khronos Sci-Fi/Damaged Helmet style PBR as material reference only.
 - Next: Blender laptop + Cycles reference render, title->laptop continuous camera sequence, Edge GPU frame-time measurement.
+
+## 2026-12-12 — Real assets in the engine (checkpoint 3)
+- scripts/prepare-assets.sh: reproducible gltf-transform optimisation (meshopt + webp). 207 MB sources -> 13 MB in public/models (laptop 0.7, hall 9.5, brain 0.7, phone 0.6, presenters 1.2/0.9). Checksums in docs/CHECKSUMS.txt.
+- Ch2 now uses the real laptop (lid animation node "Bevels_2": opens to -110deg by t=4s, closes again by t=16s; we scrub 0.05..4.45s) on a console inside the real sci-fi hallway (floor y=-0.26, ceiling 2.7, corridor centre x~0.5). The display mesh (material "Material.002") carries the live HUD canvas.
+- Verified in pane: laptop opens, screen shows HUD, no console errors; 26 fps on Intel pane.
+- Known issues: hall reads very white/bright; caption overlaps laptop; screen texture orientation unchecked; ch1 title, ch3 voice (still procedural laptop), ch4 neural (still procedural) not yet rebuilt; no human, no speech audio, no continuous camera link between chapters.
+- Lip-sync plan: presenters have skin only. Options: (a) retarget a licensed 52-shape head (facecap licence unverified), (b) build visemes in Blender via shape keys on the head region of the Renderpeople mesh + Rhubarb timings, (c) jaw-bone only. Decide after inspecting the head topology in Blender.
+- NVIDIA measurement still outstanding (pane cannot use the dGPU; plan: Edge via extension).

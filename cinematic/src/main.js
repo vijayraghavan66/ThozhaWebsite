@@ -78,7 +78,7 @@ function stageText() { if (cur !== 3) return; const s = c4.STAGES[info.stage]; c
 
 /* loop */
 let frames = 0, tf = 0; S_expose();
-function S_expose() { window.__cine = { get cur() { return cur; }, get step() { return step; }, go, advance, fps: 0, renderer, built, audio }; }
+function S_expose() { window.__THREE = THREE; window.__cine = { get cur() { return cur; }, get step() { return step; }, go, advance, fps: 0, renderer, built, audio }; }
 setText(); enterChapter(0); document.documentElement.dataset.ready = '1';
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime, b = built[cur];
