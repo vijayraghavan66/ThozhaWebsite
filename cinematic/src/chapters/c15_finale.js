@@ -17,10 +17,10 @@ export function build(ctx) {
   makeLaptopModel(hud).then((l) => { l.setOpen(1); l.group.scale.setScalar(4); l.group.position.set(0, 0, 0); scene.add(l.group); objs.lap = l; });
   instanceGLB('brain').then(({ scene: b }) => { const box = new THREE.Box3().setFromObject(b), s = 0.9 / Math.max(...box.getSize(new THREE.Vector3()).toArray()); b.scale.setScalar(s); const c = new THREE.Box3().setFromObject(b).getCenter(new THREE.Vector3()); const g = new THREE.Group(); b.position.sub(c); g.add(b); b.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshPhysicalMaterial({ color: '#2a2f45', roughness: 0.35, metalness: 0.1, clearcoat: 1, sheen: 1, sheenColor: new THREE.Color('#92aaff'), emissive: '#1b2350', emissiveIntensity: 0.6 }); }); g.position.set(-1.7, 1.4, -0.4); scene.add(g); objs.brain = g; });
   instanceGLB('phone').then(({ scene: r }) => { let ph = null; r.traverse((o) => { if (o.name === 'Phone') ph = o; }); r.traverse((o) => { if (o.isMesh) { let p = o, inside = false; while (p) { if (p === ph) inside = true; p = p.parent; } o.visible = inside; } }); r.updateMatrixWorld(true); const box = new THREE.Box3(); ph.traverse((o) => { if (o.isMesh) box.expandByObject(o); }); const s = 0.55 / Math.max(...box.getSize(new THREE.Vector3()).toArray()); const g = new THREE.Group(); r.position.sub(box.getCenter(new THREE.Vector3())); const h = new THREE.Group(); h.add(r); h.scale.setScalar(s); g.add(h); g.position.set(1.7, 1.2, -0.2); scene.add(g); objs.phone = g; });
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshPhysicalMaterial({ color: '#05060a', roughness: 0.25, metalness: 0.3, clearcoat: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  const key = new THREE.SpotLight('#dfe6ff', 40, 20, 0.6, 0.9, 1.4); key.position.set(0, 6, 3); scene.add(key, key.target);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshPhysicalMaterial({ color: '#05060a', roughness: 0.45, metalness: 0.3, clearcoat: 0.25 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const key = new THREE.SpotLight('#dfe6ff', 16, 20, 0.6, 0.9, 1.4); key.position.set(0, 6, 3); scene.add(key, key.target);
   const rim = new THREE.SpotLight('#92aaff', 50, 20, 0.7, 0.8, 1.4); rim.position.set(0, 3, -5); scene.add(rim, rim.target);
-  const core = glowSprite('#ffffff', 0.8, 0.9); core.position.set(0, 1.6, 0.2); scene.add(core);
+  const core = glowSprite('#cfd9ff', 0.45, 0.45); core.position.set(0, 1.6, 0.2); scene.add(core);
   const links = [[new THREE.Vector3(-1.7, 1.4, -0.4)], [new THREE.Vector3(1.7, 1.2, -0.2)], [new THREE.Vector3(0, 0.8, 0)]].map(([p], i) => { const c = conduit(new THREE.CatmullRomCurve3([p, p.clone().lerp(new THREE.Vector3(0, 1.6, 0.2), 0.5).add(new THREE.Vector3(0, 0.4, 0.3)), new THREE.Vector3(0, 1.6, 0.2)]), [PAL.pri, PAL.amber, PAL.green][i], 0.01, 80); scene.add(c); return c; });
   const hz = haze(ctx.quality() === 'high' ? 600 : 200, [12, 6, 10], '#a9b8ff', 0.02, 0.3, 21); scene.add(hz);
   // title particles return (lightweight version of chapter 1's field)
@@ -37,7 +37,7 @@ export function build(ctx) {
   const sx = new Spring(20, 8), sy = new Spring(20, 8); let closed = false;
   return {
     steps: 2, goals: [0.4, 1], scene, camera, assets: ['laptop', 'brain', 'phone'], kRate: 0.9,
-    post: { bloom: 0.9, threshold: 0.55, radius: 0.7 },
+    post: { bloom: 0.5, threshold: 0.8, radius: 0.5 },
     isReady: () => !!objs.lap && !!objs.brain && !!objs.phone,
     copy: [
       { title: 'One assistant. Your computer, your voice, your phone.', text: 'It listens, understands, plans, works in the background, shows what it does, asks before anything irreversible, and checks its work.', pos: 'left' },

@@ -41,9 +41,9 @@ export function build(ctx) {
       if (open > 0.05 && !hinged) { hinged = true; ctx.audio.play('hinge'); }
       if (boot > 0.15 && !booted) { booted = true; ctx.audio.play('boot'); }
       spark.position.set(lerp(D.x, D.x + 0.06, land), lerp(D.y + 1.2, D.y + 0.03, land), lerp(D.z + 0.6, D.z + 0.02, land));
-      spark.scale.setScalar(lerp(0.4, 0.05, land) * (1 - open)); spark.material.opacity = 1 - open;
+      spark.scale.setScalar(lerp(0.4, 0.05, land) * (1 - open)); spark.material.opacity = 0.55 * (1 - open);
       lab.strips.forEach((m, i) => { m.emissiveIntensity = 1.1 * ease(seg(lit, 0.0, 1)); });
-      key.intensity = 5 * ease(lit); rim.intensity = 9 * ease(lit); fill.intensity = 0.15 * lit;
+      key.intensity = 3 * ease(lit); rim.intensity = 6 * ease(lit); fill.intensity = 0.15 * lit;
       scene.fog.density = lerp(0.3, 0.14, lit);
       spill.intensity = 1.2 * boot;
       if (lap) {

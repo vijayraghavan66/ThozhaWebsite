@@ -17,10 +17,10 @@ export function makeStage(ctx, { accent = '#6f8dff', bg = '#030407', fog = 0.07,
   const hz = haze(ctx.quality() === 'high' ? 500 : 180, [14, 5, 12], '#a9b8ff', 0.02, 0.28, 11); scene.add(hz);
   // architectural backdrop: an arc of dark fins with thin practical light slits, a light cove and a
   // soft horizon bloom, so the stage reads as a built set (same world as the hallway) rather than a void.
-  const N = 37, fins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 8, 0.5), new THREE.MeshStandardMaterial({ color: '#0d1016', metalness: 0.85, roughness: 0.38, roughnessMap: roughTex(), envMapIntensity: 0.8 }), N);
-  const slit = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 6.4, 0.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent).multiplyScalar(1.6), toneMapped: false }), N);
+  const N = 25, fins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 8, 0.5), new THREE.MeshStandardMaterial({ color: '#0d1016', metalness: 0.85, roughness: 0.38, roughnessMap: roughTex(), envMapIntensity: 0.8 }), N);
+  const slit = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 6.4, 0.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent).multiplyScalar(0.55), toneMapped: false }), N);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1, 1, 1), ps = new THREE.Vector3();
-  const warm = new THREE.Color('#ffb36b').multiplyScalar(1.5), cool = new THREE.Color(accent).multiplyScalar(1.6);
+  const warm = new THREE.Color('#ffb36b').multiplyScalar(0.8), cool = new THREE.Color(accent).multiplyScalar(0.55);
   for (let i = 0; i < N; i++) {
     const th = Math.PI * (0.72 + 0.56 * i / (N - 1)), R = 15.2;
     ps.set(R * Math.sin(th), 4, 4 + R * Math.cos(th)); q.setFromEuler(e.set(0, th + Math.PI, 0)); fins.setMatrixAt(i, m4.compose(ps, q, sc));
@@ -30,7 +30,7 @@ export function makeStage(ctx, { accent = '#6f8dff', bg = '#030407', fog = 0.07,
   scene.add(fins, slit);
   const cove = new THREE.Mesh(new THREE.TorusGeometry(15.0, 0.035, 6, 96, Math.PI * 0.56), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent).multiplyScalar(1.3), toneMapped: false }));
   cove.rotation.x = Math.PI / 2; cove.rotation.z = Math.PI * 0.72; cove.position.set(0, 7.9, 4); scene.add(cove);
-  const horizon = new THREE.Sprite(new THREE.SpriteMaterial({ map: sharedGlow(), color: accent, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const horizon = new THREE.Sprite(new THREE.SpriteMaterial({ map: sharedGlow(), color: accent, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   horizon.scale.set(34, 9, 1); horizon.position.set(0, 2.2, -10.5); scene.add(horizon);
   return { scene, camera, key: k, rim: r, hemi: h, haze: hz, floor, tick: (t) => hz.userData.tick(t) };
 }

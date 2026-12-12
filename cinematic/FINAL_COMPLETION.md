@@ -57,3 +57,8 @@ Reproduce with `npm run build`, `node scripts/mobile-check.mjs`, `node scripts/w
 - Sound: dialogue ducks music/ambience ~8 dB - Implemented, not heard.
 - Watch mode: per-chapter dwell times authored - Implemented; automated check passes (chapters 1-3 only).
 - All other items unchanged; see list above.
+
+## Art polish pass 1 (branch feature/cinematic-art-polish)
+- Grade: filmic highlight shoulder, split-tone, S-curve, reduced bloom. Stage chapters 5-15 share an architectural fin/light-slit backdrop. Glare reduced in ch2, ch5, ch9, ch15.
+- Checked in the Intel browser pane only (stills of ch2, 9, 10, 15); independent reviewer scored the pre-polish build 2-6/10 per chapter (worst: 9, 11, 12, 6).
+- Still open from that review: Apple logo on laptop lid, ch6/9/11/12/13 composition and text collisions, rail over 3D content, ch3 to ch2 continuity, real visemes, PCFSoftShadowMap fallback warning.
