@@ -87,8 +87,9 @@ export function build(ctx) {
       mon.draw(t); mon.glow.intensity = 1.2;
       sx.t = pointer.x; const px = sx.step(dt);
       const narrow = camera.aspect < 1 ? 2.4 : 1; const push = easeIO(seg(k, 0.4, 1));
-      camera.position.set(px * 0.15 + lerp(-0.6, 0.35, push), 1.75 + pointer.y * 0.06, lerp(3.7, 2.6, push) * narrow - Math.max(0, exit) * 1.5);
-      camera.lookAt(lerp(-0.1, 0.4, push), 1.5, 0); camera.fov = 36 + Math.max(0, exit) * 18; camera.updateProjectionMatrix();
+      // whole monitor stays in frame; push is gentle so the desktop is never cropped behind the copy
+      camera.position.set(px * 0.12 + lerp(0.1, 0.4, push), 1.6 + pointer.y * 0.05, lerp(5.4, 4.6, push) * narrow - Math.max(0, exit) * 1.5);
+      camera.lookAt(lerp(0.4, 0.6, push), 1.5, 0); // monitor sits left of the right-hand copy column camera.fov = 36 + Math.max(0, exit) * 18; camera.updateProjectionMatrix();
     },
   };
 }

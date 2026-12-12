@@ -34,7 +34,9 @@ export function build(ctx) {
     let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(fp, 3)); if (src.index) geo.setIndex(src.index.clone());
     geo.applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
     const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = 2.2 / Math.max(...bb.getSize(new THREE.Vector3()).toArray());
-    geo.translate(-c.x, -c.y, -c.z); geo.scale(s, s, s); geo.computeVertexNormals();
+    geo.translate(-c.x, -c.y, -c.z); geo.scale(s, s, s);
+    // vertices are split per face in the optimised GLB -> recomputed normals were flat (faceted "low-poly" look). Weld first.
+    geo.computeVertexNormals();
     // orient: longest axis = front/back (z)
     const sz = new THREE.Box3().setFromBufferAttribute(geo.attributes.position).getSize(new THREE.Vector3()); if (sz.x > sz.z) geo.rotateY(Math.PI / 2);
     // tissue shell: dark wet translucent with fresnel rim and region glow from activity
@@ -45,8 +47,8 @@ export function build(ctx) {
         void main(){ float f = 1. - abs(dot(vN, vV)); float rim = pow(f, 2.4);
           vec3 glow = vec3(0.); for (int i=0;i<5;i++){ float d = length(vP - uCen[i]); glow += uCol[i] * uAct[i] * exp(-d*d*3.5); }
           float m = exp(-pow(length(vP-uFocus),2.)*6.);
-          vec3 col = vec3(.05,.06,.09) + rim * vec3(.45,.55,.9) * .9 + glow * (.25 + rim) + m * vec3(.3,.35,.6) * rim;
-          float spec = pow(max(0., dot(reflect(-vV, vN), normalize(vec3(.3,.8,.5)))), 40.) * .5;
+          vec3 col = vec3(.05,.06,.09) + rim * vec3(.45,.55,.9) * .6 + glow * (.25 + rim) + m * vec3(.3,.35,.6) * rim;
+          float spec = pow(max(0., dot(reflect(-vV, vN), normalize(vec3(.3,.8,.5)))), 60.) * .18;
           gl_FragColor = vec4(col + spec, .18 + rim * .55 + length(glow) * .12); }`,
     }));
     /* the folded scan has many overlapping layers; a depth pre-pass means only the front-most tissue is

@@ -22,7 +22,7 @@ export function build(ctx) {
   const hud = makeHud(); let lap = null, person = null;
   makeLaptopModel(hud).then((l) => { lap = l; l.group.position.copy(D); l.group.rotation.y = 0.5; l.setOpen(1); scene.add(l.group); });
   makePresenter('m', { height: 1.78 }).then((p) => { person = p; p.group.position.set(D.x - 0.62, -0.262, D.z + 0.62); p.group.rotation.y = 2.3; scene.add(p.group); });
-  const key = new THREE.SpotLight('#ffe2c4', 7, 6, 0.6, 0.9, 1.5); key.position.set(D.x + 0.4, D.y + 2, D.z + 1.2); key.target.position.set(D.x - 0.3, D.y + 0.5, D.z + 0.4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; scene.add(key, key.target);
+  const key = new THREE.SpotLight('#ffe2c4', 3.2, 6, 0.5, 0.95, 1.6); key.position.set(D.x + 0.4, D.y + 2, D.z + 1.2); key.target.position.set(D.x - 0.3, D.y + 0.5, D.z + 0.4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; scene.add(key, key.target);
   const rim = new THREE.SpotLight('#7f98ff', 7, 8, 0.6, 0.8, 1.4); rim.position.set(D.x - 1.6, D.y + 1.4, D.z - 0.4); rim.target.position.set(D.x - 0.6, D.y + 0.6, D.z + 0.6); scene.add(rim, rim.target);
   const face = new THREE.PointLight('#92aaff', 0.6, 1.6, 2); scene.add(face); // screen light on the face
   const fill = new THREE.HemisphereLight('#334066', '#0a0806', 0.35); scene.add(fill);
@@ -96,11 +96,12 @@ export function build(ctx) {
       sx.t = pointer.x; sy.t = pointer.y; const px = sx.step(dt), py = sy.step(dt);
       const push = easeIO(seg(k, 0.45, 1)) * 0.5 + Math.max(0, exit) * 0.5;
       const narrow = camera.aspect < 1 ? 1.8 : 1;
-      const base = new THREE.Vector3(D.x + 1.55 * narrow, D.y + 0.62, D.z + 2.45 * narrow);
+      // wider two-shot: presenter's head and the laptop both in frame (was cropped at the shoulder)
+      const base = new THREE.Vector3(D.x + 1.4 * narrow, D.y + 1.0, D.z + 4.4 * narrow);
       const pos = base.clone().lerp(mic.clone().add(new THREE.Vector3(0.05, 0.03, 0.08)), push);
       pos.x += px * 0.08 * (1 - push); pos.y += py * 0.04 * (1 - push);
       camera.position.copy(pos);
-      const look = new THREE.Vector3(D.x - 0.2, D.y + 0.55, D.z + 0.35).lerp(mic, ease(push));
+      const look = new THREE.Vector3(D.x - 0.3, D.y + 0.85, D.z + 0.45).lerp(mic, ease(push));
       camera.lookAt(look); camera.fov = 32 + push * 6; camera.updateProjectionMatrix();
     },
   };

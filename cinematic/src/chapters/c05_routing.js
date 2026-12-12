@@ -22,11 +22,11 @@ export function build(ctx) {
     fragmentShader: 'varying float vR; varying float vH; uniform float uAmp; void main(){ float ring=smoothstep(.02,0.,abs(fract(vR*9.)-.5)-.45); float a=(ring*.35+.06+abs(vH)*8.)*(1.-smoothstep(.85,1.,vR)); vec3 c=mix(vec3(1.,.78,.52),vec3(1.,.9,.75),abs(vH)*10.); gl_FragColor=vec4(c*a*(.5+uAmp),a); }',
   });
   for (let i = 0; i < 7; i++) { const g = new THREE.CircleGeometry(1, 96, 0, Math.PI * 2); g.setAttribute('aI', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(i * 0.8), 1)); const m = new THREE.Mesh(g, memMat); m.position.set(0, 1.4, -i * 0.5); m.scale.setScalar(0.6 + i * 0.12); m.rotation.y = 0.5; live.add(m); }
-  const liveCore = glowSprite('#ffcf94', 1.2, 0.5); liveCore.position.set(0, 1.4, 0); live.add(liveCore);
+  const liveCore = glowSprite('#ffcf94', 0.45, 0.5); liveCore.position.set(0, 1.4, 0); live.add(liveCore);
   // Task engine (right): tower of rungs (machined blocks with an emissive groove)
   const eng = new THREE.Group(); eng.position.set(3.2, 0, -1.2); scene.add(eng);
   const RUNGS = [['FAST', 'Gemini (fast tier)'], ['SMART', 'Gemini (smart tier)'], ['SEARCH', 'Gemini + web search'], ['PROVIDER', 'Codex CLI · experimental']];
-  const rungMats = []; const metal = new THREE.MeshPhysicalMaterial({ color: '#1a1d23', metalness: 1, roughness: 0.3, clearcoat: 0.3 });
+  const rungMats = []; const metal = new THREE.MeshPhysicalMaterial({ color: '#16191f', metalness: 0.85, roughness: 0.45, clearcoat: 0.1, envMapIntensity: 0.35 });
   RUNGS.forEach((r, i) => { const b = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.32, 0.9), metal); b.position.set(0, 0.35 + i * 0.5, 0); b.castShadow = true; eng.add(b);
     const gm = new THREE.MeshBasicMaterial({ color: i === 3 ? PAL.amber : PAL.pri, toneMapped: false, transparent: true, opacity: 0.2 }); rungMats.push(gm);
     const groove = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.02, 0.92), gm); groove.position.copy(b.position); eng.add(groove); });
@@ -63,7 +63,7 @@ export function build(ctx) {
       packet.position.copy(pos); packet.material.color.set(mode && pL >= 1 && el > 2.6 ? PAL.pri : pL > 0.3 ? PAL.amber : '#ffffff');
       cL.userData.U.uOn.value = 0.4 + pL * 1.2; cE.userData.U.uOn.value = mode ? 0.25 + pE * 1.4 : 0.15;
       memU.uT.value = t; memU.uAmp.value = lerp(memU.uAmp.value, (pL > 0.9 ? 0.4 : 0) + speech.open * 1.6, 0.2);
-      liveCore.material.opacity = 0.35 + memU.uAmp.value * 0.6;
+      liveCore.material.opacity = 0.18 + memU.uAmp.value * 0.3;
       const rung = mode && pE >= 1 ? Math.min(1, Math.floor((el - 4.2) / 0.6)) : -1; st.rung = rung; // FAST busy -> SMART runs
       rungMats.forEach((m, i) => (m.opacity = i === rung ? 1 : i < rung ? 0.35 : 0.12));
       panel.draw(t); panel.glow.intensity = 0.8;
@@ -71,8 +71,9 @@ export function build(ctx) {
       const narrow = camera.aspect < 1 ? 1.9 : 1;
       const side = mode && el > 2.4 ? easeIO(seg(el, 2.4, 4.6)) : 0;
       const fly = 1 - easeIO(seg(t, 0, 2.2));
-      camera.position.set(lerp(-0.8, 1.2, side) + px * 0.5, 2.0 + pointer.y * 0.2 + fly * 0.4, (6.8 + fly * 3) * narrow - Math.max(0, exit) * 3);
-      camera.lookAt(lerp(-1.4, 1.8, side), 1.5, -1); camera.fov = 34 + Math.max(0, exit) * 20; camera.updateProjectionMatrix();
+      const off = camera.aspect < 1 ? 0 : -0.9; // keep both destinations right of the copy column
+      camera.position.set(lerp(-0.4, 0.8, side) + px * 0.35 + off, 2.2 + pointer.y * 0.15 + fly * 0.4, (8.2 + fly * 3) * narrow - Math.max(0, exit) * 3);
+      camera.lookAt(lerp(-0.4, 1.0, side) + off, 1.5, -1); camera.fov = 34 + Math.max(0, exit) * 20; camera.updateProjectionMatrix();
     },
   };
 }
