@@ -91,7 +91,7 @@ function go(i, dir) {
   const d = dir || (i > cur ? 1 : -1); stream(cur); ensure(i);
   if (reduced) { enter(i, d < 0); return; }
   audio.play('warp', d);
-  trans = { from: cur, to: i, t0: now(), dur: 1.15, dir: d, swapped: false };
+  trans = { from: cur, to: i, t0: now(), dur: 0.95, dir: d, swapped: false };
 }
 function advance(dir) {
   if (trans) { queued = dir; return; }
@@ -108,7 +108,8 @@ let acc = 0, fired = false, quietT = 0, lastDir = 0, lastMag = 0;
 addEventListener('wheel', (e) => {
   if (e.target.closest?.('.scrollable')) return; e.preventDefault();
   const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY; const dir = Math.sign(dy), mag = Math.abs(dy);
-  clearTimeout(quietT); quietT = setTimeout(() => { acc = 0; fired = false; lastMag = 0; }, 180);
+  stopWatch();
+  clearTimeout(quietT); quietT = setTimeout(() => { acc = 0; fired = false; lastMag = 0; }, 140);
   if (fired) { // a rising magnitude after decay = a new deliberate flick riding on the tail
     if ((dir !== lastDir && mag > 12) || (mag > lastMag * 1.8 && mag > 40)) { fired = false; acc = 0; } else { lastMag = mag * 0.9 + lastMag * 0.1; return; }
   }
@@ -117,6 +118,8 @@ addEventListener('wheel', (e) => {
 }, { passive: false });
 addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,textarea,select')) return;
+  if (e.key === 'w' || e.key === 'W') { toggleWatch(); return; }
+  if (e.key !== 'm' && e.key !== 'M') stopWatch();
   if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { if (e.key === ' ' && e.target.closest?.('button')) return; e.preventDefault(); advance(1); }
   if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); advance(-1); }
   if (e.key === 'Home') go(0); if (e.key === 'End') go(CHAPTERS.length - 1);
@@ -137,6 +140,25 @@ const qb = $('#quality'); const setQ = (q) => { quality = q; localStorage.setIte
 qb.onclick = () => setQ(quality === 'high' ? 'low' : 'high');
 $('#start').onclick = async () => { await audio.enable(); $('#intro').classList.add('gone'); $('#stage').focus?.(); };
 $('#silent').onclick = () => { $('#intro').classList.add('gone'); };
+/* ---------- Watch Experience: uninterrupted autoplay through every step of every chapter.
+   Each step dwells until its speech line (if any) has finished, then at least `minDwell`. Any manual
+   navigation input (wheel, nav keys, touch swipe, rail click) hands control back to the visitor. ---------- */
+const wb = $('#watch'); let watching = false, watchT = 0, watchSince = 0;
+function setWatch(on) { watching = on; wb.setAttribute('aria-pressed', on); wb.textContent = on ? 'Pause' : 'Watch'; watchSince = now(); ctx.live.textContent = on ? 'Watch mode playing' : ''; }
+function stopWatch() { if (watching) setWatch(false); }
+function toggleWatch() { if (!watching && cur === CHAPTERS.length - 1 && step === (live.get(cur)?.steps ?? 1) - 1) { trans = null; enter(0, false); } setWatch(!watching); }
+function watchTick() {
+  if (!watching || trans) { watchSince = trans ? now() : watchSince; return; }
+  const minDwell = reduced ? 6 : 4.2;
+  if (speech.tick().id) { watchSince = now(); return; } // wait for dialogue to finish
+  if (now() - watchSince < minDwell) return;
+  const b = live.get(cur); if (cur === CHAPTERS.length - 1 && step >= b.steps - 1) { setWatch(false); return; }
+  watchSince = now(); advance(1);
+}
+wb.onclick = () => toggleWatch();
+rail.addEventListener('click', stopWatch, true);
+addEventListener('touchstart', (e) => { if (!e.target.closest?.('button')) stopWatch(); }, { passive: true });
+window.__watch = { get on() { return watching; }, toggle: toggleWatch };
 $('#credits-btn').onclick = () => $('#credits').showModal();
 
 /* ---------- perf instrumentation (exposed for scripts/capture.mjs) ---------- */
@@ -170,6 +192,7 @@ function frame() {
   b.update({ t: t - tEnter, dt, k, step, pointer: { x: pointer.sx, y: pointer.sy, rx: pointer.x, ry: pointer.y, vx: pointer.vx, vy: pointer.vy, down: pointer.down }, speech: sp, exit: trans && !trans.swapped ? warp * trans.dir : 0, enter: trans && trans.swapped ? warp * trans.dir : 0, abs: t });
   post.U.uTime.value = t; post.U.uWarp.value = warp; post.U.uDir.value = trans ? trans.dir : 1;
   post.render(b.scene, b.camera, b.post || {});
+  watchTick();
 }
 
 /* ---------- boot ---------- */
