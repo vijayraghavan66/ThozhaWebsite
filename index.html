@@ -3,64 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thozha — a friend that listens, looks and gets it done</title>
+<title>Thozha — a friend that lives in your computer</title>
 <meta name="description" content="Thozha is a personal voice assistant that hears you, sees your screen, talks back and works your desktop for you.">
-<meta name="theme-color" content="#16130F">
+<meta name="theme-color" content="#07090D">
+<link rel="preload" href="/models/blade.glb" as="fetch" crossorigin>
 <script type="module" src="/src/main.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <canvas id="stage" aria-hidden="true"></canvas>
 <div class="vignette" aria-hidden="true"></div>
-<div class="callout" id="callout" data-on="0" aria-hidden="true"><i class="dot"></i><i class="stem"></i><b id="callout-t"></b></div>
+<div class="curtain" id="curtain" aria-hidden="true"><i></i></div>
 
 <header class="bar">
-  <a class="mark" href="#top" aria-label="Thozha, back to top"><span class="mark-ta" lang="ta">தோழா</span><span class="mark-en">Thozha</span></a>
+  <a class="mark" href="#top" aria-label="Thozha, back to top"><span class="mark-ta" lang="ta">தோழா</span></a>
   <nav aria-label="Primary">
-    <a href="#features">What it does</a>
+    <a href="#features">Capabilities</a>
     <a href="#arc-core">Arc Core</a>
     <a href="#how">How it works</a>
   </nav>
-  <button class="pause" id="sound" type="button" aria-pressed="false" aria-label="Toggle sound"><span>Sound off</span></button>
-  <button class="pause" id="pause" type="button" aria-pressed="false">Pause motion</button>
+  <div class="ctl">
+    <button class="pill" id="sound" type="button" aria-pressed="false"><span>Sound off</span></button>
+    <button class="pill" id="pause" type="button">Pause motion</button>
+  </div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
   <section class="hero" id="top" aria-labelledby="h1">
     <div class="hero-copy">
-      <h1 id="h1">It listens.<br>It looks.<br>It gets it done.</h1>
-      <p class="lede"><strong>Thozha</strong> means <em>friend</em> in Tamil. It is a personal voice assistant that hears you, sees your screen, talks back, and works your desktop for you.</p>
+      <h1 id="h1">Thozha.</h1>
+      <p class="tag">A friend that lives in your computer.</p>
+      <p class="lede">Thozha means <em>friend</em> in Tamil. It hears you, sees your screen, talks back, and works your desktop for you.</p>
     </div>
-    <p class="hint" id="hint">Move across the instrument. Press the membrane. Drag the dial.</p>
+    <p class="hint" id="hint">Move through the field. Press and hold to call it closer.</p>
   </section>
 
   <section class="features" id="features" aria-labelledby="h-features">
-    <h2 id="h-features" class="vh">What Thozha does</h2>
-    <div class="beats" id="beats">
-      <article class="beat" data-pattern="0">
-        <h3>Hears and speaks</h3>
-        <p>Natural spoken conversation, streamed live with Gemini Live native audio. No wake-word dance, no typing.</p>
-      </article>
-      <article class="beat" data-pattern="0">
-        <h3>Sees</h3>
-        <p>Point your camera or share your screen and Thozha talks about what is in front of you.</p>
-      </article>
-      <article class="beat" data-pattern="0">
-        <h3>Acts</h3>
-        <p>Opens apps by name in any language. Minimise, snap or move only the window you named, never its own.</p>
-      </article>
-      <article class="beat" data-pattern="1">
-        <h3>Remembers</h3>
-        <p>Tell it a fact about your life once and it keeps it. Questions and greetings are not saved.</p>
-      </article>
-      <article class="beat" data-pattern="0">
-        <h3>Chooses the right tool</h3>
-        <p>On a 110-request bench in seven languages, Thozha picked the right tool 99 to 100 percent of the time.</p>
-      </article>
-      <article class="beat" data-pattern="0">
-        <h3>Works in the background</h3>
-        <p>Research and drafting carry on while you do something else. Plugins add more, Face Lock among them.</p>
-      </article>
+    <h2 id="h-features" class="vh">Capabilities</h2>
+    <ul class="vh">
+      <li>Listens. Natural spoken conversation, streamed live with Gemini Live native audio.</li>
+      <li>Sees what you see. Share your camera or screen and Thozha talks about it.</li>
+      <li>Does it for you. Opens apps by name in any language and moves only the window you name.</li>
+      <li>Never forgets. Facts you state about your life are kept; questions and greetings are not.</li>
+      <li>Knows which tool. On a 110-request bench in seven languages, the right tool was chosen 99 to 100 percent of the time.</li>
+      <li>Works while you don't. Research and drafting continue in the background, and plugins such as Face Lock add more.</li>
+    </ul>
+    <div class="beats" id="beats" aria-hidden="true">
+      <article class="beat"><h3>Listens.</h3><p>Natural spoken conversation, streamed live with Gemini Live native audio. No typing.</p></article>
+      <article class="beat"><h3>Sees what you see.</h3><p>Share your camera or your screen and Thozha talks about what is in front of you.</p></article>
+      <article class="beat"><h3>Does it for you.</h3><p>Opens apps by name in any language. Moves, snaps or minimises only the window you named.</p></article>
+      <article class="beat"><h3>Never forgets.</h3><p>Tell it a fact about your life once and it keeps it. Questions and greetings are not saved.</p></article>
+      <article class="beat"><h3>Knows which tool.</h3><p>On a 110-request bench in seven languages, it picked the right tool 99 to 100 percent of the time.</p></article>
+      <article class="beat"><h3>Works while you don't.</h3><p>Research and drafting carry on in the background. Plugins add more, Face Lock among them.</p></article>
     </div>
   </section>
 
@@ -70,19 +64,18 @@
       <p>The HUD shows what Thozha is doing: turning rings, a bearing scale, and your processor and memory as thick arcs. This drawing is an illustration, not live data.</p>
     </div>
     <div class="arc-wrap">
-      <svg class="arc" viewBox="-300 -300 600 600" role="img" aria-label="Illustration of the Arc Core HUD: concentric rings with a bearing scale and two arcs for processor and memory use.">
-        <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#E3A33B"/><stop offset="1" stop-color="#C2412D"/></linearGradient></defs>
+      <svg class="arc" viewBox="-330 -300 660 600" role="img" aria-label="Illustration of the Arc Core HUD: concentric rings with a bearing scale and two arcs for processor and memory use.">
         <circle r="270" class="ln"/>
         <g id="ticks" class="ticks"></g>
         <g class="spin slow"><circle r="228" class="dash"/></g>
         <g class="spin rev"><circle r="196" class="seg"/></g>
-        <path id="cpu" class="thick a1" d="M0,-160 A160,160 0 1 1 -113,113"/>
-        <path id="mem" class="thick a2" d="M0,-124 A124,124 0 0 1 124,0"/>
+        <path class="thick a1" d="M0,-160 A160,160 0 1 1 -113,113"/>
+        <path class="thick a2" d="M0,-124 A124,124 0 0 1 124,0"/>
         <circle r="84" class="ln"/>
         <g class="sweep"><path d="M0,0 L0,-84 A84,84 0 0 1 59,-60 Z" class="radar"/></g>
-        <circle r="6" fill="#E3A33B"/>
-        <text x="-176" y="-168" class="lbl" text-anchor="end">processor</text>
-        <text x="140" y="-130" class="lbl">memory</text>
+        <circle r="5" fill="#EDEFF3"/>
+        <text x="-300" y="-250" class="lbl">processor</text>
+        <text x="150" y="-190" class="lbl">memory</text>
       </svg>
     </div>
     <div class="cards">
@@ -114,6 +107,6 @@
   <span class="mark-ta" lang="ta">தோழா</span>
   <p>Thozha is a personal, non-commercial project.</p>
 </footer>
-<div class="fallback" id="fallback" hidden>Your browser could not start 3D graphics. The page content above works without it.</div>
+<div class="fallback" id="fallback" role="status" hidden>Your browser could not start 3D graphics. The page content works without it.</div>
 </body>
 </html>

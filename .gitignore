@@ -2,3 +2,5 @@ node_modules
 dist
 *.blend1
 _render/
+_render2/
+_render3/
