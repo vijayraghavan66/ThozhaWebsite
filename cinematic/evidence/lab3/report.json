@@ -1,0 +1,83 @@
+{
+  "url": "http://127.0.0.1:5190/",
+  "mobile": false,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 Ti (0x00001F95) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "chapters": [
+    {
+      "chapter": 2,
+      "step": 0,
+      "file": "evidence/lab3/ch02_s0.png",
+      "frames": 162,
+      "median": 6.9,
+      "p95": 22.1,
+      "p99": 24,
+      "long": 0,
+      "calls": 130,
+      "tris": 915884,
+      "geos": 81,
+      "texs": 107,
+      "dpr": 0.8
+    },
+    {
+      "chapter": 2,
+      "step": 1,
+      "file": "evidence/lab3/ch02_s1.png",
+      "frames": 138,
+      "median": 6.8,
+      "p95": 26,
+      "p99": 28.4,
+      "long": 0,
+      "calls": 127,
+      "tris": 915868,
+      "geos": 81,
+      "texs": 107,
+      "dpr": 0.8
+    },
+    {
+      "chapter": 2,
+      "step": 2,
+      "file": "evidence/lab3/ch02_s2.png",
+      "frames": 166,
+      "median": 6.9,
+      "p95": 21.3,
+      "p99": 26.1,
+      "long": 0,
+      "calls": 119,
+      "tris": 841746,
+      "geos": 81,
+      "texs": 107,
+      "dpr": 0.7000000000000001
+    },
+    {
+      "chapter": 3,
+      "step": 0,
+      "file": "evidence/lab3/ch03_s0.png",
+      "frames": 149,
+      "median": 8.1,
+      "p95": 18.6,
+      "p99": 23.8,
+      "long": 0,
+      "calls": 196,
+      "tris": 1409667,
+      "geos": 76,
+      "texs": 121,
+      "dpr": 0.7000000000000001
+    },
+    {
+      "chapter": 3,
+      "step": 1,
+      "file": "evidence/lab3/ch03_s1.png",
+      "frames": 145,
+      "median": 6.9,
+      "p95": 22.3,
+      "p99": 24.8,
+      "long": 0,
+      "calls": 158,
+      "tris": 1118906,
+      "geos": 76,
+      "texs": 121,
+      "dpr": 0.7000000000000001
+    }
+  ],
+  "errors": []
+}

@@ -20,7 +20,8 @@ export function dressProps(scene, ctx, layout, { anchor = new THREE.Vector3(), y
     s.position.set(x, o.y || 0, z);
     s.traverse((m) => {
       if (!m.isMesh) return;
-      m.castShadow = shadows && !low; m.receiveShadow = true;
+      // Only desk-level hero props cast real-time shadows; background dressing relies on the baked set lighting.
+      m.castShadow = shadows && !low && o.hero !== false && (o.y || 0) > 0; m.receiveShadow = !low;
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       mats.forEach((mt) => { if (mt.userData.graded) return; mt.userData.graded = true; mt.color && mt.color.multiply(grade); mt.envMapIntensity = env; });
     });
@@ -60,24 +61,40 @@ export const LAB_LAYOUT = [
 ];
 
 /* Dress an authored Blender set: anchor the kit at the set's floor centre, push props toward its back half. */
-export function dressSet(scene, ctx, root, kit, { scale = WORLD, back = 0.35 } = {}) {
-  const b = new THREE.Box3().setFromObject(root), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
-  const a = new THREE.Vector3(c.x, 0, c.z - sz.z * back * 0.5);
-  return dressProps(scene, ctx, kit, { anchor: a, y: b.min.y, scale });
+/* Authored Blender sets are in real metres with the floor at y=0 (their static bbox includes sky/ground
+   shells, so it must NOT be used as an anchor — that was the c12/c13 "props underground" bug). Kits below
+   are authored in set coordinates directly. */
+export function dressSet(scene, ctx, root, kit, { anchor = new THREE.Vector3(), floor = 0 } = {}) {
+  return dressProps(scene, ctx, kit, { anchor, y: floor, scale: 1 });
 }
 
-/* Smaller per-chapter kits reused by the other set builders. */
+/* Per-chapter kits in set metres (floor y=0). Sculta-authored mechanical parts are prefixed sc_
+   (assets-src/sculta/*.sculta; exported GLBs are Y-up, front +z). Each kit is a purpose-built composition:
+   it frames the hero action, keeps the camera corridor clear, and puts depth layers behind the subject. */
 export const KITS = {
-  workshop: [
-    ['tool_cart', -1.4, -0.6, 0.8], ['drill_press_01', 1.6, -0.8, -0.6], ['metal_tool_chest', 1.2, 0.6, -1.6],
-    ['steel_frame_shelves_02', -0.4, -1.6, 0], ['bench_vice_01', 1.2, 0.6, -1.6, { y: 0.62 }], ['portable_welding_cart', -1.8, 0.7, 1.4, { hero: false }],
-  ],
-  verify: [
-    ['industrial_microscope', -0.5, -0.2, 0.4, { y: 0.52 }], ['retro_multimeter', 0.4, 0.1, -0.3, { y: 0.52 }],
-    ['steel_frame_shelves_02', -1.6, -1.4, 0.3], ['power_box_01', 1.4, -1.5, -0.3, { y: 0.9 }], ['security_camera_01', 1.5, -1.4, -0.7, { y: 1.9, hero: false }],
-  ],
+  // c09 parallel bench: four build stations against the wall (z -4.6), wall screen centre. Racks flank
+  // the screen like a server room; cable trays overhead tie the stations together.
   bench: [
-    ['circuit_board', -0.2, 0.1, 0.3, { y: 0.52 }], ['desk_lamp_arm_01', 0.55, -0.2, -2.0, { y: 0.52 }],
-    ['drawer_cabinet', -1.2, -0.9, 0.4], ['industrial_storage_cart', 1.5, -0.9, -0.5, { hero: false }],
+    ['sc_server_rack', -6.9, -4.0, 0, { hero: false }], ['sc_server_rack', -6.2, -4.0, 0, { hero: false }],
+    ['sc_server_rack', 6.2, -4.0, 0, { hero: false }], ['sc_server_rack', 6.9, -4.0, 0, { hero: false }],
+    ['sc_cable_tray', -3.0, -3.2, 0, { y: 3.1, hero: false }], ['sc_cable_tray', 3.0, -3.2, 0, { y: 3.1, hero: false }],
+    ['circuit_board', -3.3, -1.0, 0.3, { y: 0.93 }], ['retro_multimeter', -1.0, -1.1, -0.4, { y: 0.93 }],
+    ['desk_lamp_arm_01', 4.1, -1.5, -2.2, { y: 0.84 }], ['industrial_microscope', 2.4, -1.4, 0.3, { y: 0.84 }],
+    ['industrial_storage_cart', -5.4, -1.2, 0.5, { hero: false }], ['drawer_cabinet', 5.3, -1.6, -0.4, { hero: false }],
+  ],
+  // c12 inspection bay: test bench between two scanner gantries (x -1.75, 3.5). A Sculta robot arm services
+  // the bench, instrumentation rack and power distribution at the back, security camera watching.
+  verify: [
+    ['sc_robot_arm', 1.0, -1.6, Math.PI - 0.5], ['sc_server_rack', -3.4, -2.6, 0.25, { hero: false }],
+    ['steel_frame_shelves_02', 5.0, -2.4, -0.3, { hero: false }], ['retro_multimeter', 5.0, -2.3, -0.3, { y: 0.95, hero: false }],
+    ['power_box_01', -0.2, -3.2, 0, { y: 1.1, hero: false }], ['modular_electric_cables', 0.6, -3.3, 0, { y: 1.6, hero: false }],
+    ['security_camera_01', 4.6, -2.9, -0.8, { y: 2.6, hero: false }], ['sc_cable_tray', 0.9, -1.6, 0, { y: 2.8, hero: false }],
+  ],
+  // c13 workshop: the recorder desk (x -1.5..1.3, y ~0.95). Craft bench left, tool wall behind, drill press right.
+  workshop: [
+    ['metal_tool_chest', -3.1, -1.4, 0.5, { hero: false }], ['bench_vice_01', -3.1, -1.4, 0.5, { y: 0.95, hero: false }],
+    ['steel_frame_shelves_02', -0.2, -2.6, 0, { hero: false }], ['chemistry_set', -0.2, -2.5, 0, { y: 0.62, hero: false }],
+    ['drill_press_01', 3.0, -1.6, -0.6, { hero: false }], ['tool_cart', 2.3, 0.9, -1.0, { hero: false }],
+    ['desk_lamp_arm_01', 1.6, -0.3, -2.4, { y: 0.92 }], ['mounted_fluorescent_lights', 0, -0.6, 0, { y: 3.0, hero: false }],
   ],
 };

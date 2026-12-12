@@ -81,3 +81,10 @@ Reproduce with `npm run build`, `node scripts/mobile-check.mjs`, `node scripts/w
 - Sculta: not installed (no executable, pip package or install directory found). Custom mechanical assets stay in Blender 5.3 scripts.
 - NEXT: log the dressSet bbox in ch13 and fix the anchor and scale; tone props down in ch1 (desk props sit in the title haze); drop ch2/3 p95 (~25 ms) by turning off castShadow on props whose hero is false; then dress ch5-7, 11, 14, 15.
 
+
+## Session 4 checkpoint
+- Sculta installed (npm -g sculta-3d + devDependency sculta-3d@0.4.6); CLI eval, PNG render and GLB export verified.
+- Sculta assets: assets-src/sculta/{server_rack,robot_arm,holo_pedestal,cable_tray}.sculta -> public/models/props/sc_*.glb.
+- Fixed c09/c12/c13 dressing: dressSet uses set metres (floor y=0); the old bbox anchor included sky/ground shells. Verified in Edge, 0 errors.
+- Background props no longer cast shadows. ch02/03 p95 still 21-26 ms; triangle count (0.9-1.4M) is the likely cause, not prop shadows.
+- NEXT: simplify heavy lab props/laptop with gltf-transform, then dress ch4-8,10,11,14,15 (sc_holo_pedestal for c04/c15).

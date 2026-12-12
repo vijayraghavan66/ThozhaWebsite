@@ -1,7 +1,7 @@
 {
   "source": "https://polyhaven.com",
   "license": "CC0 1.0",
-  "fetched": "2026-12-12T12:30:29.887Z",
+  "fetched": "2026-12-12T13:03:49.304Z",
   "files": [
     {
       "id": "metal_office_desk",
@@ -57,6 +57,556 @@
       "id": "studio_small_08",
       "file": "studio_small_08_2k.hdr",
       "md5": "18571cc63a24b0b7b9e9e7c909b3e8ee"
+    },
+    {
+      "id": "industrial_microscope",
+      "file": "industrial_microscope_1k.gltf",
+      "md5": "472c893cc84e3f7e9f76454aba612e42"
+    },
+    {
+      "id": "industrial_microscope",
+      "file": "textures/industrial_microscope_nor_gl_1k.jpg",
+      "md5": "2e3d69f1bf720fa98bd3c76708a0b471"
+    },
+    {
+      "id": "industrial_microscope",
+      "file": "textures/industrial_microscope_diff_1k.jpg",
+      "md5": "d98e729ea074d94a3a3e34050bc68a94"
+    },
+    {
+      "id": "industrial_microscope",
+      "file": "textures/industrial_microscope_arm_1k.jpg",
+      "md5": "16d17224f4750da5f0c99c6ac8e1771b"
+    },
+    {
+      "id": "industrial_microscope",
+      "file": "industrial_microscope.bin",
+      "md5": "be2a9782f02eabcc9a02f67dd7c6fd33"
+    },
+    {
+      "id": "circuit_board",
+      "file": "circuit_board_1k.gltf",
+      "md5": "843c41f2c60018c22c8226dbb2f576f7"
+    },
+    {
+      "id": "circuit_board",
+      "file": "textures/circuit_board_nor_gl_1k.jpg",
+      "md5": "4bd51f1630a546dc54e212325c08c6f6"
+    },
+    {
+      "id": "circuit_board",
+      "file": "textures/circuit_board_diff_1k.jpg",
+      "md5": "0fe13f1bc5ff853f4b7dd98a23db02d4"
+    },
+    {
+      "id": "circuit_board",
+      "file": "textures/circuit_board_arm_1k.jpg",
+      "md5": "62c30cacf27cffa18e54dd85d4d8ccfc"
+    },
+    {
+      "id": "circuit_board",
+      "file": "circuit_board.bin",
+      "md5": "3c80df445a368bf4a93207473a49c181"
+    },
+    {
+      "id": "desk_lamp_arm_01",
+      "file": "desk_lamp_arm_01_1k.gltf",
+      "md5": "29b204485d30e66ee3f183ef45bf4bb3"
+    },
+    {
+      "id": "desk_lamp_arm_01",
+      "file": "textures/desk_lamp_arm_01_nor_gl_1k.jpg",
+      "md5": "5aabbfe920ea6726d5299be7d6224551"
+    },
+    {
+      "id": "desk_lamp_arm_01",
+      "file": "textures/desk_lamp_arm_01_arm_1k.jpg",
+      "md5": "0b887af80f561216baa3da94d001d51a"
+    },
+    {
+      "id": "desk_lamp_arm_01",
+      "file": "textures/desk_lamp_arm_01_diff_1k.jpg",
+      "md5": "a5c1bf5465da39ca6ca9039dd4e3fd66"
+    },
+    {
+      "id": "desk_lamp_arm_01",
+      "file": "desk_lamp_arm_01.bin",
+      "md5": "29ffa5bb6bee35b066e46073124fee1a"
+    },
+    {
+      "id": "drawer_cabinet",
+      "file": "drawer_cabinet_1k.gltf",
+      "md5": "4ee75e02d0a2c383c61950c614d78cf8"
+    },
+    {
+      "id": "drawer_cabinet",
+      "file": "textures/drawer_cabinet_arm_1k.jpg",
+      "md5": "ce7a177bd99d4aa87a95f84dab5eb7a6"
+    },
+    {
+      "id": "drawer_cabinet",
+      "file": "textures/drawer_cabinet_nor_gl_1k.jpg",
+      "md5": "151891cdd9db147046f951525f849f7f"
+    },
+    {
+      "id": "drawer_cabinet",
+      "file": "textures/drawer_cabinet_diff_1k.jpg",
+      "md5": "bb0311ae77d1779bc5b37396a029f6f3"
+    },
+    {
+      "id": "drawer_cabinet",
+      "file": "drawer_cabinet.bin",
+      "md5": "1f0d93118e12628d0b79c7dd8d11b80e"
+    },
+    {
+      "id": "steel_frame_shelves_02",
+      "file": "steel_frame_shelves_02_1k.gltf",
+      "md5": "2721da90ac0e6857d58b15ec06c7470e"
+    },
+    {
+      "id": "steel_frame_shelves_02",
+      "file": "textures/steel_frame_shelves_02_nor_gl_1k.jpg",
+      "md5": "bee70b9082accaa614259d96faa8e1da"
+    },
+    {
+      "id": "steel_frame_shelves_02",
+      "file": "steel_frame_shelves_02.bin",
+      "md5": "24dc26b5dd182ba25736a3c13170b080"
+    },
+    {
+      "id": "steel_frame_shelves_02",
+      "file": "textures/steel_frame_shelves_02_diff_1k.jpg",
+      "md5": "03a852fa7c2e62512ba74a6b4bf8ef67"
+    },
+    {
+      "id": "steel_frame_shelves_02",
+      "file": "textures/steel_frame_shelves_02_arm_1k.jpg",
+      "md5": "1d5b59cc3d07b56bfb32e2f9615855d0"
+    },
+    {
+      "id": "metal_tool_chest",
+      "file": "metal_tool_chest_1k.gltf",
+      "md5": "21cb18a2e84ed49f23a98578c543e5ad"
+    },
+    {
+      "id": "metal_tool_chest",
+      "file": "metal_tool_chest.bin",
+      "md5": "b62c394a4f6764df8993a8965564b390"
+    },
+    {
+      "id": "metal_tool_chest",
+      "file": "textures/metal_tool_chest_nor_gl_1k.jpg",
+      "md5": "1d53f8a77b5789f6b4e5d72a004bb5bd"
+    },
+    {
+      "id": "metal_tool_chest",
+      "file": "textures/metal_tool_chest_arm_1k.jpg",
+      "md5": "981d128104104cdb6ab86c648e1d7f46"
+    },
+    {
+      "id": "metal_tool_chest",
+      "file": "textures/metal_tool_chest_diff_1k.jpg",
+      "md5": "4deaf0af07e8cadbfbd4975b49f597df"
+    },
+    {
+      "id": "retro_multimeter",
+      "file": "retro_multimeter_1k.gltf",
+      "md5": "7709ce6ba14271e2b2991193c897502b"
+    },
+    {
+      "id": "retro_multimeter",
+      "file": "textures/retro_multimeter_nor_gl_1k.jpg",
+      "md5": "6ad1b7963ba777dbaa7bfce231ed38f6"
+    },
+    {
+      "id": "retro_multimeter",
+      "file": "textures/retro_multimeter_diff_1k.jpg",
+      "md5": "47901b8cbb376b1a3a94425c83647cf4"
+    },
+    {
+      "id": "retro_multimeter",
+      "file": "textures/retro_multimeter_arm_1k.jpg",
+      "md5": "79e1c577441d03097ab2230e55df5a89"
+    },
+    {
+      "id": "retro_multimeter",
+      "file": "retro_multimeter.bin",
+      "md5": "b36d88e298ffd927fb2276e55d7a3640"
+    },
+    {
+      "id": "tool_cart",
+      "file": "tool_cart_1k.gltf",
+      "md5": "ee595e0f3abd65a685266c11574cbc2f"
+    },
+    {
+      "id": "tool_cart",
+      "file": "textures/tool_cart_nor_gl_1k.jpg",
+      "md5": "fa4ff0ac0b68c52b3a51ed09ec77ce98"
+    },
+    {
+      "id": "tool_cart",
+      "file": "textures/tool_cart_diff_1k.jpg",
+      "md5": "ef4fa51d6dec090496d15e25ad913422"
+    },
+    {
+      "id": "tool_cart",
+      "file": "textures/tool_cart_arm_1k.jpg",
+      "md5": "8996b43bbe3bace46e822b8856e2f0a0"
+    },
+    {
+      "id": "tool_cart",
+      "file": "tool_cart.bin",
+      "md5": "10b9d918d7ba72cd7b91b3cd2b784abd"
+    },
+    {
+      "id": "modular_industrial_pipes_01",
+      "file": "modular_industrial_pipes_01_1k.gltf",
+      "md5": "cb30fdf4d471374ba439bfd5a0c8105d"
+    },
+    {
+      "id": "modular_industrial_pipes_01",
+      "file": "textures/modular_industrial_pipes_01_group02_arm_1k.jpg",
+      "md5": "088f90ba0d60c13ff0d6fc43cf734372"
+    },
+    {
+      "id": "modular_industrial_pipes_01",
+      "file": "textures/modular_industrial_pipes_01_group01_diff_1k.jpg",
+      "md5": "28678434837d64476cb8d75d0314166e"
+    },
+    {
+      "id": "modular_industrial_pipes_01",
+      "file": "textures/modular_industrial_pipes_01_group02_nor_gl_1k.jpg",
+      "md5": "282735667b3cd6e2d0ef058f2c260740"
+    },
+    {
+      "id": "modular_industrial_pipes_01",
+      "file": "modular_industrial_pipes_01.bin",
+      "md5": "a18d063dc719e19b9c20d2f8c0a8bec4"
+    },
+    {
+      "id": "modular_industrial_pipes_01",
+      "file": "textures/modular_industrial_pipes_01_group01_nor_gl_1k.jpg",
+      "md5": "a5d4deb3ea6772c0af1275edeab7dc94"
+    },
+    {
+      "id": "modular_industrial_pipes_01",
+      "file": "textures/modular_industrial_pipes_01_group01_arm_1k.jpg",
+      "md5": "2ab8f10dc9ca832af70cd48183281f97"
+    },
+    {
+      "id": "modular_industrial_pipes_01",
+      "file": "textures/modular_industrial_pipes_01_group02_diff_1k.jpg",
+      "md5": "d3d951f471cfcd15e89cedcd43d28606"
+    },
+    {
+      "id": "mounted_fluorescent_lights",
+      "file": "mounted_fluorescent_lights_1k.gltf",
+      "md5": "88af3c716ac36b280c60579f4b015119"
+    },
+    {
+      "id": "mounted_fluorescent_lights",
+      "file": "textures/mounted_fluorescent_lights_nor_gl_1k.jpg",
+      "md5": "a8dab38ecb28d219153f5825047f1850"
+    },
+    {
+      "id": "mounted_fluorescent_lights",
+      "file": "textures/mounted_fluorescent_lights_diff_1k.jpg",
+      "md5": "339f4535ee201a3da7a67f63af51a106"
+    },
+    {
+      "id": "mounted_fluorescent_lights",
+      "file": "textures/mounted_fluorescent_lights_arm_1k.jpg",
+      "md5": "323b680f62a64d9cabba46c9ef99f49d"
+    },
+    {
+      "id": "mounted_fluorescent_lights",
+      "file": "textures/mounted_fluorescent_lights_emission_1k.jpg",
+      "md5": "ebf1ba7f8fd5ced02d4e372dc12c013e"
+    },
+    {
+      "id": "mounted_fluorescent_lights",
+      "file": "mounted_fluorescent_lights.bin",
+      "md5": "8b7c24b1af686525c973f0c9d72440d6"
+    },
+    {
+      "id": "power_box_01",
+      "file": "power_box_01_1k.gltf",
+      "md5": "9fbd7f7049a13eb25213f5038c1ef42c"
+    },
+    {
+      "id": "power_box_01",
+      "file": "textures/power_box_01_arm_1k.jpg",
+      "md5": "2173121335747b6b20b747363d530006"
+    },
+    {
+      "id": "power_box_01",
+      "file": "textures/power_box_01_nor_gl_1k.jpg",
+      "md5": "92c88449b0ce7dad3cd1d7e055870af5"
+    },
+    {
+      "id": "power_box_01",
+      "file": "power_box_01.bin",
+      "md5": "e76df413e15ce8a76eb50971266d2450"
+    },
+    {
+      "id": "power_box_01",
+      "file": "textures/power_box_01_diff_1k.jpg",
+      "md5": "c5d43a1a9cf48a616852a05401ad8f20"
+    },
+    {
+      "id": "modular_airduct_rectangular_01",
+      "file": "modular_airduct_rectangular_01_1k.gltf",
+      "md5": "80509f1d78f7853669d6f7d101cececd"
+    },
+    {
+      "id": "modular_airduct_rectangular_01",
+      "file": "textures/modular_airduct_rectangular_01_parts01_nor_gl_1k.jpg",
+      "md5": "2742e16a52c9b188d60984ae880d4e24"
+    },
+    {
+      "id": "modular_airduct_rectangular_01",
+      "file": "textures/modular_airduct_rectangular_01_parts02_nor_gl_1k.jpg",
+      "md5": "1d7ae142cf19bec3526af4138cc2efc2"
+    },
+    {
+      "id": "modular_airduct_rectangular_01",
+      "file": "textures/modular_airduct_rectangular_01_parts02_diff_1k.jpg",
+      "md5": "b7abe74284ac15a8245f3ad09ff4857b"
+    },
+    {
+      "id": "modular_airduct_rectangular_01",
+      "file": "modular_airduct_rectangular_01.bin",
+      "md5": "e9d9ce22429985630952fc26fe24e2f5"
+    },
+    {
+      "id": "modular_airduct_rectangular_01",
+      "file": "textures/modular_airduct_rectangular_01_parts01_arm_1k.jpg",
+      "md5": "62dd69fb3c04f8665ff5a6d51686b4eb"
+    },
+    {
+      "id": "modular_airduct_rectangular_01",
+      "file": "textures/modular_airduct_rectangular_01_parts02_arm_1k.jpg",
+      "md5": "a9ff2f1df22d2f6de80b51b15e2c1a87"
+    },
+    {
+      "id": "modular_airduct_rectangular_01",
+      "file": "textures/modular_airduct_rectangular_01_parts01_diff_1k.jpg",
+      "md5": "c73cefa3a76becf5963cc4e1c483368d"
+    },
+    {
+      "id": "security_camera_01",
+      "file": "security_camera_01_1k.gltf",
+      "md5": "e155ea9e3cd650c89904abd79b07a54c"
+    },
+    {
+      "id": "security_camera_01",
+      "file": "security_camera_01.bin",
+      "md5": "e48ddbe564323963c0c37e29b4d0ca4b"
+    },
+    {
+      "id": "security_camera_01",
+      "file": "textures/security_camera_01_diff_1k.jpg",
+      "md5": "a88344425885875615f1b276fc6f312e"
+    },
+    {
+      "id": "security_camera_01",
+      "file": "textures/security_camera_01_arm_1k.jpg",
+      "md5": "0e0eea7f2bfb87f38d24304797336a6d"
+    },
+    {
+      "id": "security_camera_01",
+      "file": "textures/security_camera_01_nor_gl_1k.jpg",
+      "md5": "8476d7209627fe850d9926992f39ed0d"
+    },
+    {
+      "id": "chemistry_set",
+      "file": "chemistry_set_1k.gltf",
+      "md5": "05a89ca960a430766ec4c3e1fdf10e79"
+    },
+    {
+      "id": "chemistry_set",
+      "file": "textures/chemistry_set_nor_gl_1k.jpg",
+      "md5": "bd280566cdfd32c4c106f9f734987df7"
+    },
+    {
+      "id": "chemistry_set",
+      "file": "textures/chemistry_set_diff_1k.jpg",
+      "md5": "a93571004c8974d96093010561128bbe"
+    },
+    {
+      "id": "chemistry_set",
+      "file": "textures/chemistry_set_arm_1k.jpg",
+      "md5": "95cbb6982e288a69375ef99083908e40"
+    },
+    {
+      "id": "chemistry_set",
+      "file": "chemistry_set.bin",
+      "md5": "dd34add16eb9457ffc127104f14883d9"
+    },
+    {
+      "id": "portable_welding_cart",
+      "file": "portable_welding_cart_1k.gltf",
+      "md5": "33d94dec3e6fd1e1b59015a07e581ce1"
+    },
+    {
+      "id": "portable_welding_cart",
+      "file": "textures/portable_welding_cart_nor_gl_1k.jpg",
+      "md5": "ec56de2a7156316fdc92f135ea0a44a2"
+    },
+    {
+      "id": "portable_welding_cart",
+      "file": "textures/portable_welding_cart_diff_1k.jpg",
+      "md5": "b9db0a0e0170ae91c9a0e5bc117155f2"
+    },
+    {
+      "id": "portable_welding_cart",
+      "file": "textures/portable_welding_cart_arm_1k.jpg",
+      "md5": "d4a089568b13d8f8d52201c4c13e3f59"
+    },
+    {
+      "id": "portable_welding_cart",
+      "file": "portable_welding_cart.bin",
+      "md5": "a866823984530a1c01a03e0849f72887"
+    },
+    {
+      "id": "drill_press_01",
+      "file": "drill_press_01_1k.gltf",
+      "md5": "d0c8a1129283a4554983dcff450d8ccc"
+    },
+    {
+      "id": "drill_press_01",
+      "file": "textures/drill_press_01_nor_gl_1k.jpg",
+      "md5": "5ca3f57733fcdba6de5c82d310c8b0c6"
+    },
+    {
+      "id": "drill_press_01",
+      "file": "textures/drill_press_01_diff_1k.jpg",
+      "md5": "46c429f55302b33a65decda70a7bdce6"
+    },
+    {
+      "id": "drill_press_01",
+      "file": "textures/drill_press_01_arm_1k.jpg",
+      "md5": "ee280b9ca3252dad7cf28c60c53eed10"
+    },
+    {
+      "id": "drill_press_01",
+      "file": "drill_press_01.bin",
+      "md5": "6f4a830570aa92b2089f16c9f0e1a663"
+    },
+    {
+      "id": "bench_vice_01",
+      "file": "bench_vice_01_1k.gltf",
+      "md5": "732cc8a08f98136922ddc5ef0fad7bba"
+    },
+    {
+      "id": "bench_vice_01",
+      "file": "textures/bench_vice_01_diff_1k.jpg",
+      "md5": "3165de5dc903b01d870f0ab0a9933d0a"
+    },
+    {
+      "id": "bench_vice_01",
+      "file": "bench_vice_01.bin",
+      "md5": "0f8ba7b2c41f23b4e7461c68c5aca898"
+    },
+    {
+      "id": "bench_vice_01",
+      "file": "textures/bench_vice_01_arm_1k.jpg",
+      "md5": "3609f55fe2315d08136b3610ba319cc9"
+    },
+    {
+      "id": "bench_vice_01",
+      "file": "textures/bench_vice_01_nor_gl_1k.jpg",
+      "md5": "45262442f2b1e26559407ff89212b625"
+    },
+    {
+      "id": "industrial_storage_cart",
+      "file": "industrial_storage_cart_1k.gltf",
+      "md5": "00a94d9dff97c2c18c7c37764f812d6c"
+    },
+    {
+      "id": "industrial_storage_cart",
+      "file": "textures/industrial_storage_cart_nor_gl_1k.jpg",
+      "md5": "818d963a7e4ca6a0d7b0309f80ffa745"
+    },
+    {
+      "id": "industrial_storage_cart",
+      "file": "textures/industrial_storage_cart_diff_1k.jpg",
+      "md5": "ed9ac3076458572e50418a76b8742e9f"
+    },
+    {
+      "id": "industrial_storage_cart",
+      "file": "textures/industrial_storage_cart_arm_1k.jpg",
+      "md5": "89546cd4242734559608d0ce8584bd46"
+    },
+    {
+      "id": "industrial_storage_cart",
+      "file": "industrial_storage_cart.bin",
+      "md5": "22c80526ee820188a193b4ea0b91fc2f"
+    },
+    {
+      "id": "modular_electric_cables",
+      "file": "modular_electric_cables_1k.gltf",
+      "md5": "452d8189381a17d02467785ec1691f2b"
+    },
+    {
+      "id": "modular_electric_cables",
+      "file": "textures/modular_electric_cables_nor_gl_1k.jpg",
+      "md5": "089c0dda6a7b06fc587eb23a9367fda2"
+    },
+    {
+      "id": "modular_electric_cables",
+      "file": "textures/modular_electric_cables_diff_1k.jpg",
+      "md5": "bf807ef977dc49143dd8ed97c0ffec3c"
+    },
+    {
+      "id": "modular_electric_cables",
+      "file": "textures/modular_electric_cables_arm_1k.jpg",
+      "md5": "196560790b8dcb085c569a7755648d7b"
+    },
+    {
+      "id": "modular_electric_cables",
+      "file": "textures/modular_electric_cables_boxes_nor_gl_1k.jpg",
+      "md5": "cf66abe69419fdaac4afc36c940502d4"
+    },
+    {
+      "id": "modular_electric_cables",
+      "file": "textures/modular_electric_cables_boxes_diff_1k.jpg",
+      "md5": "b561a3ec8790af4033504609e70baa12"
+    },
+    {
+      "id": "modular_electric_cables",
+      "file": "textures/modular_electric_cables_boxes_arm_1k.jpg",
+      "md5": "a0c541de1da2bd138152e45be9383e72"
+    },
+    {
+      "id": "modular_electric_cables",
+      "file": "modular_electric_cables.bin",
+      "md5": "1444b0e21d201c344a99e86937bbe5fc"
+    },
+    {
+      "id": "utility_box_02",
+      "file": "utility_box_02_1k.gltf",
+      "md5": "e73af61886eedd147d66e7e295543142"
+    },
+    {
+      "id": "utility_box_02",
+      "file": "textures/utility_box_02_diff_1k.jpg",
+      "md5": "119987b82e0faac169e2109ff5961743"
+    },
+    {
+      "id": "utility_box_02",
+      "file": "textures/utility_box_02_arm_1k.jpg",
+      "md5": "062e9ea1df88d177e332b1595bb27a12"
+    },
+    {
+      "id": "utility_box_02",
+      "file": "textures/utility_box_02_nor_gl_1k.jpg",
+      "md5": "6704e7af3075eaf58ff7b7fb791f6610"
+    },
+    {
+      "id": "utility_box_02",
+      "file": "utility_box_02.bin",
+      "md5": "bff3e7d9375d8c5ea5723ad007e45258"
     }
   ]
 }
