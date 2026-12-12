@@ -46,12 +46,9 @@ for r in roots:
     r.rotation_euler.z += math.radians(-18)
 
 # Open the lid: jump to the last frame of the model's own hinge animation
-end = 1
-for o in lap:
-    ad = o.animation_data
-    if ad and ad.action:
-        end = max(end, int(ad.action.frame_range[1]))
-sc.frame_set(end)
+# The clip opens (1-125), holds open (125-200), then closes again (200-325),
+# so the last frame is closed. Hold the open pose.
+sc.frame_set(160)
 bpy.context.view_layer.update()
 
 # Re-ground using only the lowest real mesh vertices (bound boxes of
@@ -114,9 +111,10 @@ def area(name, loc, energy, color, size):
     o = bpy.data.objects.new(name, L); sc.collection.objects.link(o); o.location = loc
     tgt = Vector((off.x, off.y, top))
     o.rotation_euler = (tgt - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-area('key', (1.8, -1.6, top + 0.7), 70, (1.0, 0.86, 0.72), 0.6)
-area('rim', (-1.2, 1.6, top + 0.9), 180, (0.45, 0.7, 1.0), 0.4)
-area('fill', (0, 0, top + 2.6), 15, (0.8, 0.85, 1.0), 2.5)
+area('key', (1.6, -1.2, top + 1.4), 90, (1.0, 0.86, 0.72), 2.2)
+area('rim', (-1.2, 1.6, top + 0.9), 140, (0.45, 0.7, 1.0), 0.8)
+area('fill', (0, 0, top + 2.6), 10, (0.8, 0.85, 1.0), 2.5)
+bg.inputs['Strength'].default_value = 0.04
 
 # Camera: 50mm, low three-quarter, slight down-tilt
 cd = bpy.data.cameras.new('cam'); cd.lens = 50
