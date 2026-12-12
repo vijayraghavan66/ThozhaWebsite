@@ -71,7 +71,7 @@ function resize() {
 addEventListener('resize', resize);
 
 /* ---------- state ---------- */
-let cur = 0, step = 0, k = 0, tEnter = 0, trans = null, queued = 0;
+let cur = 0, step = 0, k = 0, tEnter = 0, trans = null, queued = 0, queuedChapter = null;
 const clock = new THREE.Clock(); const now = () => clock.elapsedTime;
 
 /* ---------- DOM: chapter rail + caption ---------- */
@@ -101,8 +101,9 @@ function enter(i, fromEnd) {
   history.replaceState(null, '', `#${CHAPTERS[i].id}`);
 }
 function go(i, dir) {
-  if (i < 0 || i >= CHAPTERS.length || i === cur) return;
-  if (trans) { queued = i > cur ? 1 : -1; return; }
+  if (i < 0 || i >= CHAPTERS.length) return;
+  if (trans) { queuedChapter = i; queued = 0; return; }
+  if (i === cur) return;
   const d = dir || (i > cur ? 1 : -1); stream(cur); ensure(i);
   if (reduced) { enter(i, d < 0); return; }
   audio.play('warp', d);
@@ -112,7 +113,7 @@ function go(i, dir) {
   trans = { from: cur, to: i, t0: now(), dur: h.dur, dir: d, swapped: false };
 }
 function advance(dir) {
-  if (trans) { queued = dir; return; }
+  if (trans) { queued = dir; queuedChapter = null; return; }
   const b = live.get(cur); const ns = step + dir;
   if (ns >= b.steps) return go(cur + 1, 1);
   if (ns < 0) return go(cur - 1, -1);
@@ -137,10 +138,9 @@ addEventListener('wheel', (e) => {
 addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,textarea,select,dialog')) return;
   if (e.key === 'w' || e.key === 'W') { toggleWatch(); return; }
-  if (e.key !== 'm' && e.key !== 'M') stopWatch();
-  if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { if (e.key === ' ' && e.target.closest?.('button')) return; e.preventDefault(); advance(1); }
-  if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); advance(-1); }
-  if (e.key === 'Home') go(0); if (e.key === 'End') go(CHAPTERS.length - 1);
+  if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { if (e.key === ' ' && e.target.closest?.('button,a')) return; e.preventDefault(); stopWatch(); advance(1); }
+  if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); stopWatch(); advance(-1); }
+  if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); stopWatch(); go(e.key === 'Home' ? 0 : CHAPTERS.length - 1); }
   if (e.key === 'm' || e.key === 'M') audio.toggle();
 });
 let ty = null, tx = null, tt = 0;
@@ -200,7 +200,13 @@ function frame() {
     const p = (t - trans.t0) / trans.dur;
     if (p >= 0.5 && !trans.swapped) { trans.swapped = true; enter(trans.to, trans.dir < 0); }
     warp = p < 0.5 ? ease(p * 2) : 1 - ease((p - 0.5) * 2);
-    if (p >= 1) { trans = null; warp = 0; post.U.uCenter.value.set(0.5, 0.5); if (queued) { const q = queued; queued = 0; advance(q); } }
+    if (p >= 1) {
+      trans = null; warp = 0; post.U.uCenter.value.set(0.5, 0.5);
+      const destination = queuedChapter, direction = queued;
+      queuedChapter = null; queued = 0;
+      if (destination !== null) go(destination);
+      else if (direction) advance(direction);
+    }
   }
   const b = live.get(cur);
   const goal = b.goals ? b.goals[step] : (b.steps === 1 ? 1 : step / (b.steps - 1));
