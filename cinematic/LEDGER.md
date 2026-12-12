@@ -1,0 +1,35 @@
+# Production ledger
+
+## 2026-12-12 — Direction reset
+- Iris prototype rejected by user. Archived: git tag `checkpoint-iris-v1` (commit 4dde5a9).
+- New brief: 15-chapter product demonstration, each chapter its own scene (title, laptop, voice, neural, routing, processing, subagents, HeyClicky desktop, non-blocking, voice presenters, phone approval, verification, teach mode, extras, finale).
+- Rules: no planned feature shown as shipped; FEATURES.md (read-only inventory of MarkThozha) is the source of truth; approval demos labelled illustrative; no real mic/phone/OS access.
+
+## Architecture
+- One WebGL renderer, one scene per chapter (own group, lights, fog, camera rig); chapter engine handles gated wheel/touch/keys advance, reverse nav, chapter nav, cross-fade/warp transition.
+- Audio: synthesized Web Audio, per-chapter stems + one-shots; off by default.
+
+## Status
+- [x] FEATURES.md inventory (subagent; not yet independently spot-checked)
+- [x] Chapter engine (gated wheel/touch/keys, reverse nav, dot nav, light-warp transition) src/main.js
+- [~] Ch1 title (3D letters, O ring needs check), Ch2 laptop (assembles, opens, screen boots; good), Ch3 voice (waves + samples; needs polish), Ch4 neural (needs visual pass). Ch5-15 NOT built.
+- [ ] Assets / licences (ASSETS.md)
+- [ ] Reviewer passes
+
+## Known limits (honest)
+- Human presenters (ch.10) need properly rigged licensed characters; no account-free source is verified yet. Blocker candidate if none found.
+
+## 2026-12-12 — Inventory result (FEATURES.md, subagent report; spot-check before relying)
+Contradictions with the brief (decided: show only what exists; label the rest "Illustrative / not in current build"):
+- Ch5 routing: no Gemini-vs-GPT classifier. Gemini Live always handles voice; tasks/side calls walk a Gemini model ladder, optional provider appended (`_provider_first()` setting, default off). GPT/Codex is experimental (one-shot CLI fallback). -> depict as "voice engine" vs "task ladder", Codex labelled experimental.
+- Ch7 subagents: only `general` and `researcher` exist. Developer/Browser/File/Verifier = illustrative only, labelled.
+- Ch8 HeyClicky: NOT FOUND. Ghost cursor exists as passive overlay, real-click acceptance pending. -> demo as "ghost cursor (overlay)" in a simulated desktop; no HeyClicky claim unless user confirms.
+- Ch11 Android: no app source. QR pairs a phone web dashboard. Approval = CONFIRM banner for irreversible actions only (restart, shutdown, wifi, close-all), 90 s timeout. No per-task approve/reject. -> phone scene = web dashboard + illustrative approval, labelled.
+- Ch13 Teach Mode: NOT FOUND. Scheduled routines exist. -> show as "planned / illustrative" or merge into routines.
+- Voices: Gemini Live Charon (default), Puck, Kore, Fenrir, Aoede (no gender metadata); Kokoro offline `af_heart` with speed.
+- HUD palette: bg #101216, panel #171a20, accent #92aaff, amber #e8bd83, green #73d4aa.
+
+## Open issues
+- Browser pane fps 5-30 (Intel GPU). Not yet measured on NVIDIA.
+- Not yet run: independent visual-reviewer, mobile, reduced-motion, sound, pointer verification.
+- Ch3: transcript on screen only; no spoken audio sample yet.

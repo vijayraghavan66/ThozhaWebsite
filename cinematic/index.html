@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thozha — say it, it's done</title>
+<meta name="description" content="Thozha is a personal voice assistant that works your computer. An interactive 3D walk-through.">
+<meta name="theme-color" content="#06080c">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<a class="skip" href="#cap">Skip to chapter text</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="grade" aria-hidden="true"></div>
+<div class="warp" aria-hidden="true"></div>
+<header>
+  <a class="mark" href="#" aria-label="Thozha">தோழா</a>
+  <div class="ctl">
+    <button id="sound" type="button" aria-pressed="false">Sound off</button>
+  </div>
+</header>
+<main id="cap" class="cap" aria-live="polite">
+  <p class="kicker" id="kicker"></p>
+  <h1 id="title"></h1>
+  <p id="text"></p>
+  <p class="badge" id="badge" hidden>Illustrative demonstration. Not a live connection.</p>
+  <div class="chips" id="chips" hidden></div>
+  <p class="live" id="live"></p>
+</main>
+<nav class="dots" id="dots" aria-label="Chapters"></nav>
+<p class="hint" id="hint">Scroll, swipe or press ↓ to continue</p>
+<noscript><p class="ns">Thozha is a personal voice assistant that hears you, works your computer and hands the result back to you. This page is a 3D walk-through and needs JavaScript and WebGL.</p></noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
