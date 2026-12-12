@@ -1,0 +1,62 @@
+{
+  "source": "https://polyhaven.com",
+  "license": "CC0 1.0",
+  "fetched": "2026-12-12T12:30:29.887Z",
+  "files": [
+    {
+      "id": "metal_office_desk",
+      "file": "metal_office_desk_1k.gltf",
+      "md5": "723956efef6da35ad41494efa5c3b820"
+    },
+    {
+      "id": "metal_office_desk",
+      "file": "textures/metal_office_desk_nor_gl_1k.jpg",
+      "md5": "bcf6793df61d9b5f097f2b9518866c45"
+    },
+    {
+      "id": "metal_office_desk",
+      "file": "textures/metal_office_desk_diff_1k.jpg",
+      "md5": "6a27263c95811fa902ddea6476d610e9"
+    },
+    {
+      "id": "metal_office_desk",
+      "file": "textures/metal_office_desk_arm_1k.jpg",
+      "md5": "fb76b1e17f07592608d3f144fce4bfce"
+    },
+    {
+      "id": "metal_office_desk",
+      "file": "metal_office_desk.bin",
+      "md5": "96f258b9a64d36ca011f44de23da7c65"
+    },
+    {
+      "id": "concrete_floor_painted",
+      "file": "concrete_floor_painted_1k.gltf",
+      "md5": "d07b4f36503d618926dbfd266d992bc0"
+    },
+    {
+      "id": "concrete_floor_painted",
+      "file": "textures/concrete_floor_painted_diff_1k.jpg",
+      "md5": "07cee8ac8966a2f84fd7bc2ecb416de9"
+    },
+    {
+      "id": "concrete_floor_painted",
+      "file": "textures/concrete_floor_painted_rough_1k.jpg",
+      "md5": "5af13a648433a32f7b3b4d6ac51a4b4c"
+    },
+    {
+      "id": "concrete_floor_painted",
+      "file": "textures/concrete_floor_painted_nor_gl_1k.jpg",
+      "md5": "95eeeb46f335e3b4ba76340193dc1b7d"
+    },
+    {
+      "id": "concrete_floor_painted",
+      "file": "concrete_floor_painted.bin",
+      "md5": "55a163f3e95cc407e0e1e9e3f050c7bf"
+    },
+    {
+      "id": "studio_small_08",
+      "file": "studio_small_08_2k.hdr",
+      "md5": "18571cc63a24b0b7b9e9e7c909b3e8ee"
+    }
+  ]
+}
