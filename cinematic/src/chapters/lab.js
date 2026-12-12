@@ -1,43 +1,40 @@
 import * as THREE from 'three';
 import { instanceGLB } from '../core/assets.js';
-import { studioFloor, haze, roughTex } from '../core/kit.js';
+import { haze, roughTex } from '../core/kit.js';
+import { makeHall, mirrorFloor, FLOOR_Y } from './env_hall.js';
 
-/* The Lab: the physical world of chapters 2-3. The downloaded Sci-Fi Hallway (CC BY, see ASSETS.md) is
-   re-surfaced: its bright white panels become dark anodised gunmetal, painted parts become deep graphite,
-   and its emissive strips become the only practical light sources (cool periwinkle), so the space reads
-   as a night-time workshop rather than a white corridor. A desk of black walnut + brushed steel holds
-   the laptop. Returns handles for chapters to animate. */
-export function makeLab(scene, ctx, { deskAt = new THREE.Vector3(0.5, 0, -1.2) } = {}) {
-  const lab = { hall: null, strips: [], desk: new THREE.Group(), ready: false };
-  const floor = studioFloor(-0.262, 18, '#07080b', 0.42, 10); scene.add(floor);
-  instanceGLB('hall').then(({ scene: h }) => {
-    h.traverse((o) => {
-      if (!o.isMesh) return; o.receiveShadow = false; o.castShadow = false;
-      const n = o.material.name || '';
-      const m = o.material.clone();
-      if (n.startsWith('1emm')) { m.emissive = new THREE.Color('#7f98ff'); m.emissiveIntensity = 2.2; m.color.set('#000'); lab.strips.push(m); }
-      else if (n.startsWith('1Metal.')) { m.color.set('#1b1f26'); m.metalness = 0.85; m.roughness = 0.42; m.roughnessMap = roughTex(); }
-      else if (n.startsWith('1Metal_painted')) { m.color.set('#0e1116'); m.roughness = 0.6; }
-      else if (n.startsWith('1Plastic')) { m.color.set('#2a2722'); m.roughness = 0.55; }
-      else if (n.startsWith('1Glass')) { m.color.set('#0a1222'); m.roughness = 0.08; m.metalness = 0.9; }
-      else if (n.startsWith('1Rubber')) { m.color.set('#050506'); }
-      m.envMapIntensity = 0.35; o.material = m;
-    });
-    scene.add(h); lab.hall = h; lab.ready = true;
-  });
-  // desk: walnut top with steel frame
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.8), new THREE.MeshPhysicalMaterial({ color: '#1c120c', roughness: 0.55, roughnessMap: roughTex(), clearcoat: 0.2, clearcoatRoughness: 0.5, envMapIntensity: 0.12 }));
-  top.position.y = 0.5; top.castShadow = top.receiveShadow = true; lab.desk.add(top);
-  const steel = new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 1, roughness: 0.32 });
-  [[-0.74, -0.34], [0.74, -0.34], [-0.74, 0.34], [0.74, 0.34]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.76, 0.035), steel); l.position.set(x, 0.1, z); l.castShadow = true; lab.desk.add(l); });
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.004, 0.006), new THREE.MeshBasicMaterial({ color: '#92aaff', toneMapped: false })); lip.position.set(0, 0.48, 0.401); lab.desk.add(lip);
-  lab.desk.position.copy(deskAt); lab.desk.position.y = -0.262; scene.add(lab.desk);
-  lab.deskTop = new THREE.Vector3(deskAt.x, -0.262 + 0.52, deskAt.z);
-  const hz = haze(ctx.quality() === 'high' ? 380 : 140, [4, 2.8, 6], '#a9b8ff', 0.012, 0.25, 8); hz.position.set(deskAt.x, -0.26, deskAt.z); scene.add(hz); lab.haze = hz;
+/* The Lab: the one physical world of chapters 1-3. The downloaded Sci-Fi Hallway (CC BY, decimated in
+   Blender, see ASSETS.md) is re-surfaced as a night-time facility: anodised gunmetal, graphite paint, and
+   the emissive strips as the only practical light (with real PointLights at the strips). A walnut + steel
+   console desk stands in it, on a planar-reflection resin floor. Chapters 1, 2 and 3 all use THIS set and
+   the same desk position, so the title hall, the laptop reveal and the speaking scene are one continuous
+   place. Returns handles for chapters to animate. */
+export const DESK_AT = new THREE.Vector3(0.5, 0, -1.2);
+export function makeLab(scene, ctx, { deskAt = DESK_AT, desk = true, mirror = true } = {}) {
+  const kit = makeHall(scene, ctx);
+  const lab = { hall: null, kit, strips: kit.strips, desk: new THREE.Group(), ready: false, floor: null };
+  lab.floor = mirror ? mirrorFloor(scene, ctx, { y: FLOOR_Y, blur: 0.0035 }) : null;
+  kit.ready0.then(() => { lab.hall = kit.group; lab.ready = true; });
+  lab.setLit = (v) => kit.setLit(v);
+  if (desk) {
+    // console desk: walnut top with steel frame, a recessed light lip and a cable tray
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.8), new THREE.MeshPhysicalMaterial({ color: '#1c120c', roughness: 0.92, envMapIntensity: 0.06 }));
+    top.position.y = 0.5; top.castShadow = top.receiveShadow = true; lab.desk.add(top);
+    const steel = new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 1, roughness: 0.32 });
+    [[-0.74, -0.34], [0.74, -0.34], [-0.74, 0.34], [0.74, 0.34]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.76, 0.035), steel); l.position.set(x, 0.1, z); l.castShadow = true; lab.desk.add(l); });
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.03, 0.03), steel); rail.position.set(0, -0.2, 0.34); lab.desk.add(rail);
+    const rail2 = rail.clone(); rail2.position.z = -0.34; lab.desk.add(rail2);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.004, 0.006), new THREE.MeshBasicMaterial({ color: '#92aaff', toneMapped: false })); lip.position.set(0, 0.48, 0.401); lab.desk.add(lip);
+    lab.lip = lip;
+    lab.desk.position.copy(deskAt); lab.desk.position.y = FLOOR_Y; scene.add(lab.desk);
+  }
+  lab.deskTop = new THREE.Vector3(deskAt.x, FLOOR_Y + 0.52, deskAt.z);
+  const hz = haze(ctx.quality() === 'high' ? 380 : 140, [4, 2.8, 6], '#a9b8ff', 0.012, 0.25, 8); hz.position.set(deskAt.x, FLOOR_Y, deskAt.z); scene.add(hz); lab.haze = hz;
   return lab;
 }
 
-/* The real MacBook model (CC BY, timblewee). Normalised to 30 cm wide, screen material swapped for the HUD. */
+/* The real MacBook model (CC BY, timblewee) with its Apple logo removed and an original Thozha mark (Tamil
+   letter zha) inlaid (blender/build_laptop.py). Normalised to 30 cm wide, screen material swapped for the HUD. */
 export async function makeLaptopModel(hud) {
   const { scene: m, animations } = await instanceGLB('laptop');
   const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
@@ -45,14 +42,21 @@ export async function makeLaptopModel(hud) {
   const box2 = new THREE.Box3().setFromObject(m), c = box2.getCenter(new THREE.Vector3());
   m.position.set(-c.x, -box2.min.y, -c.z);
   const wrap = new THREE.Group(); wrap.add(m);
-  let screen = null;
+  let screen = null, mark = null;
   m.traverse((o) => {
     if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
-    if (o.material.name === 'Material.002') { o.material = new THREE.MeshBasicMaterial({ map: hud.tex, toneMapped: false }); screen = o; }
-    else { o.material = o.material.clone(); o.material.envMapIntensity = 1.1; }
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map((mt) => {
+      if (mt.name === 'Material.002') { screen = o; return new THREE.MeshBasicMaterial({ map: hud.tex, toneMapped: false }); }
+      const c2 = mt.clone(); c2.envMapIntensity = 1.1;
+      if (mt.name === 'ThozhaMark') { c2.metalness = 1; c2.roughness = 0.2; c2.color.set('#0a0c12'); c2.emissive = new THREE.Color('#92aaff'); c2.emissiveIntensity = 0; mark = c2; }
+      // keycap material: broad, low-contrast specular (the scan's glossy keycaps shimmered under point lights)
+      if (mt.name === 'PaletteMaterial004') { c2.roughness = 0.62; c2.metalness = 0.05; c2.envMapIntensity = 0.4; if ('specularIntensity' in c2) c2.specularIntensity = 0.5; }
+      return c2;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
   });
   hud.tex.flipY = false; hud.tex.needsUpdate = true;
   const mixer = new THREE.AnimationMixer(m); const action = mixer.clipAction(animations[0]); action.play(); action.paused = true;
-  const glow = new THREE.RectAreaLight ? null : null;
-  return { group: wrap, model: m, mixer, action, screen, setOpen(f) { action.time = 0.05 + f * 4.4; mixer.update(0); } };
+  return { group: wrap, model: m, mixer, action, screen, mark, setMark(v) { if (mark) mark.emissiveIntensity = v; }, setOpen(f) { action.time = 0.05 + f * 4.4; mixer.update(0); } };
 }

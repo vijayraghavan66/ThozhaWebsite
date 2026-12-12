@@ -3,8 +3,10 @@ import { instanceGLB } from '../core/assets.js';
 import { damp } from '../core/kit.js';
 
 /* Renderpeople Carla / Eric (CC BY via Sketchfab, see ASSETS.md) driven procedurally.
-   The scans ship without facial blendshapes, but their skeleton has jaw, mouth corner, eyelid and eyebrow
-   joints. Lip sync therefore drives bones: jaw rotation from the low-band speech envelope (open vowels)
+   The scans ship without facial blendshapes. If the loaded GLB carries authored morph targets (names
+   jawOpen, mouthWide, mouthNarrow, lipsClosed, blinkL/R; made by blender/make_visemes.py) they are driven
+   directly; otherwise lip sync falls back to bones. The skeleton has jaw, mouth corner, eyelid and eyebrow
+   joints, so the bone fallback drives: jaw rotation from the low-band speech envelope (open vowels)
    and mouth-corner spread from the high-band envelope (fricatives / "ee"), both pre-analysed offline from
    the actual audio (scripts/make-visemes.mjs). On top: breathing, blinking, saccades, weight shift, head
    follow and talking gestures, all layered as small rotations relative to the bind pose. */
@@ -16,6 +18,10 @@ export async function makePresenter(which = 'm', { height = 1.75 } = {}) {
   const bind = {}; for (const k in bones) if (bones[k]) bind[k] = { q: bones[k].quaternion.clone(), p: bones[k].position.clone() };
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const m = o.material; m.envMapIntensity = 0.7; m.roughness = Math.max(0.55, m.roughness ?? 0.6); m.metalness = 0; } });
   root.updateMatrixWorld(true);
+  // authored visemes (shape keys exported as morph targets), if present
+  const morph = { meshes: [] }; root.traverse((o) => { if (o.isMesh && o.morphTargetDictionary) { const d = o.morphTargetDictionary; if (d.jawOpen !== undefined) morph.meshes.push(o); } });
+  const hasMorph = morph.meshes.length > 0;
+  const setMorph = (name, v) => { for (const m of morph.meshes) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = v; } };
   const box = new THREE.Box3().setFromObject(root), h = box.max.y - box.min.y; const s = height / h; root.scale.setScalar(s);
   const box2 = new THREE.Box3().setFromObject(root); const c = box2.getCenter(new THREE.Vector3()); root.position.set(-c.x, -box2.min.y, -c.z);
   const group = new THREE.Group(); group.add(root);
@@ -33,10 +39,11 @@ export async function makePresenter(which = 'm', { height = 1.75 } = {}) {
     const d = uq.clone().invert().multiply(qW).multiply(uq); relax[side] = d; void pq;
   }
   const tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
-  const st = { blink: 0, nextBlink: 1.5, jaw: 0, spread: 0, gaze: new THREE.Vector2(), nextSac: 0.5, look: new THREE.Vector2(), gesture: 0 };
+  const st = { lips: 0, wide: 0, narrow: 0, blink: 0, nextBlink: 1.5, jaw: 0, spread: 0, gaze: new THREE.Vector2(), nextSac: 0.5, look: new THREE.Vector2(), gesture: 0 };
   const rot = (k, x = 0, y = 0, z = 0) => { const b = bones[k]; if (!b) return; tmpE.set(x, y, z); tmpQ.setFromEuler(tmpE); b.quaternion.copy(bind[k].q).multiply(tmpQ); };
   const api = {
-    group, root, bones, height,
+    group, root, bones, height, hasMorph,
+    mouthWorld(out) { const a = bones.mouth_l, b = bones.mouth_r; if (a && b) { a.getWorldPosition(out); const t2 = new THREE.Vector3(); b.getWorldPosition(t2); out.add(t2).multiplyScalar(0.5); } else bones.head?.getWorldPosition(out); return out; },
     // calibration of arm-down pose (scan rest pose is an A-pose): angle about each upper arm's local axis
     armDown: { axis: 'z', l: 0, r: 0 },
     update(t, dt, { open = 0, spread = 0, talk = 0, lookAt = null, energy = 1 } = {}) {
@@ -55,8 +62,18 @@ export async function makePresenter(which = 'm', { height = 1.75 } = {}) {
       const nod = talk * (Math.sin(t * 3.1) * 0.025 + Math.sin(t * 5.3) * 0.012) * energy;
       rot('neck', st.look.y * 0.3 + nod * 0.5, st.look.x * 0.3, 0);
       rot('head', st.look.y * 0.5 + nod + 0.012 * Math.sin(t * 0.8), st.look.x * 0.5 + 0.02 * Math.sin(t * 0.53), 0.015 * Math.sin(t * 0.41) + talk * 0.02 * Math.sin(t * 1.7));
-      rot('jaw', 0, 0, -st.jaw * 0.2 * energy);
-      ['mouth_l', 'mouth_r'].forEach((k, i) => { const b = bones[k]; if (!b) return; b.position.copy(bind[k].p); b.position.x += (i ? -1 : 1) * st.spread * 0.6; });
+      if (hasMorph) {
+        // viseme blend from the two analysed speech bands: open vowels (lo) vs fricatives / "ee" (hi)
+        const wide = st.spread * (1 - st.jaw * 0.35), narrow = Math.max(0, st.jaw - st.spread * 1.4) * 0.55;
+        const closed = talk > 0 && st.jaw < 0.12 ? 1 : 0; st.lips = damp(st.lips, closed, 30, dt);
+        st.wide = damp(st.wide, wide, 24, dt); st.narrow = damp(st.narrow, narrow, 24, dt);
+        setMorph('jawOpen', Math.min(1, st.jaw * 1.15 * energy)); setMorph('mouthWide', Math.min(1, st.wide * 1.2)); setMorph('mouthNarrow', Math.min(1, st.narrow)); setMorph('lipsClosed', st.lips * 0.9);
+        setMorph('blinkL', lid); setMorph('blinkR', lid);
+        rot('jaw', 0, 0, -st.jaw * 0.05 * energy);
+      } else {
+        rot('jaw', 0, 0, -st.jaw * 0.2 * energy);
+        ['mouth_l', 'mouth_r'].forEach((k, i) => { const b = bones[k]; if (!b) return; b.position.copy(bind[k].p); b.position.x += (i ? -1 : 1) * st.spread * 0.6; });
+      }
       rot('eyelid_l', 0, 0, lid * 0.5); rot('eyelid_r', 0, 0, lid * 0.5);
       rot('eye_l', st.gaze.y, st.gaze.x, 0); rot('eye_r', st.gaze.y, st.gaze.x, 0);
       rot('eyebrow_l', 0, 0, talk * 0.04 * Math.sin(t * 2.1)); rot('eyebrow_r', 0, 0, talk * 0.04 * Math.sin(t * 2.1 + 0.4));

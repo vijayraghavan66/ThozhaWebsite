@@ -1,11 +1,17 @@
 import * as THREE from 'three';
-import { ease, seg, lerp, rng, studioFloor, beam, haze, glowSprite, Spring } from '../core/kit.js';
+import { ease, seg, lerp, rng, beam, glowSprite, Spring } from '../core/kit.js';
+import { makeLab, makeLaptopModel, DESK_AT } from './lab.js';
+import { LAP_ROT } from './c02_laptop.js';
+import { dustInBeams, lightShaft, FLOOR_Y } from './env_hall.js';
+import { makeHud } from './hud.js';
 
 /* 01 — THOZHA
-   The name is a light-field: ~60k emitters sampled from original letterforms, layered in depth like a
-   hologram condensed out of haze. The pointer is a velocity-sensitive field: moving fast parts the light
-   like a hand through smoke, and it heals back on a spring. Scrolling makes the word collapse into a
-   single filament of light that the camera follows forward — it becomes the laptop's light in chapter 2. */
+   The name is a light-field: ~60k emitters sampled from original letterforms, condensing out of the dark
+   inside the Thozha facility hall (the same hall, desk and closed laptop as chapters 2 and 3) between two
+   light shafts, with dust that only shows inside the beams and a planar reflection of the word in the
+   polished floor. The pointer is a velocity-sensitive field: moving fast parts the light like a hand through
+   smoke, and it heals back on a spring. Scrolling makes the word collapse into a single filament of light
+   that streams past the camera toward the closed laptop: it becomes the laptop's light in chapter 2. */
 function sampleWord(word, n, R) {
   const W = 1600, H = 420, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -19,8 +25,9 @@ function sampleWord(word, n, R) {
 }
 
 export function build(ctx) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#030407'); scene.fog = new THREE.FogExp2('#030407', 0.06);
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 120);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#020306'); scene.fog = new THREE.FogExp2('#03050a', 0.075);
+  scene.environment = ctx.env.studio; scene.environmentIntensity = 0.18;
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 120);
   const R = rng(21), N = ctx.quality() === 'high' ? 64000 : 26000;
   let built = false; const g = new THREE.BufferGeometry(); const U = { uT: { value: 0 }, uForm: { value: 0 }, uCollapse: { value: 0 }, uMouse: { value: new THREE.Vector3(99, 99, 0) }, uVel: { value: 0 }, uPx: { value: ctx.renderer.getPixelRatio() } };
   const mat = new THREE.ShaderMaterial({
@@ -47,37 +54,43 @@ export function build(ctx) {
         vec4 mv = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * mv;
         float sz = (1.6 + aSeed.z * 3.2) * (1. + c * .6);
-        gl_PointSize = min(sz * uPx * (18. / -mv.z), 12.);
-        vA = 0.44 * (.35 + .9 * f) * (0.6 + .4 * sin(uT * 1.7 + aSeed.y * 60.)) * (1. + push * 2.) * (1. - c * .75);
+        gl_PointSize = min(sz * uPx * (6.2 / -mv.z), 6.);
+        vA = 0.34 * (.35 + .9 * f) * (0.6 + .4 * sin(uT * 1.7 + aSeed.y * 60.)) * (1. + push * 2.) * (1. - c * .75);
         vC = mix(vec3(.62,.70,1.), vec3(1.,.86,.66), smoothstep(.85, 1., aSeed.z)) ;
         vC = mix(vC, vec3(.9,.95,1.), c);
       }`,
     fragmentShader: /* glsl */`varying float vA; varying vec3 vC; void main(){ vec2 q = gl_PointCoord - .5; float d = length(q); float a = smoothstep(.5, .0, d); a *= a; gl_FragColor = vec4(vC * a * vA * .9, a * vA); }`,
   });
-  const pts = new THREE.Points(g, mat); pts.frustumCulled = false; scene.add(pts);
+  const word = new THREE.Group(); word.position.set(DESK_AT.x, -0.18, -0.55); word.scale.setScalar(0.29); scene.add(word);
+  const pts = new THREE.Points(g, mat); pts.frustumCulled = false; word.add(pts);
   const make = () => { const { out } = sampleWord('THOZHA', N, R); const seed = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) seed[i] = R(); g.setAttribute('position', new THREE.BufferAttribute(out.slice(), 3)); g.setAttribute('aHome', new THREE.BufferAttribute(out, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3)); built = true; };
   document.fonts.load("200 100px 'Hanken Grotesk Variable'").then(make, make);
 
-  // physical set: polished resin floor catching the reflection of the word, a dark architectural back wall with a slot of light
-  const floor = studioFloor(0, 30, '#06080b', 0.32, 8); scene.add(floor);
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), new THREE.MeshStandardMaterial({ color: '#07090d', roughness: 0.85, metalness: 0.1 })); wall.position.set(0, 7, -7); scene.add(wall);
-  const slot = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.02), new THREE.MeshBasicMaterial({ color: '#9fb4ff', toneMapped: false })); slot.position.set(0, 0.012, -2.2); slot.rotation.x = -Math.PI / 2; scene.add(slot);
-  const b1 = beam('#8ea6ff', 9, 0.02, 2.4, 0.07); b1.position.set(0, 8.5, -0.3); scene.add(b1);
-  const hz = haze(ctx.quality() === 'high' ? 700 : 260, [16, 6, 10], '#9cb0ff', 0.028, 0.35, 3); scene.add(hz);
-  const core = glowSprite('#9fb4ff', 7, 0); core.position.set(0, 1.25, -0.6); core.scale.set(12, 2.4, 1); scene.add(core);
-  const flare = glowSprite('#ffffff', 0.5, 0); flare.position.set(0, 1.25, 0.5); scene.add(flare);
-  const spot = new THREE.SpotLight('#aabbff', 60, 20, 0.5, 0.9, 1.6); spot.position.set(0, 7, 1); spot.target.position.set(0, 0, 0); scene.add(spot, spot.target);
+  // the physical set: the facility hall + desk + closed laptop (same place as chapters 2 and 3), polished mirror floor
+  const lab = makeLab(scene, ctx); const D = lab.deskTop; lab.kit.origin.copy(D); lab.setLit(0.5);
+  const hud = makeHud(); hud.st.power = 0; hud.draw(0);
+  let lap = null; makeLaptopModel(hud).then((l) => { lap = l; l.group.position.copy(D); l.group.rotation.y = LAP_ROT; l.setOpen(0); l.setMark(0.7); scene.add(l.group); });
+  // light shafts through the haze: two flanking the word, one behind it; dust is visible only inside them
+  const SH = [{ x: DESK_AT.x - 0.95, z: -0.6, c: '#9bb0ff', o: 0.55 }, { x: DESK_AT.x + 0.95, z: -0.6, c: '#9bb0ff', o: 0.55 }, { x: DESK_AT.x, z: -2.7, c: '#c2cfff', o: 0.6 }];
+  const beams = SH.map((b) => { const m = lightShaft({ color: b.c, len: 3.1, r0: 0.08, r1: 0.75, opacity: b.o }); m.position.set(b.x, 2.7, b.z); scene.add(m); return m; });
+  const dust = dustInBeams(ctx.quality() === 'high' ? 2600 : 900, new THREE.Box3(new THREE.Vector3(-0.8, -0.2, -3.5), new THREE.Vector3(1.8, 2.5, 2.2)), SH.map((b) => ({ x: b.x, z: b.z, top: 2.7, bottom: -0.25, r0: 0.06, r1: 0.75 })), { size: 0.011, color: '#d3deff' });
+  scene.add(dust);
+  const core = glowSprite('#9fb4ff', 3, 0); core.position.set(DESK_AT.x, 0.12, -0.9); core.scale.set(3.4, 0.8, 1); scene.add(core);
+  const flare = glowSprite('#ffffff', 0.5, 0); flare.position.set(DESK_AT.x, 0.15, 0.4); scene.add(flare);
+  const wordLight = new THREE.PointLight('#a9bbff', 0, 6, 1.6); wordLight.position.set(DESK_AT.x, 0.25, -0.2); scene.add(wordLight);
+  const wordLight2 = new THREE.PointLight('#a9bbff', 0, 4, 2); wordLight2.position.set(DESK_AT.x, 0.1, 0.6); scene.add(wordLight2);
 
-  const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
+  const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.55), hit = new THREE.Vector3();
   const sway = new Spring(30, 9);
   let formed = false;
   return {
-    steps: 2, scene, camera, assets: [], kRate: 1.4,
-    post: { bloom: 0.22, threshold: 0.9, radius: 0.25 },
-    isReady: () => built,
+    steps: 2, scene, camera, assets: ['hall', 'laptop'], kRate: 1.4,
+    post: { bloom: 0.42, threshold: 0.8, radius: 0.4 },
+    isReady: () => built && lab.ready && !!lap,
+    dispose: () => lab.floor?.dispose(),
     copy: [
-      { title: 'Thozha', text: 'Tamil for “friend”. A personal AI assistant that listens, understands and works your computer for you.', pos: 'center' },
-      { title: 'It begins with a signal.', text: 'Move through the light. Keep scrolling to follow it.', pos: 'center' },
+      { title: 'Your friend, at your computer.', text: 'Thozha is Tamil for “friend”. A personal AI assistant that listens, understands and works your computer for you.', pos: 'left' },
+      { title: 'It begins with a signal.', text: 'Move through the light. Keep scrolling to follow it.', pos: 'left' },
     ],
     enter() { formed = false; },
     update({ t, dt, k, pointer, exit, enter }) {
@@ -85,15 +98,21 @@ export function build(ctx) {
       const form = ctx.reduced ? 1 : ease(seg(t, 0.2, 3.6)); U.uForm.value = form;
       if (form > 0.95 && !formed) { formed = true; ctx.audio.play('activate'); }
       const collapse = ease(seg(k, 0.15, 1)) * 0.55 + Math.max(0, exit) * 0.6; U.uCollapse.value = collapse;
-      ray.setFromCamera(new THREE.Vector2(pointer.rx, pointer.ry), camera); if (ray.ray.intersectPlane(plane, hit)) U.uMouse.value.copy(hit);
+      word.updateMatrixWorld(); ray.setFromCamera(new THREE.Vector2(pointer.rx, pointer.ry), camera); if (ray.ray.intersectPlane(plane, hit)) U.uMouse.value.copy(word.worldToLocal(hit.clone()));
       U.uVel.value = lerp(U.uVel.value, Math.min(1, Math.hypot(pointer.vx, pointer.vy) * 18), 0.15);
-      core.material.opacity = 0.05 * form * (1 - collapse) + collapse * 0.35; flare.material.opacity = collapse; flare.scale.setScalar(0.4 + collapse * 4);
-      b1.material.uniforms.uO.value = 0.05 + 0.05 * form; hz.userData.tick(t);
+      core.material.opacity = 0.06 * form * (1 - collapse) + collapse * 0.3; flare.material.opacity = collapse * 0.8; flare.scale.setScalar(0.3 + collapse * 2.2);
+      beams.forEach((b, i) => { b.material.uniforms.uO.value = SH[i].o * (0.3 + 0.7 * form) * (1 - collapse * 0.8); b.userData.tick(t); });
+      dust.userData.tick(t); lab.haze.userData.tick(t);
+      lab.setLit(lerp(0.5, 0.12, collapse) * (0.6 + 0.4 * form));
+      wordLight.intensity = 5 * form * (1 - collapse * 0.7); wordLight2.intensity = 1.2 * form * (1 - collapse);
+      lab.floor?.setGain(0.95 * (0.5 + 0.5 * form));
       sway.t = pointer.x; const sx = sway.step(dt);
-      const dive = Math.max(0, exit) * 7 + ease(seg(k, 0.4, 1)) * 2.5;
-      const asp = Math.max(1, 1.9 / camera.aspect);
-      camera.position.set(sx * 0.5, 1.45 + pointer.y * 0.18, (lerp(13, 10.5, form) * asp) - dive); camera.lookAt(0, 1.2, -1);
-      camera.fov = 30 + Math.max(0, exit) * 28; camera.updateProjectionMatrix();
+      // camera: starts at the open end of the hall looking down it, drifts forward as the word condenses, then follows the filament in
+      const dive = Math.max(0, exit) * 4.6 + ease(seg(k, 0.4, 1)) * 1.6;
+      const portrait = camera.aspect < 1, asp = portrait ? Math.min(2.4, 1.2 / camera.aspect) : 1;
+      camera.position.set(DESK_AT.x + sx * 0.25, 0.5 + pointer.y * 0.06, (lerp(3.6, 3.2, form) * asp) - dive); camera.lookAt(DESK_AT.x, -0.12, -0.7);
+      camera.fov = 38 + Math.max(0, exit) * 24; camera.updateProjectionMatrix();
+      if (window.__cam) { camera.position.fromArray(window.__cam); camera.lookAt(...window.__cam.slice(3, 6)); camera.fov = window.__cam[6] || 40; camera.updateProjectionMatrix(); } // DBG
     },
   };
 }

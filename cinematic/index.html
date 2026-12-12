@@ -13,28 +13,35 @@
 <a class="skip" href="#cap">Skip to chapter text</a>
 <canvas id="stage" aria-hidden="true" tabindex="-1"></canvas>
 <div id="loadbar" aria-hidden="true"></div>
-<header>
+<div class="hud" id="hud" data-cap="left">
+<header class="hdr">
   <a class="mark" href="#title-chapter" aria-label="Thozha, back to start"><span lang="ta">தோழா</span><small>THOZHA</small></a>
   <div class="ctl">
-    <button id="credits-btn" type="button" aria-haspopup="dialog">Credits</button>
-    <button id="watch" type="button" aria-pressed="false" title="Play the whole experience automatically (W)">Watch</button>
-    <button id="quality" type="button" title="Switch rendering quality">Quality: high</button>
+    <button id="credits-btn" type="button" class="wide" aria-haspopup="dialog">Credits</button>
+    <button id="watch" type="button" class="ib" data-on="false" title="Play the whole tour automatically (W)"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg><span class="t">Play tour</span></button>
+    <button id="quality" type="button" class="wide" title="Switch rendering quality">Quality: high</button>
     <input id="vol" type="range" min="0" max="1" step="0.01" value="0.68" aria-label="Volume" hidden>
-    <button id="sound" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>Sound off</span></button>
+    <button id="sound" type="button" class="ib" aria-pressed="false"><i aria-hidden="true"></i><span class="t">Sound off</span></button>
+    <button id="menu-btn" type="button" class="ib narrow" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
   </div>
 </header>
 <main id="cap" class="cap" tabindex="-1" aria-live="polite" data-pos="left">
   <p class="kicker" id="kicker"></p>
   <h1 id="title"></h1>
   <p id="text"></p>
-  <p class="badge" id="badge" hidden></p>
 </main>
-<section id="ui" class="ui" aria-label="Chapter controls"></section>
-<p id="live" class="live" role="status"></p>
 <p id="captions" class="captions" role="log" aria-live="polite" hidden></p>
+<section id="ui" class="ui" aria-label="Chapter controls"></section>
 <nav id="rail" class="rail" aria-label="Chapters"></nav>
+<footer class="foot">
+  <button id="note-btn" type="button" class="note" popovertarget="note">Illustrative scene</button>
+  <p id="live" class="live" role="status"></p>
+  <p class="hint" id="hint">Scroll, swipe or press ↓</p>
+</footer>
+</div>
+<div id="note" popover aria-label="About this scene"><p id="badge" hidden></p><p class="gen">Everything you see is a self-contained illustration. It never uses your microphone, files or computer.</p></div>
+<div id="menu" popover aria-label="Menu"><h2>Chapters</h2><ol id="menu-list"></ol><div class="mrow"><button id="menu-quality" type="button">Quality: high</button><button id="menu-credits" type="button" aria-haspopup="dialog">Credits</button></div></div>
 <div class="progress" aria-hidden="true"><i id="progress"></i></div>
-<p class="hint" id="hint">Scroll, swipe or press ↓</p>
 <div id="intro" class="intro" role="dialog" aria-modal="false" aria-labelledby="intro-t">
   <p id="intro-t">A cinematic walk-through of Thozha, a personal AI assistant.</p>
   <div><button id="start" type="button" class="primary">Enter with sound</button><button id="silent" type="button">Enter silently</button></div>

@@ -62,3 +62,9 @@ Reproduce with `npm run build`, `node scripts/mobile-check.mjs`, `node scripts/w
 - Grade: filmic highlight shoulder, split-tone, S-curve, reduced bloom. Stage chapters 5-15 share an architectural fin/light-slit backdrop. Glare reduced in ch2, ch5, ch9, ch15.
 - Checked in the Intel browser pane only (stills of ch2, 9, 10, 15); independent reviewer scored the pre-polish build 2-6/10 per chapter (worst: 9, 11, 12, 6).
 - Still open from that review: Apple logo on laptop lid, ch6/9/11/12/13 composition and text collisions, rail over 3D content, ch3 to ch2 continuity, real visemes, PCFSoftShadowMap fallback warning.
+
+## Art polish checkpoint 2 (reviewed minimally)
+- Authored per-pair transitions (post.js two-target composite), new CSS-grid UI (caption/rail/footnote popover), Blender-authored sets for ch5-9, 11-15 (Cycles/Blender sources in blender/), new hall/laptop for ch1-4, 10.
+- Evidence: all 15 chapters smoke-viewed in the Intel browser pane (4:3, stills only), production build passes, layout-check reported 0 overlaps (UI agent), transitions stills read for 9/14 pairs.
+- NOT verified: mobile-check end to end, Watch run on the new build, NVIDIA frame times (two scenes render during transitions), independent reviewer pass on the new renders, audio, reduced motion on new sets, Apple-logo removal on the laptop (not confirmed), real visemes.
+- Unreviewed raw agent output (with large Blender intermediates) is kept only in a local branch wip/art-polish-unreviewed, not pushed.

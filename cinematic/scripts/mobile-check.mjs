@@ -17,14 +17,14 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1');
   assert.equal(await page.locator('#quality').textContent(), 'Quality: light');
   for (let i = 0; i < 15; i++) {
-    await page.locator('#rail button').nth(i).click();
+    await page.locator('#menu-btn').click();
+    await page.locator('#menu-list button').nth(i).click();
     await page.waitForFunction(i => __cine.cur === i && __cine.ready, i);
     await page.waitForTimeout(160);
     const chapter = await page.evaluate(() => {
       const bounds = document.querySelector('#cap').getBoundingClientRect();
-      const nav = document.querySelector('#rail').getBoundingClientRect();
-      const header = document.querySelector('header').getBoundingClientRect();
-      return { title: document.querySelector('h1').textContent, current: document.querySelector('[aria-current=step]').getAttribute('aria-label'), captionFits: bounds.left >= 0 && bounds.right <= innerWidth && bounds.bottom <= nav.top && bounds.top >= header.bottom };
+            const header = document.querySelector('header').getBoundingClientRect();
+      return { title: document.querySelector('h1').textContent, current: document.querySelector('[aria-current=step]').getAttribute('aria-label'), captionFits: bounds.left >= 0 && bounds.right <= innerWidth && bounds.bottom <= innerHeight && bounds.top >= header.bottom };
     });
     assert.ok(chapter.title && chapter.captionFits, JSON.stringify(chapter));
     report.chapters.push(chapter);
