@@ -74,3 +74,10 @@ Reproduce with `npm run build`, `node scripts/mobile-check.mjs`, `node scripts/w
 - **Verified in Edge:** The Poly Haven CC0 desk (`hero_desk_set.glb`) replaces the box desk in chapters 1–3 and 10. The Blender colour grade did not carry through glTF export, so it is reapplied in JS. 0 console errors, build passes.
 - **Not done:** sourcing more props, Sculta mechanical props, lab set dressing, and applying this to chapters 4–15. Browser frames still look brighter and bluer than the Blender reference, mostly because of the hall's key glare on the left.
 - **Exact next action:** in `c02_laptop.js`, cut `rim`/hall practical intensity on the left and lower `post.bloom` to about 0.45 for ch2 step 2. Re-capture with `set PW_CHANNEL=msedge&& node scripts/capture.mjs evidence/hero/web --only=2,3`. Then fetch the Poly Haven lab props (shelf/rack, cables) with `scripts/fetch-polyhaven.mjs` and place them behind the desk in `makeLab`.
+
+## Update after 770eb51 (asset dressing)
+- 20 CC0 Poly Haven lab props fetched, optimised (public/models/props, ~9 MB) and placed via src/chapters/dressing.js. Lab (ch1-3, shared set) Verified in Edge: shelving, chemistry set, cabinets, microscope, multimeter, arm lamp, carts, ducting, 0 errors.
+- Ch9/12/13 dressing hooks added (dressSet + KITS). Ch13 screenshot shows props NOT visible yet - the anchor or scale is wrong for authored sets. Ch9 p95 35 ms (15 long frames) - needs profiling.
+- Sculta: not installed (no executable, pip package or install directory found). Custom mechanical assets stay in Blender 5.3 scripts.
+- NEXT: log the dressSet bbox in ch13 and fix the anchor and scale; tone props down in ch1 (desk props sit in the title haze); drop ch2/3 p95 (~25 ms) by turning off castShadow on props whose hero is false; then dress ch5-7, 11, 14, 15.
+

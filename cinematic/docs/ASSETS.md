@@ -51,3 +51,7 @@ Attribution lines (for the site credits page):
 - "Carla Rigged 001" and "Eric Rigged 001" by Renderpeople, CC BY 4.0
 - "Sci Fi Hallway FREE" by Seesha, CC BY 4.0, sketchfab.com/3d-models/sci-fi-hallway-free-44fd25310d2240908027390a078368e1
 - HDRIs: Poly Haven, CC0
+
+## Lab dressing props (Poly Haven, CC0 1.0)
+industrial_microscope, circuit_board, desk_lamp_arm_01, drawer_cabinet, steel_frame_shelves_02, metal_tool_chest, retro_multimeter, tool_cart, modular_industrial_pipes_01, mounted_fluorescent_lights, power_box_01, modular_airduct_rectangular_01, security_camera_01, chemistry_set, portable_welding_cart, drill_press_01, bench_vice_01, industrial_storage_cart, modular_electric_cables, utility_box_02 - https://polyhaven.com/models. Fetched by scripts/fetch-polyhaven.mjs (md5-verified), optimised with gltf-transform (meshopt, WebP 1k) to public/models/props/.
+

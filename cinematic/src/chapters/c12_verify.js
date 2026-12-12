@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { easeIO, easeOut, seg, lerp, damp, Spring, PAL, UI, beam, haze } from '../core/kit.js';
 import { chips } from './ui.js';
+import { dressSet, KITS } from './dressing.js';
 import { loadSet, glbScreen, screenBasic, lightSheet, col } from './env_common.js';
 
 /* 12 - Verification and recovery. This chapter runs a REAL check in the visitor's browser: a tiny generated "portfolio" (HTML string)
@@ -88,7 +89,7 @@ export function build(ctx) {
   };
 
   loadSet('c12_bay', { gain: 2.4, env: 0.7 }).then((s) => {
-    set = s; Object.assign(N, s.nodes); scene.add(s.root);
+    set = s; Object.assign(N, s.nodes); scene.add(s.root); dressSet(scene, ctx, s.root, KITS.verify);
     N.artefact_screen.material = screenBasic(dut.tex, 0.92); N.board_screen.material = screenBasic(board.tex, 0.95); N.slip.material = screenBasic(slip.tex, 0.9); N.slip.visible = false;
     ['gantry_a', 'gantry_b', 'eye', 'arm_j1'].forEach((n) => N[n]?.traverse((o) => { if (o.isMesh) o.castShadow = high; }));
     s.root.traverse((o) => { if (o.isMesh && o.userData.static) o.receiveShadow = high; });

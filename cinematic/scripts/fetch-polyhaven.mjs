@@ -5,10 +5,17 @@ import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 const OUT = 'assets-src/polyhaven';
+// Extra model ids may be passed on the command line: node scripts/fetch-polyhaven.mjs id1 id2 ...
+const LAB_PROPS = ['industrial_microscope', 'circuit_board', 'desk_lamp_arm_01', 'drawer_cabinet', 'steel_frame_shelves_02',
+  'metal_tool_chest', 'retro_multimeter', 'tool_cart', 'modular_industrial_pipes_01', 'mounted_fluorescent_lights',
+  'power_box_01', 'modular_airduct_rectangular_01', 'security_camera_01', 'chemistry_set', 'portable_welding_cart',
+  'drill_press_01', 'bench_vice_01', 'industrial_storage_cart', 'modular_electric_cables', 'utility_box_02'];
 const ASSETS = [
   { id: 'metal_office_desk', kind: 'gltf', res: '1k' },
   { id: 'concrete_floor_painted', kind: 'gltf', res: '1k' },
   { id: 'studio_small_08', kind: 'hdri', res: '2k' },
+  ...LAB_PROPS.map((id) => ({ id, kind: 'gltf', res: '1k' })),
+  ...process.argv.slice(2).map((id) => ({ id, kind: 'gltf', res: '1k' })),
 ];
 
 const md5 = (b) => createHash('md5').update(b).digest('hex');

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { instanceGLB } from '../core/assets.js';
 import { haze, roughTex } from '../core/kit.js';
 import { makeHall, mirrorFloor, FLOOR_Y } from './env_hall.js';
+import { dressProps, LAB_LAYOUT } from './dressing.js';
 
 /* The Lab: the one physical world of chapters 1-3. The downloaded Sci-Fi Hallway (CC BY, decimated in
    Blender, see ASSETS.md) is re-surfaced as a night-time facility: anodised gunmetal, graphite paint, and
@@ -39,6 +40,8 @@ export function makeLab(scene, ctx, { deskAt = DESK_AT, desk = true, mirror = tr
       lab.lip.position.y = 0.5; lab.desk.add(s); lab.prodDesk = s;
     }).catch(() => {});
   }
+  // Facility dressing: CC0 Poly Haven lab equipment, furniture, machinery and services (dressing.js)
+  if (desk) lab.props = dressProps(scene, ctx, LAB_LAYOUT, { anchor: deskAt, y: FLOOR_Y });
   lab.deskTop = new THREE.Vector3(deskAt.x, FLOOR_Y + 0.52, deskAt.z);
   const hz = haze(ctx.quality() === 'high' ? 380 : 140, [4, 2.8, 6], '#a9b8ff', 0.012, 0.25, 8); hz.position.set(deskAt.x, FLOOR_Y, deskAt.z); scene.add(hz); lab.haze = hz;
   return lab;

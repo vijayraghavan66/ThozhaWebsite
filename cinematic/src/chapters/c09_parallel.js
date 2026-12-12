@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { easeIO, seg, lerp, Spring, PAL, UI, surface, haze, glowSprite } from '../core/kit.js';
 import { chips } from './ui.js';
+import { dressSet, KITS } from './dressing.js';
 import { loadSet, bindScreen, fovFor, worldPos } from './bake89.js';
 
 /* 09 - Non-blocking (grounded: actions/background_tasks.py returns a task id immediately; TaskEngine runs
@@ -75,7 +76,7 @@ export function build(ctx) {
   /* ---------------- the Blender set ---------------- */
   const set = { ready: false, n: null, base: {}, leds: { A: [], B: [] } };
   loadSet('c09_bench', { lit: 0.9, propEnv: 0.6, bakedEnv: 0.2, emitCap: 1.5 }).then(({ root, nodes }) => {
-    scene.add(root); set.n = nodes; ['Screen_A', 'Screen_B', 'Screen_C', 'Screen_W'].forEach((n, i) => bindScreen(nodes[n], [sA, sB, sC, sW][i].tex, 1.0));
+    scene.add(root); dressSet(scene, ctx, root, KITS.bench); set.n = nodes; ['Screen_A', 'Screen_B', 'Screen_C', 'Screen_W'].forEach((n, i) => bindScreen(nodes[n], [sA, sB, sC, sW][i].tex, 1.0));
     ['gantryA', 'carriageA', 'scanLine', 'scanHead'].forEach((n) => (set.base[n] = nodes[n].position.clone())); for (let i = 0; i < 6; i++) set.base['bearing_' + i] = nodes['bearing_' + i].position.clone();
     for (let i = 0; i < 10; i++) for (const L of ['A', 'B']) { const m = nodes[`led${L}_${i}`].material = nodes[`led${L}_${i}`].material.clone(); m.emissive = new THREE.Color('#0f2230'); m.emissiveIntensity = 0.6; set.leds[L].push(m); }
     for (let i = 0; i < 8; i++) { const m = nodes['layerA_' + i]; m.material = m.material.clone(); }

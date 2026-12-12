@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { easeIO, easeOut, ease, seg, lerp, damp, Spring, PAL, UI, beam, haze } from '../core/kit.js';
 import { loadSet, glbScreen, screenBasic, col } from './env_common.js';
+import { dressSet, KITS } from './dressing.js';
 
 /* 13 - Teach Mode (grounded: core/teach_mode.py + gui/workflow_panel.py, status "first source increment implemented; physical
    acceptance pending"). The owner opts in per session, selects apps, 30-600 s window. Only app activations become open_app proposal
@@ -50,7 +51,7 @@ export function build(ctx) {
     g.fillStyle = '#1a1e28'; g.fillRect(470, 16, 110, 68); g.fillStyle = '#e8a24a'; for (let i = 0; i < 3; i++) g.fillRect(480 + i * 34, 28, 24, 44); });
 
   loadSet('c13_workshop', { gain: 2.4, env: 0.6 }).then((s) => {
-    set = s; Object.assign(N, s.nodes); scene.add(s.root);
+    set = s; Object.assign(N, s.nodes); scene.add(s.root); dressSet(scene, ctx, s.root, KITS.workshop);
     tileTex.forEach((tx, i) => { tx.force(0, null); N['tile_label_' + i].material = screenBasic(tx.tex, 0.9); });
     stepTex.forEach((tx, i) => { N['step_' + i].material = screenBasic(tx.tex, 0.95); });
     N.tape.material = screenBasic(tape.tex, 0.85); N.label_cart.material = screenBasic(cart.tex, 0.9); cart.force(0);
