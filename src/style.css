@@ -37,6 +37,8 @@ main a,main button{pointer-events:auto}
 .bar nav{margin-inline-start:auto;display:flex;gap:1.6rem}
 .bar nav a{text-decoration:none;color:var(--ash);font-size:.95rem;transition:color .3s}
 .bar nav a:hover{color:var(--bone)}
+.pause + .pause{margin-inline-start:-1rem}
+#sound[aria-pressed="true"]{color:var(--turmeric);border-color:var(--turmeric)}
 .pause{font:inherit;font-size:.85rem;background:transparent;color:var(--ash);border:1px solid var(--slate);padding:.4rem .8rem;border-radius:99rem;cursor:pointer;transition:border-color .3s,color .3s}
 .pause:hover{color:var(--bone);border-color:var(--ash)}
 
@@ -108,3 +110,10 @@ section{position:relative;padding-inline:clamp(1.25rem,5vw,5rem)}
   .hero-copy{margin-bottom:0}
   .beat{margin-inline-start:0}
 }
+
+.callout{position:fixed;left:0;top:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s var(--ease)}
+.callout[data-on="1"]{opacity:1}
+.callout .dot{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--turmeric);box-shadow:0 0 0 4px rgba(227,163,59,.18)}
+.callout .stem{position:absolute;left:0;top:0;width:84px;height:1px;background:linear-gradient(90deg,var(--turmeric),rgba(227,163,59,.15));transform-origin:0 0;rotate:-24deg}
+.callout b{position:absolute;left:78px;top:-48px;white-space:nowrap;font:500 .8rem/1 "Inter Tight Variable",sans-serif;letter-spacing:.02em;color:var(--bone);background:rgba(22,19,15,.7);padding:.35rem .6rem;border-radius:.3rem;border:1px solid var(--slate)}
+@media (max-width:48rem){.callout{display:none}}

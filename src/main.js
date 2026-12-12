@@ -4,12 +4,20 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { createAudio } from './audio.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { paused: reduced, fps: 0, frames: 0, ready: false, interacted: false, dial: 0, pattern: 0, howProg: 0, beat: 0, pointerOnScene: false };
 window.__thozha = state;
+
+/* ---------- sound (opt-in; nothing plays before the user presses Sound) ---------- */
+const audio = createAudio(); window.__thozha_audio = audio;
+const soundBtn = document.getElementById('sound');
+audio.onchange = (on) => { soundBtn.setAttribute('aria-pressed', on); soundBtn.querySelector('span').textContent = on ? 'Sound on' : 'Sound off'; };
+soundBtn.addEventListener('click', () => audio.toggle());
+const scr = (x, y) => [x, y];
 
 /* ---------- boot ---------- */
 const canvas = document.getElementById('stage');
@@ -63,10 +71,10 @@ const grainSlate = noiseTex(512, 0.9, 10);
 /* ---------- materials ---------- */
 const P = (o) => new THREE.MeshPhysicalMaterial(o);
 const mats = {
-  Titanium: P({ color: '#77736d', roughness: 0.42, metalness: 1, anisotropy: 0.4, bumpMap: grainFine, bumpScale: 0.6, roughnessMap: grainFine }),
+  Titanium: P({ color: '#77736d', roughness: 0.42, metalness: 1 }),
   Ceramic: P({ color: '#E9E1D3', roughness: 0.22, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.1 }),
-  Brass: P({ color: '#B88532', roughness: 0.32, metalness: 1, bumpMap: grainFine, bumpScale: 0.25 }),
-  Silicone: P({ color: '#2A2420', roughness: 0.7, metalness: 0, sheen: 0.5, sheenColor: new THREE.Color('#6B5A4A'), sheenRoughness: 0.6, bumpMap: grainSlate, bumpScale: 0.35 }),
+  Brass: P({ color: '#B88532', roughness: 0.32, metalness: 1 }),
+  Silicone: P({ side: THREE.DoubleSide, color: '#2A2420', roughness: 0.7, metalness: 0, sheen: 0.5, sheenColor: new THREE.Color('#6B5A4A'), sheenRoughness: 0.6, bumpMap: grainSlate, bumpScale: 0.35 }),
   Glass: P({ color: '#ffffff', roughness: 0.04, metalness: 0, transmission: 1, ior: 1.5, thickness: 0.012, attenuationColor: new THREE.Color('#E3A33B'), attenuationDistance: 0.02 }),
   Iris: new THREE.MeshStandardMaterial({ color: '#E3A33B', emissive: '#E3A33B', emissiveIntensity: 2.5, roughness: 0.4 }),
   Slate: P({ color: '#2B2723', roughness: 0.85, metalness: 0, bumpMap: grainSlate, bumpScale: 0.9, roughnessMap: grainSlate }),
@@ -80,7 +88,7 @@ key.position.set(-0.35, 0.6, 0.4);
 key.castShadow = true;
 key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
 Object.assign(key.shadow.camera, { left: -0.3, right: 0.3, top: 0.3, bottom: -0.3, near: 0.1, far: 2 });
-key.shadow.bias = -0.0004; key.shadow.normalBias = 0.002; key.shadow.radius = 4;
+key.shadow.bias = -0.0006; key.shadow.normalBias = 0.003; key.shadow.radius = 4;
 const rim = new THREE.DirectionalLight('#9fb8ff', 1.6); rim.position.set(0.4, 0.25, -0.45);
 const bounce = new THREE.PointLight('#E3A33B', 0.5, 1.2, 2); bounce.position.set(0, 0.0, 0.12);
 scene.add(key, key.target, rim, bounce);
@@ -95,7 +103,7 @@ const studState = { lift: new Float32Array(NS), vel: new Float32Array(NS), lit: 
 const core = new THREE.Group(); core.position.set(0, 0.15, 0); core.rotation.x = 0.62;
 const outerG = new THREE.Group(), midG = new THREE.Group(), innerG = new THREE.Group();
 core.add(outerG); outerG.add(midG); midG.add(innerG); scene.add(core);
-const iris = { mesh: null, off: new THREE.Vector2() };
+const iris = { mesh: null, off: new THREE.Vector2() }; const irisScale = { x: 1, v: 0 }; let midRot = 0;
 
 new GLTFLoader().load('/models/threshold.glb', (gltf) => {
   const root = gltf.scene;
@@ -116,7 +124,7 @@ new GLTFLoader().load('/models/threshold.glb', (gltf) => {
   const mapName = { Plinth: 'Slate', Stud: 'Brass', Yoke: 'Titanium', OuterRing: 'OuterRing', MiddleRing: 'MiddleRing', InnerRing: 'Brass', PinsOuter: 'Titanium', PinsMiddle: 'Titanium', PinsInner: 'Brass', Membrane: 'Silicone', LensGlass: 'Glass', LensBezel: 'Brass', Iris: 'Iris' };
   for (const [n, o] of Object.entries(nodes)) {
     if (!o) { console.warn('missing node', n); continue; }
-    o.traverse((m) => { if (m.isMesh) { setMat(m, mapName[n]); m.castShadow = n !== 'Iris'; m.receiveShadow = true; } });
+    o.traverse((m) => { if (m.isMesh) { setMat(m, mapName[n]); m.castShadow = n !== 'Iris'; m.receiveShadow = (n === 'Plinth' || n === 'Stud'); } });
   }
   const meshOf = (n) => { let r = null; nodes[n]?.traverse((m) => { if (!r && m.isMesh) r = m; }); return r; };
   scene.add(nodes.Plinth, nodes.Yoke);
@@ -166,17 +174,18 @@ addEventListener('pointermove', (e) => {
 });
 addEventListener('pointerdown', (e) => {
   if (e.target.closest('a,button,nav')) return;
+  if (!state.interacted) audio.play('activate');
   state.interacted = true; document.getElementById('hint').style.opacity = 0;
   ptr.nx = (e.clientX / innerWidth) * 2 - 1; ptr.ny = -(e.clientY / innerHeight) * 2 + 1;
   const hit = pick([outerRingMesh]);
   if (hit) {
-    dial.drag = true; document.body.style.cursor = 'grabbing';
+    dial.drag = true; document.body.style.cursor = 'grabbing'; audio.play('detent', ptr.nx, ptr.ny);
     const c = core.getWorldPosition(new THREE.Vector3()).project(camera);
     dial.last = Math.atan2(e.clientY - (-c.y * 0.5 + 0.5) * innerHeight, e.clientX - (c.x * 0.5 + 0.5) * innerWidth); dial.vel = 0;
     return;
   }
   const m = pick([membrane]);
-  if (m) { const p = membrane.worldToLocal(m.point.clone()); ripples.push({ x: p.x, z: p.z, t: 0, kind: 'mem' }); tilt.iX.v += 6; tilt.mZ.v -= 3; ripples.push({ x: 0, z: 0, t: 0, kind: 'studs' }); return; }
+  if (m) { audio.play('press', ptr.nx, ptr.ny); const p = membrane.worldToLocal(m.point.clone()); ripples.push({ x: p.x, z: p.z, t: 0, kind: 'mem' }); tilt.iX.v += 6; tilt.mZ.v -= 3; ripples.push({ x: 0, z: 0, t: 0, kind: 'studs' }); return; }
   const h = pick([plinth]); if (h) ripples.push({ x: h.point.x, z: h.point.z, t: 0, kind: 'studs' });
 });
 const endDrag = () => { dial.drag = false; document.body.style.cursor = ''; };
@@ -231,7 +240,7 @@ function scrollPose(y) {
 }
 const beatEls = [...document.querySelectorAll('.beat')];
 let lastBeat = -2;
-function updateBeats() { if (state.beat === lastBeat) return; lastBeat = state.beat; beatEls.forEach((el, i) => el.classList.toggle('on', i === state.beat)); }
+function updateBeats() { if (state.beat === lastBeat) return; if (lastBeat !== -2) { audio.play('beat', state.beat > lastBeat ? 1 : -1); if (state.beat === 1 || state.beat === 2) audio.play('transform'); } if (state.beat === 3 || state.beat === 4 || state.beat === 5) audio.play('pin', 0.2);  lastBeat = state.beat; beatEls.forEach((el, i) => el.classList.toggle('on', i === state.beat)); }
 
 /* arc ticks + kolam line draw + arc paths */
 {
@@ -288,19 +297,38 @@ function frame(time) {
     if (!dial.drag) {
       dial.vel *= Math.pow(0.94, dt * 60);
       const det = Math.PI / 6; const off = dial.a.x - Math.round(dial.a.x / det) * det;
-      dial.vel += -off * 70 * dt - Math.sin(off * 12) * 0 ; dial.a.x += dial.vel * dt;
+      dial.vel += -off * 420 * dt; dial.a.x += dial.vel * dt;
       if (state.beat === 2 && !state.interacted) dial.a.x += (Math.PI / 3 - dial.a.x) * (1 - Math.exp(-dt * 2));
     }
     outerRingMesh.rotation.y = dial.a.x;
-    state.dial = ((Math.round(-dial.a.x / (Math.PI / 6)) % 12) + 12) % 12;
+    const dIdx = Math.round(-dial.a.x / (Math.PI / 6)); if (dIdx !== state._di) { if (state._di !== undefined) audio.play('detent', 0.3, 0); state._di = dIdx; }
+    audio.friction(dial.drag || Math.abs(dial.vel) > 0.2 ? dial.vel : 0);
+    state.dial = ((dIdx % 12) + 12) % 12;
     // iris follows pointer + breathes (0.2Hz)
     iris.mesh.position.x += ((ax * 0.004) - iris.mesh.position.x) * 0.12; iris.mesh.position.z += ((-ay * 0.004) - iris.mesh.position.z) * 0.12;
     mats.Iris.emissiveIntensity = 2.4 + idle * Math.sin(t * Math.PI * 0.4) * 0.9 + (dial.drag ? 0.8 : 0);
 
+    // transformations tied to beats: lens aperture opens on 'Sees'; middle ring orbits on 'background work'
+    const wantIris = state.beat === 1 ? 1.55 : 1; irisScale.x += 0; spring(irisScale, wantIris, 90, 12, dt); iris.mesh.scale.setScalar(irisScale.x);
+    if (state.beat === 5 && idle) midRot += dt * 0.9; else midRot += (Math.round(midRot / (Math.PI / 2)) * (Math.PI / 2) - midRot) * Math.min(1, dt * 3) * 0; 
+    midG.rotation.y = state.beat === 5 ? midRot : midG.rotation.y;
+    // spatial annotation: thin leader anchored to the real part
+    if (!mobile) {
+      const a = state.beat;
+      const co = document.getElementById('callout');
+      if (a >= 0 && a <= 2) {
+        const o = a === 0 ? membrane : a === 1 ? iris.mesh : outerRingMesh;
+        const lp = a === 0 ? new THREE.Vector3(0.03, 0, 0.02) : a === 1 ? new THREE.Vector3(0.013, 0.004, 0) : new THREE.Vector3(0.098, 0, 0);
+        const wp = o.localToWorld(lp.clone()).project(camera);
+        const x = (wp.x * 0.5 + 0.5) * innerWidth, y = (-wp.y * 0.5 + 0.5) * innerHeight;
+        co.style.transform = `translate(${x}px,${y}px)`; co.dataset.on = '1';
+        document.getElementById('callout-t').textContent = ['Membrane — hears', 'Lens — looks', 'Dial — acts'][a];
+      } else co.dataset.on = '0';
+    }
     // pointer vs scene
     let hitM = null, hitP = null;
     if (ptr.in && !dial.drag) { hitM = pick([membrane]); if (!hitM) hitP = pick([plinth]); }
-    const hov = hitM ? 1 : 0; spring(dent.hover, hov, 220, 18, dt);
+    const hov = hitM ? 1 : 0; if (hov && !state._h) audio.play('hoverDent', ptr.nx, ptr.ny); state._h = hov; spring(dent.hover, hov, 220, 18, dt);
     if (hitM) { const p = membrane.worldToLocal(hitM.point.clone()); dent.x = p.x; dent.z = p.z; }
     document.body.style.cursor = dial.drag ? 'grabbing' : (pick([outerRingMesh]) ? 'grab' : '');
     // membrane vertex dynamics (dent + damped ripples)
@@ -322,7 +350,7 @@ function frame(time) {
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
       const id = i * N + j; const x = (i - 6) * PITCH, z = (j - 6) * PITCH;
       let target = 0;
-      if (ph) { const d = Math.hypot(x - ph.x, z - ph.z); target += 0.004 * Math.max(0, 1 - d / 0.05) ** 2; }
+      if (ph) { const d = Math.hypot(x - ph.x, z - ph.z); target += 0.004 * Math.max(0, 1 - d / 0.05) ** 2; if (d < 0.02 && studState.lift[id] < 0.0008 && target > 0.0012) audio.play('pin', d / 0.05, ptr.nx, ptr.ny); }
       if (hitM) { const mp = hitM.point; const d = Math.hypot(x - mp.x, z - mp.z); target += 0.0015 * Math.max(0, 1 - d / 0.08) ** 2; }
       for (const r of ripples) { if (r.kind !== 'studs') continue; const d = Math.hypot(x - r.x, z - r.z); const front = r.t * 0.4; target += 0.0035 * Math.exp(-Math.pow((d - front) / 0.02, 2)) * Math.exp(-r.t / 0.9); }
       const a = 180 * (target - studState.lift[id]) - 12 * studState.vel[id]; studState.vel[id] += a * dt; studState.lift[id] += studState.vel[id] * dt;
@@ -343,11 +371,14 @@ function frame(time) {
       studGlow.geometry.attributes.position.needsUpdate = studGlow.geometry.attributes.aA.needsUpdate = true;
       const ip = iris.mesh.getWorldPosition(new THREE.Vector3()); irisGlow.geometry.attributes.position.array.set([ip.x, ip.y, ip.z]); irisGlow.geometry.attributes.position.needsUpdate = true;
       irisGlow.geometry.attributes.aA.array[0] = 0.35 + (mats.Iris.emissiveIntensity - 2.4) * 0.15; irisGlow.geometry.attributes.aA.needsUpdate = true; }
+    { const near = lenis.scroll > anchors[anchors.length - 1] - innerHeight * 0.6; if (near && !state._closed) { state._closed = true; audio.play('close'); } if (lenis.scroll < anchors[anchors.length - 1] - innerHeight * 1.5) state._closed = false; }
     // warm the key light towards the close
     key.color.set('#ffc48a').lerp(new THREE.Color('#ffb067'), THREE.MathUtils.clamp((lenis.scroll - anchors[anchors.length - 2]) / (innerHeight * 1.2), 0, 1));
   }
   const fs = h * renderer.getPixelRatio() * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / 2; studGlow.material.uniforms.uScale.value = irisGlow.material.uniforms.uScale.value = fs;
   renderer.render(scene, camera);
 }
-Object.assign(state,{scene,camera,renderer,core});
+Object.assign(state,{scene,camera,renderer,core,ptr,dent,dial,ripples,studState});
 renderer.setAnimationLoop(frame);
+
+document.querySelectorAll('.btn, .bar nav a').forEach((a) => a.addEventListener('click', () => audio.play('confirm')));
