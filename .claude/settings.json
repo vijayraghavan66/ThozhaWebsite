@@ -1,0 +1,15 @@
+{
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true,
+    "modern-web-guidance@googlechrome": true,
+    "threejs-webgl@claude-design-skillstack": true,
+    "gsap-scrolltrigger@claude-design-skillstack": true,
+    "react-three-fiber@claude-design-skillstack": true,
+    "blender-web-pipeline@claude-design-skillstack": true,
+    "web3d-integration-patterns@claude-design-skillstack": true,
+    "modern-web-design@claude-design-skillstack": true,
+    "react-spring-physics@claude-design-skillstack": true,
+    "locomotive-scroll@claude-design-skillstack": true,
+    "barba-js@claude-design-skillstack": true
+  }
+}
