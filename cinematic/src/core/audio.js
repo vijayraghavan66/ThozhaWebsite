@@ -31,10 +31,20 @@ export function createAudio() {
     noiseBuf = b;
   }
 
+  /* Per-scene SFX bus: one-shots route through the current scene bus; api.cut() fades it out (~120 ms) and
+     disconnects it, so rapid navigation/reversal never leaves stale sounds ringing. Ambient bed, score and
+     friction use bedOut() into a long-lived ducking bus, so dialogue sits ~8 dB above the music. */
+  let scene = null, duckG = null;
+  function sfxBus() { if (!scene) { scene = ctx.createGain(); scene.connect(bus); } return scene; }
+  api.cut = () => { if (!ctx || !scene) return; const old = scene; scene = null; old.gain.setTargetAtTime(0, ctx.currentTime, 0.04); setTimeout(() => old.disconnect(), 400); };
+  const duck = () => { if (!duckG) { duckG = ctx.createGain(); duckG.connect(bus); } return duckG; };
+  api.duck = (on) => { if (!ctx || !duckG) return; duckG.gain.setTargetAtTime(on ? 0.4 : 1, ctx.currentTime, on ? 0.08 : 0.5); };
+  function bedOut(px = 0, py = 0, pz = -1) { const p = ctx.createPanner(); p.panningModel = 'equalpower'; p.positionX.value = px; p.positionY.value = py; p.positionZ.value = pz; p.connect(duck()); return p; }
+
   /* spatial output: HRTF panner placed from normalized screen coords (x,y in -1..1) */
   function out(px = 0, py = 0, pz = -1) {
     const p = ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1; p.rolloffFactor = 0.5;
-    p.positionX.value = px * 1.6; p.positionY.value = py * 0.9; p.positionZ.value = pz; p.connect(bus); return p;
+    p.positionX.value = px * 1.6; p.positionY.value = py * 0.9; p.positionZ.value = pz; p.connect(sfxBus()); return p;
   }
   const env = (g, t, a, pk, d, s, r, hold = 0) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(pk, 0.0002), t + a); g.gain.exponentialRampToValueAtTime(Math.max(pk * s, 0.0002), t + a + d); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d + hold + r); return t + a + d + hold + r; };
   function osc(type, f, t, dur, dest, { f2, gain = 0.1, a = 0.005, d = 0.1, s = 0.3, r = 0.2, det = 0 } = {}) {
@@ -111,7 +121,7 @@ export function createAudio() {
 
   /* continuous layers: ambient bed (generative drone) + dial friction */
   function startAmbient() {
-    if (ambient) return; const t = ctx.currentTime; const g = ctx.createGain(); g.gain.value = 0; const o = out(0, 0, -2); g.connect(o);
+    if (ambient) return; const t = ctx.currentTime; const g = ctx.createGain(); g.gain.value = 0; const o = bedOut(0, 0, -2); g.connect(o);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.4; lp.connect(g);
     const nodes = [];
     [[D2, 0.5], [A2, 0.28], [D3, 0.22], [F3, 0.08]].forEach(([f, gn], i) => {
@@ -124,7 +134,7 @@ export function createAudio() {
   }
   let fric = null;
   api.friction = (speed) => { // 0..~6 rad/s
-    if (!ok()) return; if (!fric) { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out(0.2, 0, -1)); s.start(); fric = { g, f }; }
+    if (!ok()) return; if (!fric) { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(bedOut(0.2, 0, -1)); s.start(); fric = { g, f }; }
     const x = Math.min(1, Math.abs(speed) / 6); fric.g.gain.setTargetAtTime(x * 0.07, ctx.currentTime, 0.04); fric.f.frequency.setTargetAtTime(500 + x * 2600, ctx.currentTime, 0.05);
   };
 
@@ -140,7 +150,7 @@ export function createAudio() {
   const CHORDS = [[D3, F3, A3], [A2 * 1.335, C4 / 1.0, F3 * 1.0], [F3 / 1.0, A3, C4], [A2 * 1.0, D3 * 1.335, F3 * 1.122]];
   api.setScene = (intensity = 0.3, chord = 0) => {
     if (!ok()) return; const t = ctx.currentTime;
-    if (!score) { const g = ctx.createGain(); g.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.connect(g); g.connect(out(0, 0.2, -2.2));
+    if (!score) { const g = ctx.createGain(); g.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.connect(g); g.connect(bedOut(0, 0.2, -2.2));
       const vs = [0, 1, 2].map((i) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = (i - 1) * 7; const og = ctx.createGain(); og.gain.value = 0.02; o.connect(og); og.connect(lp); o.start(); return o; });
       score = { g, lp, vs }; }
     const c = CHORDS[chord % CHORDS.length]; score.vs.forEach((o, i) => o.frequency.setTargetAtTime(c[i], t, 1.2));

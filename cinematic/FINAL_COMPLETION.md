@@ -37,3 +37,9 @@ Status key: Pending · In progress · Implemented · Verified · Blocked.
 
 ## Next action
 Visually verify each authored hand-off (rows 17), then chapter art passes in story order (rows 3–14).
+
+## Update after 7c6eb24
+- Sound: per-scene SFX bus cut on chapter change (no stale sounds on reverse/rapid nav) - Implemented, not heard.
+- Sound: dialogue ducks music/ambience ~8 dB - Implemented, not heard.
+- Watch mode: per-chapter dwell times authored - Implemented; automated check passes (chapters 1-3 only).
+- All other items unchanged; see list above.

@@ -16,19 +16,19 @@ import * as c15 from './c15_finale.js';
 
 /* Chapter registry. assets: GLBs streamed ahead of time. intensity drives the score. */
 export const CHAPTERS = [
-  { id: 'title-chapter', nav: 'Thozha', build: c01.build, sound: 'open', intensity: 0.2 },
-  { id: 'computer', hand: { mode: 2, center: [0.5, 0.5], dur: 1.3 }, nav: 'Your computer', build: c02.build, assets: ['laptop', 'hall'], sound: 'transform', intensity: 0.3 },
+  { id: 'title-chapter', nav: 'Thozha', dwell: 5.5, build: c01.build, sound: 'open', intensity: 0.2 },
+  { id: 'computer', hand: { mode: 2, center: [0.5, 0.5], dur: 1.3 }, nav: 'Your computer', dwell: 4.8, build: c02.build, assets: ['laptop', 'hall'], sound: 'transform', intensity: 0.3 },
   { id: 'voice', hand: { mode: 0, center: [0.5, 0.42], dur: 1.0 }, nav: 'Speak naturally', build: c03.build, assets: ['laptop', 'hall', 'presenter_m'], sound: 'transform', intensity: 0.35 },
-  { id: 'understanding', hand: { mode: 1, travel: [0, 1], dur: 1.2 }, nav: 'Understanding', build: c04.build, assets: ['brain'], sound: 'transform', intensity: 0.55 },
+  { id: 'understanding', hand: { mode: 1, travel: [0, 1], dur: 1.2 }, nav: 'Understanding', dwell: 4.6, build: c04.build, assets: ['brain'], sound: 'transform', intensity: 0.55 },
   { id: 'routing', hand: { mode: 1, travel: [1, 0], dur: 1.1 }, nav: 'Routing', build: c05.build, sound: 'transform', intensity: 0.6 },
   { id: 'planning', hand: { mode: 0, center: [0.62, 0.5], dur: 1.0 }, nav: 'Planning', build: c06.build, sound: 'transform', intensity: 0.5 },
   { id: 'agents', hand: { mode: 1, travel: [1, 0.3], dur: 1.0 }, nav: 'Specialists', build: c07.build, sound: 'transform', intensity: 0.65 },
-  { id: 'heyclicky', hand: { mode: 2, center: [0.4, 0.5], dur: 1.1 }, nav: 'HeyClicky', build: c08.build, sound: 'transform', intensity: 0.5 },
-  { id: 'non-blocking', hand: { mode: 0, center: [0.4, 0.5], dur: 0.9 }, nav: 'Non-blocking', build: c09.build, sound: 'transform', intensity: 0.55 },
+  { id: 'heyclicky', hand: { mode: 2, center: [0.4, 0.5], dur: 1.1 }, nav: 'HeyClicky', dwell: 7, build: c08.build, sound: 'transform', intensity: 0.5 },
+  { id: 'non-blocking', hand: { mode: 0, center: [0.4, 0.5], dur: 0.9 }, nav: 'Non-blocking', dwell: 6, build: c09.build, sound: 'transform', intensity: 0.55 },
   { id: 'voices', hand: { mode: 2, center: [0.5, 0.45], dur: 1.1 }, nav: 'Voices', build: c10.build, assets: ['presenter_f', 'presenter_m'], sound: 'transform', intensity: 0.35 },
-  { id: 'companion', hand: { mode: 1, travel: [-1, 0.2], dur: 1.0 }, nav: 'Companion', build: c11.build, assets: ['phone'], sound: 'transform', intensity: 0.45 },
-  { id: 'verification', hand: { mode: 1, travel: [1, 0], dur: 1.0 }, nav: 'Verification', build: c12.build, sound: 'transform', intensity: 0.5 },
+  { id: 'companion', hand: { mode: 1, travel: [-1, 0.2], dur: 1.0 }, nav: 'Companion', dwell: 5.5, build: c11.build, assets: ['phone'], sound: 'transform', intensity: 0.45 },
+  { id: 'verification', hand: { mode: 1, travel: [1, 0], dur: 1.0 }, nav: 'Verification', dwell: 6, build: c12.build, sound: 'transform', intensity: 0.5 },
   { id: 'teach-mode', hand: { mode: 0, center: [0.5, 0.5], dur: 0.9 }, nav: 'Teach Mode', build: c13.build, sound: 'transform', intensity: 0.4 },
-  { id: 'more', hand: { mode: 2, center: [0.5, 0.5], dur: 0.9 }, nav: 'More', build: c14.build, sound: 'transform', intensity: 0.4 },
-  { id: 'finale', hand: { mode: 0, center: [0.5, 0.5], dur: 1.4 }, nav: 'Finale', build: c15.build, assets: ['laptop', 'brain', 'phone'], sound: 'transform', intensity: 0.8 },
+  { id: 'more', hand: { mode: 2, center: [0.5, 0.5], dur: 0.9 }, nav: 'More', dwell: 3.6, build: c14.build, sound: 'transform', intensity: 0.4 },
+  { id: 'finale', hand: { mode: 0, center: [0.5, 0.5], dur: 1.4 }, nav: 'Finale', dwell: 8, build: c15.build, assets: ['laptop', 'brain', 'phone'], sound: 'transform', intensity: 0.8 },
 ];

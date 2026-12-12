@@ -78,7 +78,7 @@ function setCaption() {
 }
 
 function enter(i, fromEnd) {
-  live.get(cur)?.exit?.(); speech.stop(); ctx.ui.replaceChildren(); ctx.live.textContent = '';
+  live.get(cur)?.exit?.(); speech.stop(); audio.cut?.(); ctx.ui.replaceChildren(); ctx.live.textContent = '';
   cur = i; stream(i); const b = live.get(i); step = fromEnd ? b.steps - 1 : 0; k = b.goals ? b.goals[step] : (fromEnd ? 1 : 0);
   if (!fromEnd) k = 0; tEnter = now(); b.enter?.({ fromEnd }); setCaption();
   audio.play(CHAPTERS[i].sound || 'beat'); audio.setScene?.(CHAPTERS[i].intensity ?? 0.3, i);
