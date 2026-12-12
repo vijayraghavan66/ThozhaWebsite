@@ -72,6 +72,60 @@ for o in desk:
                     mt.node_tree.links.new(src[0].from_socket, tint.inputs['A'])
                     mt.node_tree.links.new(tint.outputs['Result'], b.inputs['Base Color'])
 
+# Screen: replace the author's embedded image with the exported Thozha HUD (emissive)
+import os
+hud_path = os.path.abspath('assets-src/blender/hud_screen.png')
+for o in lap:
+    for slot in getattr(o, 'material_slots', []):
+        mt = slot.material
+        if mt and mt.name.startswith('Material.002') and mt.use_nodes:
+            nt2 = mt.node_tree
+            for nd in list(nt2.nodes):
+                if nd.type != 'OUTPUT_MATERIAL': nt2.nodes.remove(nd)
+            ti = nt2.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(hud_path)
+            em = nt2.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.6
+            nt2.links.new(ti.outputs['Color'], em.inputs['Color'])
+            nt2.links.new(em.outputs['Emission'], nt2.nodes['Material Output'].inputs['Surface'])
+
+# Desk top: raise roughness so the key light reads as a soft sheen, not a white streak
+for o in desk:
+    for slot in getattr(o, 'material_slots', []):
+        mt = slot.material
+        b = mt.node_tree.nodes.get('Principled BSDF') if mt and mt.use_nodes else None
+        if b:
+            rl = b.inputs['Roughness'].links
+            if rl:
+                mr = mt.node_tree.nodes.new('ShaderNodeMapRange')
+                mr.inputs['To Min'].default_value = 0.55; mr.inputs['To Max'].default_value = 0.9
+                mt.node_tree.links.new(rl[0].from_socket, mr.inputs['Value'])
+                mt.node_tree.links.new(mr.outputs['Result'], b.inputs['Roughness'])
+            else:
+                b.inputs['Roughness'].default_value = max(0.6, b.inputs['Roughness'].default_value)
+
+# Back set: dark lab wall with recessed light strips + volumetric haze for depth
+bpy.ops.mesh.primitive_plane_add(size=8, location=(off.x - 1.6, off.y + 2.2, dlo.z + 4), rotation=(math.radians(90), 0, math.radians(-18)))
+wall = bpy.context.active_object
+wm = bpy.data.materials.new('wall'); wm.use_nodes = True
+wm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.02, 0.022, 0.026, 1)
+wm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.7
+wall.data.materials.append(wm)
+sm = bpy.data.materials.new('strip'); sm.use_nodes = True
+sb = sm.node_tree.nodes['Principled BSDF']
+sb.inputs['Emission Color'].default_value = (0.35, 0.65, 1.0, 1); sb.inputs['Emission Strength'].default_value = 6
+for i in range(5):
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    st = bpy.context.active_object
+    st.scale = (0.02, 0.02, 1.6)
+    st.rotation_euler.z = math.radians(-18)
+    st.location = wall.location + Vector((math.cos(math.radians(-18)) * (i - 2) * 0.9, math.sin(math.radians(-18)) * (i - 2) * 0.9 - 0.05, -2.6))
+    st.data.materials.append(sm)
+vol = bpy.data.materials.new('haze'); vol.use_nodes = True
+vn = vol.node_tree; vn.nodes.remove(vn.nodes['Principled BSDF'])
+pv = vn.nodes.new('ShaderNodeVolumePrincipled'); pv.inputs['Density'].default_value = 0.035
+vn.links.new(pv.outputs['Volume'], vn.nodes['Material Output'].inputs['Volume'])
+bpy.ops.mesh.primitive_cube_add(size=7, location=(off.x, off.y, dlo.z + 3.4))
+haze = bpy.context.active_object; haze.data.materials.append(vol); haze.display_type = 'BOUNDS'
+
 # Floor with Poly Haven painted concrete
 bpy.ops.mesh.primitive_plane_add(size=12, location=(0, 0, dlo.z))
 floor = bpy.context.active_object
