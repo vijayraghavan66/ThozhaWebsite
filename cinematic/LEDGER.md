@@ -33,3 +33,9 @@ Contradictions with the brief (decided: show only what exists; label the rest "I
 - Browser pane fps 5-30 (Intel GPU). Not yet measured on NVIDIA.
 - Not yet run: independent visual-reviewer, mobile, reduced-motion, sound, pointer verification.
 - Ch3: transcript on screen only; no spoken audio sample yet.
+
+## 2026-12-12 — Owner rating 1/10; production method change
+- Published checkpoint: github.com/vijayraghavan66/ThozhaWebsite branch feature/cinematic-production, commit 4e8a2fe (source under cinematic/). main and all other branches/tags untouched, no force-push.
+- GPU: browser pane renders on Intel UHD (ANGLE D3D11). Scene is cheap (9 draw calls, ~46k tris), so slowness = Intel + RectAreaLights + physical materials. Edge is already set to High performance (NVIDIA) in Windows; Claude app is not. Must measure in Edge, not the pane.
+- Assets: Poly Haven has no modern laptop/phone/human (only a retro "classic_laptop"). Sketchfab/BlenderKit need the owner's login. Plan: hard-surface laptop and phone modelled in Blender (bevels, ports, keyboard, UV'd, Cycles-baked AO) -> GLB; characters via MakeHuman (CC0 output) or owner-supplied Sketchfab/Mixamo downloads; Khronos Sci-Fi/Damaged Helmet style PBR as material reference only.
+- Next: Blender laptop + Cycles reference render, title->laptop continuous camera sequence, Edge GPU frame-time measurement.
