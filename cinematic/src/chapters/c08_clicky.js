@@ -21,7 +21,11 @@ export function build(ctx) {
   const S = makeStage(ctx, { fog: 0.05 }); const { scene, camera } = S;
   const sim = { t0: -1, ghost: { x: 800, y: 450 }, gTarget: { x: 800, y: 450 }, ripple: [], calc: 0, display: '0', verify: 0, done: false, label: 'idle', owner: { x: 400, y: 600 }, i: 0 };
   const keys = {}; const kx = 980, ky = 300; ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '=', '+'].forEach((k, i) => (keys[k] = { x: kx + (i % 4) * 92 + 40, y: ky + Math.floor(i / 4) * 76 + 34 }));
-  const mon = slab(3.2, 1.8, W, (g, w, h, t) => {
+  const rasterWidth = ctx.quality() === 'high' ? 1280 : 960;
+  const mon = slab(3.2, 1.8, rasterWidth, (g, rasterW, rasterH, t) => {
+    // Keep hit testing in the same logical desktop space at both quality levels.
+    const w = W, h = H;
+    g.setTransform(rasterW / w, 0, 0, rasterH / h, 0, 0);
     // wallpaper
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#141a2a'); gr.addColorStop(1, '#0a0c12'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(146,170,255,.06)'; g.beginPath(); g.arc(w * 0.75, h * 0.2, 500, 0, 7); g.fill();
@@ -92,7 +96,8 @@ export function build(ctx) {
       ray.setFromCamera(new THREE.Vector2(pointer.rx, pointer.ry), camera); hits.length = 0; mon.screen.raycast(ray, hits);
       if (hits[0]) { const uv = hits[0].uv; sim.owner.x = uv.x * W; sim.owner.y = (1 - uv.y) * H; }
       // Rate-limit 2D painting and GPU texture uploads independently of the 3D camera.
-      const interval = 1 / (ctx.quality() === 'high' ? 30 : 24);
+      const moving = el < SCRIPT.at(-1)[0] || sim.ripple.length || Math.hypot(sim.ghost.x - sim.gTarget.x, sim.ghost.y - sim.gTarget.y) > 0.4;
+      const interval = 1 / (moving ? 24 : 16);
       if (lastDraw < 0 || t - lastDraw >= interval) { mon.draw(t); lastDraw = t; }
       mon.glow.intensity = 1.2;
       sx.t = pointer.x; const px = sx.step(dt);
