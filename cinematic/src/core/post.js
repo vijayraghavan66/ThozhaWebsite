@@ -36,8 +36,15 @@ const Grade = {
       col += uWarp * uWarp * vec3(0.55, 0.62, 0.8) * smoothstep(0.75, 0.0, r) * (uMode > 1.5 ? 0.2 : 0.6);
       // grade: lifted cool shadows, gentle warm highlights, vignette, fine grain (kept below visibility as noise)
       float l = dot(col, vec3(0.299, 0.587, 0.114));
-      col += uLift * (1. - smoothstep(0., 0.35, l));
-      col = mix(col, col * vec3(1.03, 1.0, 0.96), smoothstep(0.45, 1., l));
+      // filmic highlight shoulder: roll hot areas off instead of clipping to flat white
+      float sh = max(0., l - 0.72); col *= 1. - 0.55 * (sh / (sh + 0.35));
+      l = dot(col, vec3(0.299, 0.587, 0.114));
+      // split-tone: teal shadows, warm highlights; gentle S-curve for contrast
+      col += uLift * (1. - smoothstep(0., 0.35, l)) + vec3(-0.004, 0.008, 0.014) * (1. - smoothstep(0., 0.25, l));
+      col = mix(col, col * vec3(1.05, 1.0, 0.93), smoothstep(0.4, 0.95, l));
+      col = mix(col, col * col * (3. - 2. * col), 0.35);
+      // fine anamorphic-style horizontal flare from bright areas
+      col += vec3(0.5, 0.7, 1.) * 0.35 * smoothstep(0.78, 1., (texture2D(tDiffuse, vUv + vec2(0.012, 0.)).g + texture2D(tDiffuse, vUv - vec2(0.012, 0.)).g) * 0.5) * 0.12;
       col *= 1. - uVig * smoothstep(0.35, 0.95, r * 1.25);
       col += (h(vUv * uRes + fract(uTime) * 91.) - 0.5) * 0.012;
       gl_FragColor = vec4(col, 1.);
@@ -57,7 +64,7 @@ export function createPost(renderer) {
     setSize(w, h, dpr) { composer.setPixelRatio(dpr); composer.setSize(w, h); bloom.resolution.set(w * dpr / 2, h * dpr / 2); grade.uniforms.uRes.value.set(w * dpr, h * dpr); },
     render(scene, camera, opts = {}) {
       rp.scene = scene; rp.camera = camera;
-      bloom.strength = opts.bloom ?? 0.55; bloom.threshold = opts.threshold ?? 0.88; bloom.radius = opts.radius ?? 0.6; bloom.enabled = opts.bloom !== 0;
+      bloom.strength = (opts.bloom ?? 0.55) * 0.7; bloom.threshold = Math.min(0.97, (opts.threshold ?? 0.88) + 0.06); bloom.radius = opts.radius ?? 0.6; bloom.enabled = opts.bloom !== 0;
       composer.render();
     },
   };

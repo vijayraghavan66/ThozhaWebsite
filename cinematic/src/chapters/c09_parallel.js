@@ -21,7 +21,7 @@ export function build(ctx) {
   const ribbonU = { uT: { value: 0 }, uAmp: { value: 0 } };
   const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9, 300, 1), new THREE.ShaderMaterial({ uniforms: ribbonU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: 'uniform float uT,uAmp; varying vec2 vUv; void main(){ vUv=uv; vec3 p=position; float e=sin(uv.x*3.14159); p.y*= .05+uAmp*e*(.6+.4*sin(uv.x*60.-uT*8.)); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }',
-    fragmentShader: 'varying vec2 vUv; uniform float uAmp; void main(){ float a=(1.-abs(vUv.y-.5)*2.)*(.25+uAmp)*sin(vUv.x*3.14159); gl_FragColor=vec4(vec3(1.,.8,.55)*a,a); }' }));
+    fragmentShader: 'varying vec2 vUv; uniform float uAmp; void main(){ float a=(1.-abs(vUv.y-.5)*2.)*(.1+uAmp*.5)*sin(vUv.x*3.14159); gl_FragColor=vec4(vec3(1.,.8,.55)*a,a); }' }));
   ribbon.position.set(0, 1.55, 0.6); scene.add(ribbon);
   const bell = glowSprite('#73d4aa', 0.6, 0); scene.add(bell);
   const sx = new Spring(25, 9); let chatting = false, announced = [false, false];
@@ -29,7 +29,7 @@ export function build(ctx) {
   const ask = () => { clearTimeout(askTimer); chatting = true; ctx.speech.play('mid_talk', 'Owner · sample voice', () => ctx.speech.play('mid_answer', 'Thozha · sample voice', () => (chatting = false))); };
   return {
     steps: 2, goals: [0.5, 1], scene, camera, assets: [], kRate: 1.0,
-    post: { bloom: 0.75, threshold: 0.65, radius: 0.6 },
+    post: { bloom: 0.45, threshold: 0.8, radius: 0.5 },
     copy: [
       { title: 'Keep talking while it works.', text: 'Starting a task returns at once. The work continues on its own threads, two tasks at a time.', pos: 'topright', badge: 'Grounded in the background-task engine. Progress here is simulated.' },
       { title: 'Interrupt, steer or cancel.', text: 'Ask something else mid-task. When work finishes, Thozha tells you — without stopping the conversation.', pos: 'topright' },
