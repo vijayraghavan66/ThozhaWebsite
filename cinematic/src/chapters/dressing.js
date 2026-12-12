@@ -7,6 +7,16 @@ import { instanceGLB, preload } from '../core/assets.js';
    Props get a cool darkening grade so they sit in the night-time facility instead of reading as catalogue renders. */
 export const WORLD = 0.68;
 const GRADE = new THREE.Color(0.62, 0.66, 0.74);
+const CS_GEO = new THREE.PlaneGeometry(1, 1);
+let CS_MAT = null;
+function csMat() {
+  if (CS_MAT) return CS_MAT;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,0.78)'); r.addColorStop(0.5, 'rgba(0,0,0,0.38)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  CS_MAT = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  return CS_MAT;
+}
 
 export function dressProps(scene, ctx, layout, { anchor = new THREE.Vector3(), y = 0, scale = WORLD, grade = GRADE, env = 0.5, shadows = true } = {}) {
   const group = new THREE.Group(); group.position.copy(anchor); group.position.y = y; scene.add(group);
@@ -25,7 +35,17 @@ export function dressProps(scene, ctx, layout, { anchor = new THREE.Vector3(), y
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       mats.forEach((mt) => { if (mt.userData.graded) return; mt.userData.graded = true; mt.color && mt.color.multiply(grade); mt.envMapIntensity = env; });
     });
-    group.add(s); return s;
+    const b = new THREE.Box3().setFromObject(s); // s has no parent yet → box is in group-local space
+    group.add(s);
+    // Baked-style contact shadow: soft ambient-occlusion blob under floor-standing props grounds them in the set.
+    if (!(o.y > 0.05)) {
+      const sz = b.getSize(new THREE.Vector3());
+      const cs = new THREE.Mesh(CS_GEO, csMat()); cs.rotation.x = -Math.PI / 2;
+      cs.scale.set(sz.x * 1.5, sz.z * 1.5, 1);
+      cs.position.set((b.min.x + b.max.x) / 2, 0.004, (b.min.z + b.max.z) / 2); cs.renderOrder = 2;
+      group.add(cs);
+    }
+    return s;
   }).catch(() => null)));
   return { group, ready };
 }
@@ -89,6 +109,49 @@ export const KITS = {
     ['steel_frame_shelves_02', 5.0, -2.4, -0.3, { hero: false }], ['retro_multimeter', 5.0, -2.3, -0.3, { y: 0.95, hero: false }],
     ['power_box_01', -0.2, -3.2, 0, { y: 1.1, hero: false }], ['modular_electric_cables', 0.6, -3.3, 0, { y: 1.6, hero: false }],
     ['security_camera_01', 4.6, -2.9, -0.8, { y: 2.6, hero: false }], ['sc_cable_tray', 0.9, -1.6, 0, { y: 2.8, hero: false }],
+  ],
+  // c05 routing hall: the junction sits centre, iris right (x~3.7). Infrastructure lines the back wall so the
+  // light-pipes read as part of a working facility: racks + generator left, ducts/pipes high, crates as scale cues.
+  routing: [
+    ['sc_server_rack', -7.2, -7.6, 0.2, { hero: false }], ['sc_server_rack', -6.5, -7.8, 0.15, { hero: false }],
+    ['portable_generator', -4.6, -6.8, 0.4, { hero: false }], ['plastic_crate_01', -3.4, -7.4, -0.2, { hero: false }],
+    ['modular_industrial_pipes_01', 1.0, -8.6, 0, { y: 4.4, hero: false }], ['modular_airduct_rectangular_01', -2.5, -8.4, 0, { y: 5.2, hero: false }],
+    ['power_box_01', 6.4, -7.9, 0, { y: 1.2, hero: false }], ['utility_box_02', 7.4, -7.9, 0, { y: 1.0, hero: false }],
+  ],
+  // c06 planning room: desk at origin, lightbox wall behind (z -4). A designer's corner: armchair + side table
+  // left, plant and stool right, shelving against the wall — warm, lived-in, not a lab.
+  plan: [
+    ['modern_arm_chair_01', -2.6, -1.6, 0.6, { hero: false }], ['side_table_01', -1.9, -2.3, 0.3, { hero: false }],
+    ['potted_plant_02', 3.2, -3.3, 0, { hero: false }], ['metal_stool_02', 1.4, 0.9, 0.4, { hero: false }],
+    ['steel_frame_shelves_02', -3.9, -3.6, 0, { hero: false }], ['modern_ceiling_lamp_01', 2.4, -2.2, 0, { y: 3.3, hero: false }],
+  ],
+  // c07 agents floor: a wide ops floor. Rack banks at both flanks frame the agent pipes; hanging lamps give rhythm.
+  agents: [
+    ['sc_server_rack', -10.5, -7.5, 0.3, { hero: false }], ['sc_server_rack', -9.8, -7.7, 0.3, { hero: false }],
+    ['sc_server_rack', 9.8, -7.7, -0.3, { hero: false }], ['sc_server_rack', 10.5, -7.5, -0.3, { hero: false }],
+    ['sc_cable_tray', -6, -6.8, 0, { y: 3.6, hero: false }], ['sc_cable_tray', 6, -6.8, 0, { y: 3.6, hero: false }],
+    ['hanging_industrial_lamp', -4, -5.0, 0, { y: 4.2, hero: false }], ['hanging_industrial_lamp', 4, -5.0, 0, { y: 4.2, hero: false }],
+    ['industrial_storage_cart', -7.4, -5.6, 0.6, { hero: false }], ['worn_metal_rack', 7.6, -8.4, 0, { hero: false }],
+  ],
+  // c08 desk nook: wall at z -0.9. Only quiet, scale-giving objects so the calculator stays hero.
+  nook: [
+    ['drawer_cabinet', -1.55, -0.6, 0.1, { hero: false }], ['potted_plant_02', 1.6, -0.6, 0, { hero: false }],
+    ['industrial_wall_lamp', 1.2, -0.88, 0, { y: 1.9, hero: false }],
+  ],
+  // c11 companion desk: wall z -1.1. Personal desk: arm chair behind-right, lamp wall, toolbox on the side.
+  companion: [
+    ['metal_stool_02', -0.9, 0.5, 0.5, { hero: false }], ['side_table_01', 1.9, -0.6, 0, { hero: false }],
+    ['potted_plant_02', -2.2, -0.7, 0, { hero: false }], ['industrial_wall_lamp', -1.4, -1.08, 0, { y: 1.9, hero: false }],
+  ],
+  // c14 gallery: a curated exhibition; pedestals carry the hero objects, floods wash the rim.
+  gallery: [
+    ['sc_holo_pedestal', 0, -6.5, 0, { hero: false }],
+    ['flood_lights', -7.5, -7.0, 0.7, { hero: false }], ['flood_lights', 7.5, -7.0, -0.7, { hero: false }],
+  ],
+  // c15 finale stage: backstage machinery silhouettes behind the hero trio.
+  finale: [
+    ['sc_robot_arm', -5.2, -7.5, 0.6, { hero: false }], ['sc_robot_arm', 5.2, -7.5, -0.6, { hero: false }],
+    ['sc_server_rack', -7.6, -9.5, 0.2, { hero: false }], ['sc_server_rack', 7.6, -9.5, -0.2, { hero: false }],
   ],
   // c13 workshop: the recorder desk (x -1.5..1.3, y ~0.95). Craft bench left, tool wall behind, drill press right.
   workshop: [

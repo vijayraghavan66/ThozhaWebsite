@@ -1,3 +1,4 @@
+import { dressSet, KITS } from './dressing.js';
 import * as THREE from 'three';
 import { ease, easeIO, seg, lerp, clamp01, Spring, PAL, UI, rng, haze } from '../core/kit.js';
 import { loadSet, bindScreen, lightPipe, pathCurve, preload } from './env_c567.js';
@@ -62,7 +63,7 @@ export function build(ctx) {
   }
   const bind = {};
   loadSet('c07_set', { clone: ['bulb_', 'strip_', 'stack_', 'ring_gen'] }).then((set) => {
-    scene.add(set.root); S.set = set;
+    scene.add(set.root); S.set = set; dressSet(scene, ctx, set.root, KITS.agents);
     const sc = (n, px, asp, d, gain = 1) => (bind[n] = bindScreen(set.get('screen_' + n), px, asp, d, gain));
     sc('research', 1024, 1.1 / 0.68, D.research); sc('code', 1024, 1.36 / 0.82, D.code); sc('term', 1024, 0.78 / 0.48, D.term); sc('files', 640, 0.46 / 0.76, D.files);
     sc('verify', 1024, 1.36 / 0.82, D.verify); sc('scope', 512, 0.42 / 0.26, D.scope); sc('general', 1024, 1.3 / 0.78, D.general); sc('gwl', 512, 0.5 / 0.32, D.side, 0.7); sc('gwr', 512, 0.5 / 0.32, D.side, 0.7);

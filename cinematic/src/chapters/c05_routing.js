@@ -1,3 +1,4 @@
+import { dressSet, KITS } from './dressing.js';
 import * as THREE from 'three';
 import { ease, easeIO, seg, lerp, glowSprite, Spring, PAL, UI, haze } from '../core/kit.js';
 import { chips } from './ui.js';
@@ -54,7 +55,7 @@ export function build(ctx) {
       UI.font(g, 32, 600, true); g.fillStyle = done ? PAL.amber : PAL.green; const tag = done ? 'busy · next' : on ? 'running ✓' : ''; g.fillText(tag, W - 52 - g.measureText(tag).width - 6, y + 57); });
     UI.font(g, 28, 400); g.fillStyle = '#9aa3b5'; g.fillText('On quota or outage a rung rests and the next is tried.', 36, H - 22); };
   const setPromise = loadSet('c05_set', { clone: ['rung_', 'junc_ring', 'iris_ring', 'bulb_', 'beacon'] }).then(async (set) => {
-    scene.add(set.root); set.root.updateMatrixWorld(true); S.nodes = set.nodes;
+    scene.add(set.root); set.root.updateMatrixWorld(true); dressSet(scene, ctx, set.root, KITS.routing); S.nodes = set.nodes;
     const lay = await fetch('/models/c05_layout.json').then((r) => r.json()); S.layout = lay.layout;
     const tmpl = Object.values(set.nodes).filter((n) => n.isMesh && n.name.startsWith('baffle_'));
     const N = lay.layout.length;

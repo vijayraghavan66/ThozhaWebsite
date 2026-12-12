@@ -1,3 +1,4 @@
+import { dressSet, KITS } from './dressing.js';
 import * as THREE from 'three';
 import { ease, easeIO, seg, lerp, damp, Spring, PAL, beam, haze } from '../core/kit.js';
 import { makeLaptopModel } from './lab.js';
@@ -55,7 +56,7 @@ export function build(ctx) {
     fragmentShader: 'uniform vec3 uC; uniform float uI; varying vec2 vUv; void main(){ vec2 d=(vUv-vec2(.5,.45))*vec2(1.,1.35); float r=length(d); float a=smoothstep(.62,0.,r); a=a*a*(.55+.45*smoothstep(.5,0.,abs(vUv.y-.5))); gl_FragColor=vec4(uC*a*uI,a*uI); }' });
 
   loadSet('c15_stage', { gain: 1.35, env: 1.3 }).then((s) => {
-    set = s; Object.assign(N, s.nodes); scene.add(s.root); s.root.updateMatrixWorld(true);
+    set = s; Object.assign(N, s.nodes); scene.add(s.root); dressSet(scene, ctx, s.root, KITS.finale); s.root.updateMatrixWorld(true);
     N.backlight.material = glowMat; N.backlight.renderOrder = -1;
     // lamps: a spot light per can + faint shaft, aimed at the object each can is for
     const targets = ['anchor_brain', 'anchor_laptop', 'anchor_laptop', 'anchor_phone'];

@@ -1,3 +1,4 @@
+import { dressSet, KITS } from './dressing.js';
 import * as THREE from 'three';
 import { easeIO, seg, lerp, Spring, PAL, UI, surface, haze } from '../core/kit.js';
 import { chips } from './ui.js';
@@ -92,7 +93,7 @@ export function build(ctx) {
 
   const set = { ready: false, screen: null, bulb: null };
   loadSet('c08_desk', { lit: 1.05, propEnv: 0.55, bakedEnv: 0.5 }).then(({ root, nodes }) => {
-    scene.add(root); set.screen = nodes.Screen; bindScreen(nodes.Screen, disp.tex, 1.0);
+    scene.add(root); dressSet(scene, ctx, root, KITS.nook); set.screen = nodes.Screen; bindScreen(nodes.Screen, disp.tex, 1.0);
     if (nodes.lamp_bulb) { const p = worldPos(nodes.lamp_bulb); lampL.position.copy(p).add(new THREE.Vector3(0, -0.02, 0.01)); lampL.target.position.set(p.x - 0.12, 0.76, p.z + 0.12); lampP.position.copy(p); }
     set.ready = true;
   });

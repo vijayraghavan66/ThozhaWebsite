@@ -95,3 +95,9 @@ Reproduce with `npm run build`, `node scripts/mobile-check.mjs`, `node scripts/w
 - 14 more Poly Haven CC0 props fetched; new scripts/optimize-props.mjs (meshopt+webp+simplify); heavy props re-simplified at 0.3.
 - Tools: scripts/probe-hud.mjs, scripts/probe-children.mjs.
 - NEXT: KITS for c05/c06/c07/c08/c11/c14/c15 in dressing.js using new props (metal_stool_02, worn_metal_rack, hanging_industrial_lamp, plastic_crate_01, portable_generator, potted_plant_02, modern_arm_chair_01, side_table_01) + sc_holo_pedestal; wire via dressSet after each loadSet.
+
+## Session 7 (dressing pass)
+- Purpose-built kits for c05 routing, c06 plan, c07 agents, c08 nook, c11 companion, c14 gallery, c15 finale in src/chapters/dressing.js; wired into each chapter's set load.
+- Soft contact-shadow blobs under every floor-standing prop (shared texture/material).
+- Edge capture evidence/s7: all sampled windows p95 7.1-13.7 ms, 0 errors.
+- NEXT: review s7 shots for c05/c08/c11/c14 framing; download Poly Haven PBR floor/wall textures (fetch-polyhaven.mjs) and apply to c05/c07 floors; new Sculta parts (console, conduit junction); transition continuity pass.

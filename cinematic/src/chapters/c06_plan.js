@@ -1,3 +1,4 @@
+import { dressSet, KITS } from './dressing.js';
 import * as THREE from 'three';
 import { ease, easeIO, seg, lerp, clamp01, Spring, PAL, UI, haze } from '../core/kit.js';
 import { loadSet, bindScreen, preload } from './env_c567.js';
@@ -54,7 +55,7 @@ export function build(ctx) {
   const hz = { userData: { tick() {} } };
   const S = { ready: false, box: null, bulbs: [] };
   loadSet('c06_set', { clone: ['lamp_bulb', 'wall_strip', 'pend_strip_', 'lightbox'] }).then((set) => {
-    scene.add(set.root); S.box = bindScreen(set.get('lightbox'), 1024, (5.2 - 0.4) / (2.8 - 0.4), lightboxDraw, 0.5);
+    scene.add(set.root); dressSet(scene, ctx, set.root, KITS.plan); S.box = bindScreen(set.get('lightbox'), 1024, (5.2 - 0.4) / (2.8 - 0.4), lightboxDraw, 0.5);
     S.bulbs = [set.get('lamp_bulb'), set.get('wall_strip'), set.get('pend_strip_0'), set.get('pend_strip_1')]; S.ready = true;
   });
   // ---- cards

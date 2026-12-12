@@ -1,3 +1,4 @@
+import { dressSet, KITS } from './dressing.js';
 import * as THREE from 'three';
 import { easeIO, seg, lerp, Spring, PAL, UI, surface, haze, glowSprite } from '../core/kit.js';
 import { chips } from './ui.js';
@@ -87,7 +88,7 @@ export function build(ctx) {
 
   const set = { ready: false, n: null, q: {}, phoneQ: null };
   loadSet('c11_companion', { lit: 0.55, propEnv: 0.8, bakedEnv: 0.4, emitCap: 2 }).then(({ root, nodes }) => {
-    scene.add(root); set.n = nodes; bindScreen(nodes.Screen_P, phoneSurf.tex, 1.0); bindScreen(nodes.Screen_D, deskSurf.tex, 1.0);
+    scene.add(root); set.n = nodes; dressSet(scene, ctx, root, KITS.companion); bindScreen(nodes.Screen_P, phoneSurf.tex, 1.0); bindScreen(nodes.Screen_D, deskSurf.tex, 1.0);
     ['phone', 'Screen_P'].forEach((k2) => (set.q[k2] = { q: nodes[k2].quaternion.clone(), p: nodes[k2].position.clone(), s: nodes[k2].scale.clone() }));
     if (nodes.paperLamp) { nodes.paperLamp.material.emissiveIntensity = 2; lampL.position.copy(worldPos(nodes.paperLamp)); }
     set.ready = true;

@@ -1,3 +1,4 @@
+import { dressSet, KITS } from './dressing.js';
 import * as THREE from 'three';
 import { easeIO, seg, lerp, damp, Spring, PAL, UI, beam, haze } from '../core/kit.js';
 import { loadSet, glbScreen, screenBasic, col } from './env_common.js';
@@ -36,7 +37,7 @@ export function build(ctx) {
     const ok = isOk(c); const cy = H - 54; g.fillStyle = ok ? 'rgba(115,212,170,.16)' : 'rgba(232,189,131,.18)'; UI.rr(g, 28, cy - 38, W - 56, 62, 31); g.fill();
     g.fillStyle = ok ? '#73d4aa' : '#f0b45e'; g.beginPath(); g.arc(60, cy - 7, 11, 0, 7); g.fill(); UI.font(g, c.length > 26 ? 27 : 31, 600, true); g.fillStyle = ok ? '#8be8c0' : '#f6c27a'; g.fillText(c, 86, cy + 4); }));
   loadSet('c14_gallery', { gain: 2.2, env: 1.0 }).then((s) => {
-    set = s; Object.assign(N_, s.nodes); scene.add(s.root);
+    set = s; Object.assign(N_, s.nodes); scene.add(s.root); dressSet(scene, ctx, s.root, KITS.gallery);
     for (let i = 0; i < N; i++) {
       labels[i].force(0, false); N_['label_' + i].material = screenBasic(labels[i].tex, 0.95);
       const v = N_['vit_' + i]; v.material = new THREE.MeshPhysicalMaterial({ color: '#cfe0ff', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.1, envMapIntensity: 2.2, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03 }); v.renderOrder = 2;
