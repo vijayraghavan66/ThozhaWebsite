@@ -26,16 +26,23 @@ export function build(ctx) {
   let ready = false;
   const sx = new Spring(20, 8), sy = new Spring(20, 8);
   instanceGLB('brain').then(({ scene: b }) => {
-    let mesh = null; b.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
     b.updateMatrixWorld(true); /* the GLB is meshopt-quantized (normalized Int16 positions). Transforming in place clamps to [-1,1]
-       and tears the triangles, so dequantize to Float32 before applying the world matrix. */
-    const src = mesh.geometry, pa = src.attributes.position, fp = new Float32Array(pa.count * 3);
-    for (let i = 0; i < pa.count; i++) { fp[i * 3] = pa.getX(i); fp[i * 3 + 1] = pa.getY(i); fp[i * 3 + 2] = pa.getZ(i); }
-    let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(fp, 3)); if (src.index) geo.setIndex(src.index.clone());
-    geo.applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
+       and tears the triangles, so dequantize to Float32 (in world space) before merging.
+       The scan is 16 separate meshes (lobes, cerebellum, stem); previously only the first was used. */
+    const parts = []; b.traverse((o) => { if (o.isMesh) parts.push(o); });
+    const P = []; const v3 = new THREE.Vector3();
+    for (const mesh of parts) {
+      const src = mesh.geometry, pa = src.attributes.position, idx = src.index;
+      const n = idx ? idx.count : pa.count;
+      for (let i = 0; i < n; i++) { const vi = idx ? idx.getX(i) : i; v3.set(pa.getX(vi), pa.getY(vi), pa.getZ(vi)).applyMatrix4(mesh.matrixWorld); P.push(v3.x, v3.y, v3.z); }
+    }
+    let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    // weld split vertices (position-only, so mergeVertices can match) -> smooth shared normals instead of facets
+    geo.computeBoundingBox();
     const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = 2.2 / Math.max(...bb.getSize(new THREE.Vector3()).toArray());
     geo.translate(-c.x, -c.y, -c.z); geo.scale(s, s, s);
     // vertices are split per face in the optimised GLB -> recomputed normals were flat (faceted "low-poly" look). Weld first.
+    geo = mergeVertices(geo, 2e-4); // after normalising to 2.2 units, so the tolerance is scale-independent
     geo.computeVertexNormals();
     // orient: longest axis = front/back (z)
     const sz = new THREE.Box3().setFromBufferAttribute(geo.attributes.position).getSize(new THREE.Vector3()); if (sz.x > sz.z) geo.rotateY(Math.PI / 2);
@@ -44,12 +51,13 @@ export function build(ctx) {
       uniforms: U, transparent: true, depthWrite: false, side: THREE.FrontSide,
       vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vP=position; vec4 w=modelViewMatrix*vec4(position,1.); vec3 nn=normalMatrix*normal; vN=dot(nn,nn)>1e-12?normalize(nn):vec3(0.,0.,1.); vV=normalize(-w.xyz); gl_Position=projectionMatrix*w; }',
       fragmentShader: `uniform float uT; uniform float uAct[5]; uniform vec3 uCol[5]; uniform vec3 uCen[5]; uniform vec3 uFocus; varying vec3 vN; varying vec3 vV; varying vec3 vP;
-        void main(){ float f = 1. - abs(dot(vN, vV)); float rim = pow(f, 2.4);
+        void main(){ vec3 n = normalize(vN + vec3(1e-6)); float f = clamp(1. - abs(dot(n, normalize(vV))), 0., 1.); float rim = pow(f + 1e-5, 2.4);
           vec3 glow = vec3(0.); for (int i=0;i<5;i++){ float d = length(vP - uCen[i]); glow += uCol[i] * uAct[i] * exp(-d*d*3.5); }
           float m = exp(-pow(length(vP-uFocus),2.)*6.);
           vec3 col = vec3(.05,.06,.09) + rim * vec3(.45,.55,.9) * .6 + glow * (.25 + rim) + m * vec3(.3,.35,.6) * rim;
-          float spec = pow(max(0., dot(reflect(-vV, vN), normalize(vec3(.3,.8,.5)))), 60.) * .18;
-          gl_FragColor = vec4(col + spec, .18 + rim * .55 + length(glow) * .12); }`,
+          float spec = pow(max(1e-5, dot(reflect(-normalize(vV), n), normalize(vec3(.3,.8,.5)))), 60.) * .18;
+          vec4 o = vec4(col + spec, clamp(.18 + rim * .55 + length(glow) * .12, 0., 1.));
+          gl_FragColor = (o.r == o.r && o.a == o.a) ? o : vec4(0.); }`,
     }));
     /* the folded scan has many overlapping layers; a depth pre-pass means only the front-most tissue is
        shaded (measured: 140 ms -> ~7 ms per frame on GTX 1650 Ti). Axons render before the pre-pass. */
