@@ -48,6 +48,10 @@ Status key: Pending · In progress · Implemented · Verified · Blocked.
 
 Reproduce with `npm run build`, `node scripts/mobile-check.mjs`, `node scripts/watch-film.mjs evidence/watch-film --sound`, and `node scripts/watch-film.mjs evidence/final-check/perf --no-video --sound` against the local Vite server.
 
+## Update after 240602d
+- Score: generative arpeggio and sub pulse added (tempo and density follow chapter intensity, chord follows chapter, stops on mute) - Implemented, builds; **not heard by anyone**, row 22 stays Pending (no sectioned score, reverse handling not tested).
+- Not done this session: material/environment passes (rows 4, 6, 9-11, 14), authored camera hand-offs, facial visemes, full-trailer perf, independent review. No visual or audio work was reviewed.
+
 ## Update after 7c6eb24
 - Sound: per-scene SFX bus cut on chapter change (no stale sounds on reverse/rapid nav) - Implemented, not heard.
 - Sound: dialogue ducks music/ambience ~8 dB - Implemented, not heard.

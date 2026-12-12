@@ -144,7 +144,7 @@ export function createAudio() {
     master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(vol, ctx.currentTime, 0.05);
     api.sounds.open(); setTimeout(() => ctx && enabled && startAmbient(), 1800); api.onchange?.(true);
   };
-  api.disable = () => { if (!ctx) { enabled = false; localStorage.setItem('thozha-sound', 'off'); api.onchange?.(false); return; } enabled = false; localStorage.setItem('thozha-sound', 'off'); master.gain.setTargetAtTime(0, ctx.currentTime, 0.08); api.friction(0); api.onchange?.(false); };
+  api.disable = () => { if (!ctx) { enabled = false; localStorage.setItem('thozha-sound', 'off'); api.onchange?.(false); return; } enabled = false; localStorage.setItem('thozha-sound', 'off'); master.gain.setTargetAtTime(0, ctx.currentTime, 0.08); api.friction(0); api.stopScore(); api.onchange?.(false); };
   /* score: the ambient bed's brightness and an evolving chord pad follow the chapter's intensity (0..1) */
   let score = null;
   const CHORDS = [[D3, F3, A3], [A2 * 1.335, C4 / 1.0, F3 * 1.0], [F3 / 1.0, A3, C4], [A2 * 1.0, D3 * 1.335, F3 * 1.122]];
@@ -154,8 +154,24 @@ export function createAudio() {
       const vs = [0, 1, 2].map((i) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = (i - 1) * 7; const og = ctx.createGain(); og.gain.value = 0.02; o.connect(og); og.connect(lp); o.start(); return o; });
       score = { g, lp, vs }; }
     const c = CHORDS[chord % CHORDS.length]; score.vs.forEach((o, i) => o.frequency.setTargetAtTime(c[i], t, 1.2));
-    score.g.gain.setTargetAtTime(0.05 + intensity * 0.1, t, 1.5); score.lp.frequency.setTargetAtTime(400 + intensity * 1800, t, 1.5);
+    score.g.gain.setTargetAtTime(0.05 + intensity * 0.1, t, 1.5); score.lp.frequency.setTargetAtTime(400 + intensity * 1800, t, 1.5); arp.chord = c; arp.level = intensity; startArp();
   };
+  /* generative arpeggio + sub pulse: tempo/density rise with chapter intensity; scheduled ahead on the
+     audio clock, on the ducking music bus so dialogue stays clear. */
+  const arp = { chord: CHORDS[0], level: 0, step: 0, next: 0, timer: null };
+  function startArp() {
+    if (arp.timer) return; arp.next = ctx.currentTime + 0.1;
+    arp.timer = setInterval(() => {
+      if (!ok()) return; const beat = 0.5 - arp.level * 0.22;
+      while (arp.next < ctx.currentTime + 0.25) {
+        const t = arp.next, i = arp.step++, o = bedOut(((i % 4) - 1.5) * 0.4, 0.1, -1.6);
+        if (arp.level > 0.3) { const f = arp.chord[[0, 1, 2, 1][i % 4]] * (i % 8 > 3 ? 2 : 1); osc('triangle', f, t, 0.3, o, { gain: 0.012 + arp.level * 0.014, a: 0.004, d: 0.18, s: 0.1, r: 0.3 }); }
+        if (i % 4 === 0) osc('sine', arp.chord[0] / 2, t, 0.45, o, { f2: arp.chord[0] / 2.4, gain: 0.03 + arp.level * 0.05, a: 0.01, d: 0.25, s: 0.1, r: 0.2 });
+        arp.next += beat;
+      }
+    }, 100);
+  }
+  api.stopScore = () => { clearInterval(arp.timer); arp.timer = null; };
   /* voice lines play through an <audio> element routed into the same master bus (respects mute/volume) */
   api.voice = (url) => { if (!ok()) return null; const el = new Audio(url); el.crossOrigin = 'anonymous'; const src = ctx.createMediaElementSource(el); const g = ctx.createGain(); g.gain.value = 1.15; src.connect(g); g.connect(comp_bypass()); el.play().catch(() => {}); return el; };
   let _vb = null; const comp_bypass = () => { if (!_vb) { _vb = ctx.createGain(); _vb.connect(master); } return _vb; };
