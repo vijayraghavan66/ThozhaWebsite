@@ -25,5 +25,23 @@ Open each link signed in, click Download 3D model, choose **glTF (.glb/zip)**, s
 
 Facial blendshapes (lip-sync) on the presenter models are **unverified** until the files are inspected.
 
-## Attribution records (filled after download)
-_none yet_
+## Acquired and validated 2026-12-12 (files in assets_incoming/, not committed: 207 MB; re-fetch via the links above)
+All GLB headers valid, declared length = file length. Licences read from each file's embedded asset metadata. All CC-BY 4.0: attribution required, redistribution and modification allowed.
+
+| File | Author | Tris | Materials/Textures | Rig/anim | Notes |
+|---|---|---|---|---|---|
+| laptop_macbook13.glb | timblewee | 77k | 12 mats, 2 tex | 1 animation (3 channels, presumed lid; verify) | Apple look: re-skin/unbrand before use |
+| brain.glb | Versal | 37k | 3 mats, 0 tex | none | 16 meshes; needs anatomical lighting/material work |
+| phone_redmi9.glb | Miguel Adao (theauditor) | 4.9k | 4 mats, 12 tex | "Boxing" anim (unrelated to hinge) | Xiaomi branding on model |
+| female_carla.glb | Renderpeople | 20k | 1 mat, 2 tex (64 MB) | skinned, **no morph targets**, no anim | no lip-sync possible without separate face rig |
+| male_eric.glb | Renderpeople | 20.5k | 1 mat, 2 tex (37 MB) | skinned, **no morph targets**, no anim | same |
+| hall_scifi.glb | Seesha | 687k | 11 mats, 6 tex | none | needs decimation/instancing before web delivery |
+| facecap.glb | three.js examples (Face Cap) | n/a | n/a | 52 ARKit morph targets | **licence unverified: dev reference only, do not redistribute until confirmed** |
+
+Attribution lines (for the site credits page):
+- "Human Brain" by Versal, CC BY 4.0, sketchfab.com/3d-models/human-brain-49bcdf19c1904c76a456b31838b0d7ac
+- "Macbook Pro 13 inch 2020" by timblewee, CC BY 4.0, sketchfab.com/3d-models/macbook-pro-13-inch-2020-efab224280fd4c3993c808107f7c0b38
+- "Android Phone - Xiaomi Redmi 9" by Miguel Adao, CC BY 4.0, sketchfab.com/3d-models/android-phone-xiaomi-redmi-9-d7252504503247888784eed1af7f61b0
+- "Carla Rigged 001" and "Eric Rigged 001" by Renderpeople, CC BY 4.0
+- "Sci Fi Hallway FREE" by Seesha, CC BY 4.0, sketchfab.com/3d-models/sci-fi-hallway-free-44fd25310d2240908027390a078368e1
+- HDRIs: Poly Haven, CC0
