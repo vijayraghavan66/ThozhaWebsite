@@ -111,7 +111,7 @@ export function build(ctx) {
   return {
     steps: 2, goals: [0.4, 1], scene, camera, assets: [], kRate: 1.2,
     isReady: () => set.ready,
-    post: { bloom: 0.5, threshold: 0.85, radius: 0.55 },
+    post: { grade: { sh: [0.96, 0.97, 1.03], hi: [1.07, 1.0, 0.9], sat: 0.95, haze: [0.35, 0.28, 0.2] }, bloom: 0.5, threshold: 0.85, radius: 0.55 },
     copy: [
       { title: 'HeyClicky: you can see what it does.', text: 'When Thozha operates an app, a ghost cursor shows every real move and click — separate from your own pointer.', pos: 'topright', badge: 'Simulated desktop. It never controls your computer. In Thozha, physical acceptance of native clicks is still pending.' },
       { title: 'It checks the screen before it reports.', text: 'Clicks land on accessibility elements, not guessed coordinates, and the result is read back from the app.', pos: 'topright' },

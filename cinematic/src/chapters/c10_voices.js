@@ -39,7 +39,7 @@ export function build(ctx) {
   const sx = new Spring(20, 8);
   return {
     steps: 2, goals: [0.4, 1], scene, camera, assets: ['presenter_f', 'presenter_m', 'env_stage'], kRate: 1.1,
-    post: { bloom: 0.45, threshold: 0.85, radius: 0.5 },
+    post: { grade: { sh: [0.92, 0.97, 1.1], hi: [1.04, 1.0, 0.95], sat: 0.95, haze: [0.2, 0.3, 0.6] }, bloom: 0.45, threshold: 0.85, radius: 0.5 },
     isReady: () => !!people.f && !!people.m && set.ready,
     dispose: () => mirror.dispose?.(),
     copy: [

@@ -85,7 +85,7 @@ export function build(ctx) {
   let formed = false;
   return {
     steps: 2, scene, camera, assets: ['hall', 'laptop'], kRate: 1.4,
-    post: { bloom: 0.42, threshold: 0.8, radius: 0.4 },
+    post: { grade: { sh: [0.92, 0.97, 1.1], hi: [1.04, 1.0, 0.95], sat: 0.92, haze: [0.2, 0.3, 0.6] }, bloom: 0.42, threshold: 0.8, radius: 0.4 },
     isReady: () => built && lab.ready && !!lap,
     dispose: () => lab.floor?.dispose(),
     copy: [

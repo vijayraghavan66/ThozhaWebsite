@@ -73,7 +73,7 @@ export function build(ctx) {
   const colA = new THREE.Color(PAL.amber), colG = new THREE.Color(PAL.green), colB = new THREE.Color('#7f98ff');
   return {
     steps: 2, goals: [0.4, 1], scene, camera, assets: [], kRate: 1.3,
-    post: { bloom: 0.3, threshold: 0.92, radius: 0.35 },
+    post: { grade: { sh: [0.9, 1.0, 1.04], hi: [1.06, 1.0, 0.9], sat: 0.9, haze: [0.2, 0.35, 0.4] }, bloom: 0.3, threshold: 0.92, radius: 0.35 },
     isReady: () => S.ready,
     copy: [
       { title: 'Every word reaches Gemini Live first.', text: 'Conversation is answered right there, in real time, in a natural voice.', pos: 'left', badge: 'Grounded in the Thozha source: voice turns always run on Gemini Live.' },

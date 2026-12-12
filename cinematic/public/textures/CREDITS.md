@@ -1,0 +1,13 @@
+# PBR textures (CC0 1.0)
+
+- concrete_floor_02 — Poly Haven (CC0)
+- painted_concrete — Poly Haven (CC0)
+- metal_plate — Poly Haven (CC0)
+- rusty_metal_02 — Poly Haven (CC0)
+- corrugated_iron_02 — Poly Haven (CC0)
+- blue_metal_plate — Poly Haven (CC0)
+- MetalPlates006 — ambientCG (CC0)
+- Metal032 — ambientCG (CC0)
+- Tiles074 — ambientCG (CC0)
+- Concrete034 — ambientCG (CC0)
+- DiamondPlate001 — ambientCG (CC0)

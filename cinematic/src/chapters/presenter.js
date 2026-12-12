@@ -18,6 +18,16 @@ export async function makePresenter(which = 'm', { height = 1.75 } = {}) {
   const bind = {}; for (const k in bones) if (bones[k]) bind[k] = { q: bones[k].quaternion.clone(), p: bones[k].position.clone() };
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const m = o.material; m.envMapIntensity = 0.7; m.roughness = Math.max(0.55, m.roughness ?? 0.6); m.metalness = 0; } });
   root.updateMatrixWorld(true);
+  // skin: physical material with sheen (peach fuzz), faint clearcoat oil and a warm subsurface wrap at the terminator
+  root.traverse((o) => {
+    if (!o.isMesh || !/skin|body|face|head/i.test(o.material.name || o.name)) return;
+    const s = o.material, p = new THREE.MeshPhysicalMaterial();
+    THREE.MeshStandardMaterial.prototype.copy.call(p, s); p.defines = { STANDARD: '', PHYSICAL: '' };
+    Object.assign(p, { sheen: 0.35, sheenRoughness: 0.6, clearcoat: 0.06, clearcoatRoughness: 0.45, roughness: 0.58, envMapIntensity: 0.6 });
+    p.sheenColor = new THREE.Color('#ffd2bd');
+    p.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.11,.035,.02) * (1. - saturate(dot(normal, normalize(vViewPosition))));'); };
+    p.customProgramCacheKey = () => 'thozha-skin'; o.material = p;
+  });
   // authored visemes (shape keys exported as morph targets), if present
   const morph = { meshes: [] }; root.traverse((o) => { if (o.isMesh && o.morphTargetDictionary) { const d = o.morphTargetDictionary; if (d.jawOpen !== undefined) morph.meshes.push(o); } });
   const hasMorph = morph.meshes.length > 0;

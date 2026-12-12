@@ -95,7 +95,7 @@ export function build(ctx) {
   const sx = new Spring(20, 8), sy = new Spring(20, 8); let closed = false; const tmpA = new THREE.Vector3();
   return {
     steps: 2, goals: [0.4, 1], scene, camera, assets: ['c15_stage', 'c15_brain', 'laptop', 'phone'], kRate: 0.9,
-    post: { bloom: 0.22, threshold: 0.96, radius: 0.3 },
+    post: { grade: { sh: [0.94, 0.96, 1.06], hi: [1.09, 1.01, 0.88], sat: 1.0, haze: [0.5, 0.35, 0.2] }, bloom: 0.22, threshold: 0.96, radius: 0.3 },
     isReady: () => (st.ready || st.failed) && !!objs.lap && !!objs.brain && !!objs.phone,
     copy: [
       { title: 'One assistant. Your computer, your voice, your phone.', text: 'It listens, understands, plans, works in the background, shows what it does, asks before anything irreversible, and checks its work.', pos: 'left' },

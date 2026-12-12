@@ -102,7 +102,7 @@ export function build(ctx) {
   return {
     steps: 3, goals: [0.25, 0.65, 1], scene, camera, assets: ['phone'], kRate: 1.2,
     isReady: () => set.ready,
-    post: { bloom: 0.35, threshold: 0.9, radius: 0.5 },
+    post: { grade: { sh: [0.95, 0.95, 1.05], hi: [1.08, 0.99, 0.88], sat: 0.95, haze: [0.4, 0.25, 0.25] }, bloom: 0.35, threshold: 0.9, radius: 0.5 },
     copy: [
       { title: 'Your phone becomes a companion.', text: 'Pair it once, then follow tasks and their progress from anywhere in the house.', pos: 'left', badge: 'Illustrative phone interface. Thozha’s companion transport exists; physical device pairing is not yet accepted.' },
       { title: 'Irreversible actions ask first.', text: 'Shutting down, restarting or closing everything waits for a human. The model cannot press Confirm for you.', pos: 'left' },

@@ -52,7 +52,7 @@ export function build(ctx) {
     T.textContent = a; X.textContent = b; if (B) { B.hidden = false; B.textContent = c; } ctx.live.textContent = `${a}. ${b} Status: ${c}.`; };
   return {
     steps: 2, goals: [0.3, 1], scene, camera, assets: ['c14_gallery'], kRate: 0.7,
-    post: { bloom: 0.25, threshold: 0.94, radius: 0.35 },
+    post: { grade: { sh: [0.94, 0.98, 1.05], hi: [1.03, 1.0, 0.97], sat: 0.9, haze: [0.25, 0.3, 0.4] }, bloom: 0.25, threshold: 0.94, radius: 0.35 },
     isReady: () => st.ready || st.failed, copy: copyRef,
     enter({ fromEnd } = {}) { ctx.ui.replaceChildren(); st.idx = -1; st.t0 = null; st.fromEnd = !!fromEnd; },
     update({ t: tAbs, dt, step, pointer, exit }) {

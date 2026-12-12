@@ -101,3 +101,11 @@ Reproduce with `npm run build`, `node scripts/mobile-check.mjs`, `node scripts/w
 - Soft contact-shadow blobs under every floor-standing prop (shared texture/material).
 - Edge capture evidence/s7: all sampled windows p95 7.1-13.7 ms, 0 errors.
 - NEXT: review s7 shots for c05/c08/c11/c14 framing; download Poly Haven PBR floor/wall textures (fetch-polyhaven.mjs) and apply to c05/c07 floors; new Sculta parts (console, conduit junction); transition continuity pass.
+
+## Realism pass (after e1a26c6)
+- 11 CC0 PBR sets (Poly Haven + ambientCG) in public/textures via scripts/fetch-textures.mjs; applyPBR()/pbrMaterial() in src/core/kit.js.
+- Applied: studio floors (concrete_floor_02), hall resin floor (Concrete034), hall metal (MetalPlates006), painted metal (painted_concrete).
+- Per-chapter split-tone grade (post opts.grade), blended across transitions in renderPair.
+- c04: soma firing nodes + dendrite cores. Presenter skin: physical sheen/clearcoat/warm wrap.
+- Verified Edge GTX 1650 Ti: 0 errors, p95 7-10 ms (ch6 s1 15.5). Evidence: evidence/s8, s8b.
+- NEXT: Blender lightmap bake (uv1 + lightMap) for hall and c05/c07/c13 sets; PBR on Sculta GLBs; cut ch3 left flare (bright sprite near presenter hand); c04 brain still overbright (lower ribbon gain); camera hand-off matching in main.js.

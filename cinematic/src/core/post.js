@@ -13,7 +13,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
    Transition types: 0 crossfade (reduced motion) 1 aperture match-cut 2 light sweep 3 rack focus 4 whip pan
    5 luminance key 6 hex shutter 7 glitch scan 8 round iris/lens 9 dolly dissolve. */
 const FRAG = /* glsl */`
-  uniform sampler2D tA, tB; uniform float uTime, uU, uType, uVig; uniform vec2 uCenter, uRes, uTravel; uniform vec3 uLift; varying vec2 vUv;
+  uniform sampler2D tA, tB; uniform float uTime, uU, uType, uVig; uniform vec2 uCenter, uRes, uTravel; uniform vec3 uLift, uShadowTint, uHiTint, uHaze; uniform float uSat; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
   vec3 a1(vec2 uv){ return texture2D(tA, uv).rgb; }
   vec3 b1(vec2 uv){ return texture2D(tB, uv).rgb; }
@@ -130,6 +130,11 @@ const FRAG = /* glsl */`
     l = lum(col);
     col += uLift * (1. - smoothstep(0., 0.35, l)) + vec3(-0.004, 0.008, 0.014) * (1. - smoothstep(0., 0.25, l));
     col = mix(col, col * vec3(1.05, 1.0, 0.93), smoothstep(0.4, 0.95, l));
+    // per-environment split-tone (lerped across hand-offs so the whole film shares one continuous grade)
+    l = lum(col);
+    col *= mix(uShadowTint, uHiTint, smoothstep(0.05, 0.6, l));
+    col = mix(vec3(lum(col)), col, uSat);
+    col += uHaze * (1. - exp(-r0 * 1.2)) * 0.04;
     col = mix(col, col * col * (3. - 2. * col), 0.35);
     col += vec3(0.5, 0.7, 1.) * 0.35 * smoothstep(0.78, 1., (a1(uv + vec2(0.012, 0.)).g + a1(uv - vec2(0.012, 0.)).g) * 0.5) * 0.12 * (uType < -0.5 ? 1. : 0.);
     col *= 1. - uVig * smoothstep(0.35, 0.95, r0 * 1.25);
@@ -153,6 +158,7 @@ export function createPost(renderer) {
     uniforms: {
       tA: { value: null }, tB: { value: null }, uTime: { value: 0 }, uU: { value: 0 }, uType: { value: -1 }, uVig: { value: 0.32 },
       uTravel: { value: new THREE.Vector2(1, 0) }, uCenter: { value: new THREE.Vector2(0.5, 0.5) }, uRes: { value: new THREE.Vector2(1, 1) }, uLift: { value: new THREE.Vector3(0.0, 0.004, 0.012) },
+      uShadowTint: { value: new THREE.Vector3(1, 1, 1) }, uHiTint: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uHaze: { value: new THREE.Vector3(0, 0, 0) },
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: FRAG,
   });
@@ -163,18 +169,26 @@ export function createPost(renderer) {
     c.composer.render();
   };
   const present = () => { renderer.setRenderTarget(null); quad.render(renderer); };
+  /* opts.grade = { sh:[r,g,b], hi:[r,g,b], sat, haze:[r,g,b] } per environment; pairs blend by u so hand-offs carry the grade */
+  const G0 = { sh: [1, 1, 1], hi: [1, 1, 1], sat: 1, haze: [0, 0, 0] };
+  const setGrade = (a = G0, b = a, u = 0) => {
+    a = { ...G0, ...a }; b = { ...G0, ...b }; const L = (x, y) => x + (y - x) * u;
+    U.uShadowTint.value.set(L(a.sh[0], b.sh[0]), L(a.sh[1], b.sh[1]), L(a.sh[2], b.sh[2]));
+    U.uHiTint.value.set(L(a.hi[0], b.hi[0]), L(a.hi[1], b.hi[1]), L(a.hi[2], b.hi[2]));
+    U.uHaze.value.set(L(a.haze[0], b.haze[0]), L(a.haze[1], b.haze[1]), L(a.haze[2], b.haze[2])); U.uSat.value = L(a.sat, b.sat);
+  };
   return {
     U, bloom: chains[0].bloom,
     setSize(w, h, dpr) { W = w; H = h; DPR = dpr; chains.forEach(sizeChain); U.uRes.value.set(w * dpr, h * dpr); },
     render(scene, camera, opts) {
-      U.uType.value = -1; draw(chains[0], scene, camera, opts); U.tA.value = chains[0].composer.readBuffer.texture; present();
+      U.uType.value = -1; setGrade(opts?.grade); draw(chains[0], scene, camera, opts); U.tA.value = chains[0].composer.readBuffer.texture; present();
     },
     /* early/late = { scene, camera, opts } for the earlier / later chapter of the pair; u = forward progress */
     renderPair(early, late, type, u) {
       if (!chains[1]) { chains[1] = makeChain(); sizeChain(chains[1]); }
       draw(chains[0], early.scene, early.camera, early.opts); draw(chains[1], late.scene, late.camera, late.opts);
       U.tA.value = chains[0].composer.readBuffer.texture; U.tB.value = chains[1].composer.readBuffer.texture;
-      U.uType.value = type; U.uU.value = u; present();
+      setGrade(early.opts?.grade, late.opts?.grade, u); U.uType.value = type; U.uU.value = u; present();
     },
   };
 }

@@ -28,7 +28,7 @@ export function build(ctx) {
   const V = { p: new THREE.Vector3(), l: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
   return {
     steps: 3, goals: [0.32, 0.66, 1], scene, camera, assets: ['laptop', 'hall'], kRate: 1.25,
-    post: { bloom: 0.7, threshold: 0.75, radius: 0.6 },
+    post: { grade: { sh: [0.92, 0.97, 1.1], hi: [1.05, 1.0, 0.94], sat: 0.95, haze: [0.2, 0.3, 0.6] }, bloom: 0.7, threshold: 0.75, radius: 0.6 },
     isReady: () => !!lap && lab.ready,
     dispose: () => lab.floor?.dispose(),
     copy: [

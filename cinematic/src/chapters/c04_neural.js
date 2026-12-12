@@ -153,6 +153,22 @@ export function build(ctx) {
       fragmentShader: 'varying vec3 vC; varying float vA; varying float vE; void main(){ float e = 1. - abs(vE); float a = vA * e * e; gl_FragColor = vec4(vC * a * 1.5, a); }',
     }));
     ribbons.frustumCulled = false; ribbons.renderOrder = 0; world.add(ribbons);
+    // ---- synaptic somas: one soft node per dendritic root, firing in stage colour with travelling bursts ----
+    {
+      const sp = new Float32Array(roots.length * 3), sa = new Float32Array(roots.length * 2);
+      roots.forEach((r, i) => { sp.set([r.x, r.y, r.z], i * 3); sa.set([nearestStage(r), R()], i * 2); });
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('aS', new THREE.BufferAttribute(sa, 2));
+      const somas = new THREE.Points(sg, new THREE.ShaderMaterial({
+        uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `uniform float uT, uGrow; uniform float uAct[5]; uniform vec3 uCol[5]; attribute vec2 aS; varying vec3 vC; varying float vA;
+          void main(){ int s = int(aS.x + .5); float act = 0.; vec3 col = vec3(.5,.6,1.); for (int i=0;i<5;i++){ if (i==s){ act = uAct[i]; col = uCol[i]; } }
+            float fire = pow(max(0., sin(uT * (1.1 + 2.4 * act) + aS.y * 40.)), 18.);
+            vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = (1.6 + 5. * fire * (.3 + act)) * 30. / -mv.z * smoothstep(.1, .5, uGrow);
+            vC = mix(vec3(.45,.55,.95), col, .3 + .7 * act); vC = mix(vC, vec3(1.), fire * .5); vA = (.04 + .06 * act + fire * (.25 + .5 * act)) * .6; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: 'varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - .5); float a = (exp(-d * d * 40.) + .25 * exp(-d * d * 8.)) * vA; gl_FragColor = vec4(vC * a, a); }',
+      }));
+      somas.frustumCulled = false; somas.renderOrder = 1; world.add(somas);
+    }
     // somata at the roots
     const sg = new THREE.IcosahedronGeometry(0.0055, 1), som = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ color: '#a9bcff', toneMapped: false, transparent: true, opacity: 0.8 }), roots.length);
     const m4 = new THREE.Matrix4(); roots.forEach((v, i) => { const k = 0.6 + R() * 0.9; m4.makeScale(k, k, k).setPosition(v); som.setMatrixAt(i, m4); }); som.renderOrder = 0; world.add(som);
@@ -171,7 +187,7 @@ export function build(ctx) {
   return {
     steps: 5, scene, camera, assets: ['brain-refined', 'env_chamber'], kRate: 1.3, STAGES,
     dispose: () => { disposed = true; mirror.dispose?.(); },
-    post: { bloom: 0.7, threshold: 0.55, radius: 0.6 },
+    post: { grade: { sh: [0.98, 0.92, 1.12], hi: [0.98, 1.02, 1.06], sat: 1.05, haze: [0.35, 0.2, 0.7] }, bloom: 0.7, threshold: 0.55, radius: 0.6 },
     isReady: () => ready && chamber.ready,
     copy: STAGES.map((s, i) => ({ title: s.name + '.', text: [
       'The voice arrives as audio. Gemini Live turns it into words while you are still speaking.',

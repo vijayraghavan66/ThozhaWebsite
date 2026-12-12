@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { instanceGLB } from '../core/assets.js';
-import { roughTex, rng } from '../core/kit.js';
+import { roughTex, rng, applyPBR, ensureUV1 } from '../core/kit.js';
 
 /* Shared environment kit for the Thozha facility (chapters 1-3 and the dark chamber of chapter 4).
    - makeHall: the downloaded Sci-Fi Hallway (CC BY, Seesha), decimated to 67k tris in Blender
@@ -30,8 +30,8 @@ export function makeHall(scene, ctx, { lights = 7, lightIntensity = 1.5, lightCo
         }; m.customProgramCacheKey = () => 'thozha-hall-strip';
         const p = o.geometry.attributes.position, v = new THREE.Vector3(); o.updateWorldMatrix(true, false);
         for (let i = 0; i < p.count; i += 3) stripPts.push(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).clone());
-      } else if (n.startsWith('1Metal.')) { m.color.set('#232831'); m.metalness = 0.8; m.roughness = 0.62; m.roughnessMap = roughTex(); }
-      else if (n.startsWith('1Metal_painted')) { m.color.set('#12151b'); m.roughness = 0.58; }
+      } else if (n.startsWith('1Metal.')) { m.color.set('#232831'); m.metalness = 0.8; m.roughness = 0.62; if (o.geometry.attributes.uv) applyPBR(m, 'MetalPlates006', { repeat: 3, tint: '#5a6270', normal: 0.8, skip: 'rough' }); else m.roughnessMap = roughTex(); }
+      else if (n.startsWith('1Metal_painted')) { m.color.set('#12151b'); m.roughness = 0.58; if (o.geometry.attributes.uv) applyPBR(m, 'painted_concrete', { repeat: 2, tint: '#3a404c', normal: 0.6, rough: 0.7, skip: 'ao' }); }
       else if (n.startsWith('1Plastic')) { m.color.set('#2a2722'); m.roughness = 0.55; }
       else if (n.startsWith('1Glass')) { m.color.set('#0a1222'); m.roughness = 0.08; m.metalness = 0.9; }
       else if (n.startsWith('1Rubber')) { m.color.set('#050506'); }
@@ -80,6 +80,7 @@ export function mirrorFloor(scene, ctx, { y = FLOOR_Y, size = 30, tint = '#9db0f
   const grp = new THREE.Group();
   const t = roughTex().clone(); t.repeat.set(1, 1); t.needsUpdate = true;
   const baseM = new THREE.Mesh(new THREE.CircleGeometry(size, 48), new THREE.MeshPhysicalMaterial({ color: base, metalness: 0.2, roughness: 0.5, roughnessMap: roughTex(), clearcoat: 0.3, clearcoatRoughness: 0.35, envMapIntensity: 0.1 }));
+  applyPBR(baseM.material, 'Concrete034', { repeat: Math.round(size * 1.2), tint: new THREE.Color(base).multiplyScalar(3), normal: 0.7, skip: 'rough' }); ensureUV1(baseM.geometry);
   baseM.rotation.x = -Math.PI / 2; baseM.position.y = y - 0.003; baseM.receiveShadow = true; grp.add(baseM);
   let refl = null;
   if (ctx.quality() === 'high') {

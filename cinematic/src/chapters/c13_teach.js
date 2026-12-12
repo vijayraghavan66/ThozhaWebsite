@@ -67,7 +67,7 @@ export function build(ctx) {
   const tilePos = (i) => new THREE.Vector3(i * 0.34, 0, 0);
   return {
     steps: 2, goals: [0.6, 1], scene, camera, assets: ['c13_workshop'], kRate: 0.45,
-    post: { bloom: 0.25, threshold: 0.94, radius: 0.35 },
+    post: { grade: { sh: [0.95, 0.97, 1.02], hi: [1.08, 1.0, 0.88], sat: 0.92, haze: [0.4, 0.3, 0.2] }, bloom: 0.25, threshold: 0.94, radius: 0.35 },
     isReady: () => st.ready || st.failed,
     copy: [
       { title: 'Teach Mode: show it once.', text: 'With your explicit permission, Thozha observes which apps you use during a short, time-limited session.', pos: 'left', badge: 'Experimental: implemented in source, physical acceptance pending. This scene is illustrative.' },

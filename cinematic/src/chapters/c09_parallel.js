@@ -93,7 +93,7 @@ export function build(ctx) {
   return {
     steps: 2, goals: [0.5, 1], scene, camera, assets: [], kRate: 1.0,
     isReady: () => set.ready,
-    post: { bloom: 0.35, threshold: 0.9, radius: 0.5 },
+    post: { grade: { sh: [0.9, 0.99, 1.08], hi: [1.0, 1.01, 1.02], sat: 0.92, haze: [0.15, 0.3, 0.55] }, bloom: 0.35, threshold: 0.9, radius: 0.5 },
     copy: [
       { title: 'Keep talking while it works.', text: 'Starting a task returns at once. The work continues on its own threads, two tasks at a time.', pos: 'topright', badge: 'Grounded in the background-task engine. Progress here is simulated.' },
       { title: 'Interrupt, steer or cancel.', text: 'Ask something else mid-task. When work finishes, Thozha tells you — without stopping the conversation.', pos: 'topright' },

@@ -74,7 +74,7 @@ export function build(ctx) {
   let lastPhase = -1, lastDraw = -1, lastTyped = 0; const tv = new THREE.Vector3();
   return {
     steps: 3, goals: [0.33, 0.66, 1], scene, camera, assets: [], kRate: 0.9,
-    post: { bloom: 0.2, threshold: 0.95, radius: 0.35 },
+    post: { grade: { sh: [0.9, 1.0, 1.05], hi: [1.04, 1.0, 0.93], sat: 0.9, haze: [0.15, 0.35, 0.45] }, bloom: 0.2, threshold: 0.95, radius: 0.35 },
     isReady: () => S.ready,
     copy: [
       { title: 'Thozha delegates to specialists.', text: 'A researcher gathers sources and checks every quote against the page it came from.', pos: 'topright', badge: 'Recreated from a recorded run of the real assistant: researcher → coder → verifier.' },

@@ -39,11 +39,43 @@ export function roughTex() {
   _rough = new THREE.CanvasTexture(c); _rough.wrapS = _rough.wrapT = THREE.RepeatWrapping; _rough.userData.shared = true; return _rough;
 }
 
+/* CC0 PBR sets in public/textures/<id>/ (scripts/fetch-textures.mjs). Cached per id+repeat; maps load async so a
+   material is usable immediately. Uses world-scale tiling via repeat; ao needs uv1 (copied from uv when absent). */
+const _pbrTex = new Map(); const _texL = new THREE.TextureLoader();
+const PBR_MAPS = { albedo: 'map', normal: 'normalMap', rough: 'roughnessMap', metal: 'metalnessMap', ao: 'aoMap' };
+export const PBR_HAS = {
+  concrete_floor_02: 'albedo normal rough ao', painted_concrete: 'albedo normal rough ao', metal_plate: 'albedo normal rough ao metal',
+  rusty_metal_02: 'albedo normal rough ao', corrugated_iron_02: 'albedo normal rough ao metal', blue_metal_plate: 'albedo normal rough ao',
+  MetalPlates006: 'albedo normal rough metal', Metal032: 'albedo normal rough metal', Tiles074: 'albedo normal rough', Concrete034: 'albedo normal rough', DiamondPlate001: 'albedo normal rough metal',
+};
+function pbrTex(id, k, repeat) {
+  const key = `${id}/${k}/${repeat}`; if (_pbrTex.has(key)) return _pbrTex.get(key);
+  const t = _texL.load(`${import.meta.env.BASE_URL}textures/${id}/${k}.jpg`);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.anisotropy = 8; t.userData.shared = true;
+  if (k === 'albedo') t.colorSpace = THREE.SRGBColorSpace;
+  _pbrTex.set(key, t); return t;
+}
+/* Apply a PBR set to an existing MeshStandard/Physical material. tint multiplies albedo (keeps the night grade). */
+export function applyPBR(mat, id, { repeat = 2, tint, normal = 1, rough, metal, ao = 1, skip = '' } = {}) {
+  const has = (PBR_HAS[id] || '').split(' ');
+  for (const k of has) { if (skip.includes(k)) continue; mat[PBR_MAPS[k]] = pbrTex(id, k, repeat); }
+  if (tint) mat.color.set(tint);
+  mat.normalScale?.set(normal, normal); mat.aoMapIntensity = ao;
+  if (rough !== undefined) mat.roughness = rough; else if (has.includes('rough')) mat.roughness = 1;
+  if (metal !== undefined) mat.metalness = metal; else if (has.includes('metal')) mat.metalness = 1;
+  mat.needsUpdate = true; return mat;
+}
+export function ensureUV1(geo) { if (geo.attributes.uv && !geo.attributes.uv1) geo.setAttribute('uv1', geo.attributes.uv); return geo; }
+export function pbrMaterial(id, opts = {}) { return applyPBR(new THREE.MeshStandardMaterial(), id, opts); }
+
 /* Dark polished studio floor with smudged roughness so reflections break up like real stone/resin */
 export function studioFloor(y = 0, size = 40, color = '#0a0c10', rough = 0.38, repeat = 6) {
   const t = roughTex().clone(); t.repeat.set(repeat, repeat); t.needsUpdate = true;
   const m = new THREE.Mesh(new THREE.CircleGeometry(size, 64), new THREE.MeshPhysicalMaterial({ color, metalness: 0.1, roughness: Math.max(rough, 0.55), roughnessMap: t, clearcoat: 0.08, clearcoatRoughness: 0.5, envMapIntensity: 0.04, specularIntensity: 0.35 }));
   // grazing-angle clearcoat reflected the studio HDRI as a flat grey band; keep the floor dark resin with soft local sheen only
+  // CC0 polished concrete: real albedo/normal/roughness/AO breakup, tinted down to the chapter's floor colour (~1.3 m tiles)
+  applyPBR(m.material, 'concrete_floor_02', { repeat: Math.round(size * 1.5), tint: new THREE.Color(color).multiplyScalar(3.2), normal: 0.6, ao: 0.8, skip: 'rough' });
+  m.material.roughness = Math.max(rough, 0.55); ensureUV1(m.geometry);
   m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; return m;
 }
 

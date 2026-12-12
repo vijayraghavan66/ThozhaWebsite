@@ -107,7 +107,7 @@ export function build(ctx) {
   const failC = col('#ff3d52'), okC = col('#46e6a0'), scanC = col('#8aa4ff'); const cur = new THREE.Color();
   return {
     steps: 1, scene, camera, assets: ['c12_bay'], kRate: 1.2,
-    post: { bloom: 0.28, threshold: 0.93, radius: 0.35 },
+    post: { grade: { sh: [0.9, 1.01, 1.03], hi: [1.0, 1.02, 0.98], sat: 0.88, haze: [0.15, 0.35, 0.35] }, bloom: 0.28, threshold: 0.93, radius: 0.35 },
     isReady: () => st.ready || st.failed,
     copy: [{ title: 'It checks its own work.', text: 'Results are tested, not assumed. When a check fails, the work is corrected and tested again.', pos: 'left', badge: 'These checks really run in your browser on a tiny sample page. Modelled on Thozha’s verifier step.' }],
     enter() { st.tt = 0; st.t0 = null; go(); chips(ctx, 'Verification', ['Run the checks again'], () => go()); },

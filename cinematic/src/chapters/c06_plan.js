@@ -80,7 +80,7 @@ export function build(ctx) {
   const sx = new Spring(25, 9), sy = new Spring(25, 9); let lastLand = 0, aspectPrev = 0;
   return {
     steps: 3, goals: [0.35, 0.75, 1], scene, camera, assets: [], kRate: 1.0,
-    post: { bloom: 0.12, threshold: 1.0, radius: 0.3 },
+    post: { grade: { sh: [0.95, 0.97, 1.02], hi: [1.08, 1.0, 0.88], sat: 0.9, haze: [0.4, 0.3, 0.2] }, bloom: 0.12, threshold: 1.0, radius: 0.3 },
     isReady: () => S.ready,
     copy: [
       { title: 'A request becomes a plan.', text: 'Work is written down as a task with an objective, the context it may use and short public steps.', pos: 'left' },

@@ -77,7 +77,7 @@ export function build(ctx) {
   };
   return {
     steps: 2, goals: [0.45, 1], scene, camera, assets: ['laptop', 'hall', 'presenter_m'], kRate: 1.2,
-    post: { bloom: 0.75, threshold: 0.7, radius: 0.6 },
+    post: { grade: { sh: [0.93, 0.98, 1.08], hi: [1.05, 1.0, 0.94], sat: 0.95, haze: [0.2, 0.3, 0.6] }, bloom: 0.75, threshold: 0.7, radius: 0.6 },
     isReady: () => !!lap && !!person && lab.ready, SAMPLES,
     dispose: () => lab.floor?.dispose(),
     get chosen() { return SAMPLES[chosen]; },
