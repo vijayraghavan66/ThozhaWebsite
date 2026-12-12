@@ -46,7 +46,7 @@ export function build(ctx) {
   const send = (m) => { mode = m; t0 = performance.now() / 1000; st.rung = -1; if (m === 0) ctx.speech.play('resp_talk', 'Thozha · sample voice'); else ctx.speech.play('resp_build', 'Thozha · sample voice'); ctx.audio.play('route', m ? 1 : -1); };
   return {
     steps: 2, goals: [0.4, 1], scene, camera, assets: [], kRate: 1.3,
-    post: { bloom: 0.85, threshold: 0.55, radius: 0.65 },
+    post: { bloom: 0.4, threshold: 0.85, radius: 0.4 },
     copy: [
       { title: 'Every word reaches Gemini Live first.', text: 'Conversation is answered right there, in real time, in a natural voice.', pos: 'left', badge: 'Grounded in the Thozha source: voice turns always run on Gemini Live.' },
       { title: 'Work is handed to the task engine.', text: 'Live calls a background-task tool. The engine tries a ladder of models; an optional Codex CLI rung can be added or preferred.', pos: 'left', badge: 'There is no difficulty classifier. Codex CLI is an experimental, opt-in provider.' },

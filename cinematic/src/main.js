@@ -113,7 +113,7 @@ addEventListener('wheel', (e) => {
     if ((dir !== lastDir && mag > 12) || (mag > lastMag * 1.8 && mag > 40)) { fired = false; acc = 0; } else { lastMag = mag * 0.9 + lastMag * 0.1; return; }
   }
   acc += dy; lastMag = mag; lastDir = dir;
-  if (Math.abs(acc) > 60) { fired = true; advance(acc > 0 ? 1 : -1); acc = 0; }
+  if (Math.abs(acc) > 28) { fired = true; advance(acc > 0 ? 1 : -1); acc = 0; }
 }, { passive: false });
 addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,textarea,select')) return;

@@ -42,7 +42,7 @@ export function roughTex() {
 /* Dark polished studio floor with smudged roughness so reflections break up like real stone/resin */
 export function studioFloor(y = 0, size = 40, color = '#0a0c10', rough = 0.38, repeat = 6) {
   const t = roughTex().clone(); t.repeat.set(repeat, repeat); t.needsUpdate = true;
-  const m = new THREE.Mesh(new THREE.CircleGeometry(size, 64), new THREE.MeshPhysicalMaterial({ color, metalness: 0.2, roughness: rough, roughnessMap: t, clearcoat: 0.6, clearcoatRoughness: 0.3, envMapIntensity: 0.6 }));
+  const m = new THREE.Mesh(new THREE.CircleGeometry(size, 64), new THREE.MeshPhysicalMaterial({ color, metalness: 0.2, roughness: rough, roughnessMap: t, clearcoat: 0.6, clearcoatRoughness: 0.3, envMapIntensity: 0.12 }));
   m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; return m;
 }
 

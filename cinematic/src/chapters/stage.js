@@ -11,7 +11,7 @@ export function makeStage(ctx, { bg = '#030407', fog = 0.07, floorColor = '#0708
   const floor = studioFloor(0, 40, floorColor, 0.36, 10); scene.add(floor);
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 12, 64, 1, true, Math.PI * 0.75, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: '#07090d', roughness: 0.9, side: THREE.BackSide, roughnessMap: roughTex() }));
   wall.position.set(0, 6, 4); scene.add(wall);
-  const k = new THREE.SpotLight(key, 30, 20, 0.55, 0.85, 1.5); k.position.set(2.5, 5, 4); k.castShadow = ctx.quality() === 'high'; k.shadow.mapSize.set(1024, 1024); k.shadow.bias = -0.0005; scene.add(k, k.target);
+  const k = new THREE.SpotLight(key, 16, 20, 0.55, 0.85, 1.5); k.position.set(2.5, 5, 4); k.castShadow = ctx.quality() === 'high'; k.shadow.mapSize.set(1024, 1024); k.shadow.bias = -0.0005; scene.add(k, k.target);
   const r = new THREE.SpotLight(rim, 40, 20, 0.6, 0.8, 1.4); r.position.set(-4, 3.5, -3); scene.add(r, r.target);
   const h = new THREE.HemisphereLight('#2a3352', '#050403', 0.4); scene.add(h);
   const hz = haze(ctx.quality() === 'high' ? 500 : 180, [14, 5, 12], '#a9b8ff', 0.02, 0.28, 11); scene.add(hz);

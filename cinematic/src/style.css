@@ -45,7 +45,8 @@ h1{font-weight:300;font-size:clamp(30px,3.8vw,58px);line-height:1.02;letter-spac
 .captions b{font:500 11px 'JetBrains Mono Variable',monospace;color:var(--amber);letter-spacing:.08em;text-transform:uppercase}
 .rail{position:fixed;right:clamp(10px,1.6vw,24px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;z-index:6}
 .rail button{display:flex;align-items:center;justify-content:flex-end;gap:10px;background:none;border:0;backdrop-filter:none;padding:4px 2px;color:var(--mist);border-radius:6px}
-.rail .n{font-size:10px;opacity:.55}.rail .l{font-size:11px;opacity:0;transform:translateX(6px);transition:.25s;white-space:nowrap}
+.rail button{position:relative;width:52px}
+.rail .n{font-size:10px;opacity:.55;width:18px;text-align:right}.rail .l{position:absolute;right:64px;font-size:11px;opacity:0;transform:translateX(6px);transition:.25s;white-space:nowrap;pointer-events:none;text-shadow:0 1px 10px #000}
 .rail button::after{content:'';width:14px;height:2px;background:rgba(255,255,255,.25);border-radius:2px;transition:.25s}
 .rail button[aria-current]::after{width:26px;background:var(--accent);box-shadow:0 0 10px var(--accent)}
 .rail button[aria-current] .n{opacity:1;color:var(--pearl)}

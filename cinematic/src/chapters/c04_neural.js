@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 import { instanceGLB } from '../core/assets.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ease, easeIO, seg, lerp, rng, glowSprite, haze, Spring } from '../core/kit.js';
 
 /* 04 — Neural understanding (visual metaphor)
@@ -26,7 +27,12 @@ export function build(ctx) {
   const sx = new Spring(20, 8), sy = new Spring(20, 8);
   instanceGLB('brain').then(({ scene: b }) => {
     let mesh = null; b.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
-    b.updateMatrixWorld(true); const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
+    b.updateMatrixWorld(true); /* the GLB is meshopt-quantized (normalized Int16 positions). Transforming in place clamps to [-1,1]
+       and tears the triangles, so dequantize to Float32 before applying the world matrix. */
+    const src = mesh.geometry, pa = src.attributes.position, fp = new Float32Array(pa.count * 3);
+    for (let i = 0; i < pa.count; i++) { fp[i * 3] = pa.getX(i); fp[i * 3 + 1] = pa.getY(i); fp[i * 3 + 2] = pa.getZ(i); }
+    let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(fp, 3)); if (src.index) geo.setIndex(src.index.clone());
+    geo.applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
     const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = 2.2 / Math.max(...bb.getSize(new THREE.Vector3()).toArray());
     geo.translate(-c.x, -c.y, -c.z); geo.scale(s, s, s); geo.computeVertexNormals();
     // orient: longest axis = front/back (z)
@@ -34,7 +40,7 @@ export function build(ctx) {
     // tissue shell: dark wet translucent with fresnel rim and region glow from activity
     const shell = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       uniforms: U, transparent: true, depthWrite: false, side: THREE.FrontSide,
-      vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vP=position; vec4 w=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-w.xyz); gl_Position=projectionMatrix*w; }',
+      vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vP=position; vec4 w=modelViewMatrix*vec4(position,1.); vec3 nn=normalMatrix*normal; vN=dot(nn,nn)>1e-12?normalize(nn):vec3(0.,0.,1.); vV=normalize(-w.xyz); gl_Position=projectionMatrix*w; }',
       fragmentShader: `uniform float uT; uniform float uAct[5]; uniform vec3 uCol[5]; uniform vec3 uCen[5]; uniform vec3 uFocus; varying vec3 vN; varying vec3 vV; varying vec3 vP;
         void main(){ float f = 1. - abs(dot(vN, vV)); float rim = pow(f, 2.4);
           vec3 glow = vec3(0.); for (int i=0;i<5;i++){ float d = length(vP - uCen[i]); glow += uCol[i] * uAct[i] * exp(-d*d*3.5); }
@@ -123,7 +129,7 @@ export function build(ctx) {
       const focus = new THREE.Vector3(...STAGES[Math.min(4, Math.round(sf))].at).applyEuler(world.rotation);
       const fly = 1 - easeIO(seg(t, 0, 2.6));
       const narrow = camera.aspect < 1 ? 1.6 : 1;
-      const dist = (lerp(3.6, 2.5, easeIO(seg(k, 0, 0.3))) + fly * 2.5) * narrow - Math.max(0, exit) * 2.2 + Math.max(0, -enter) * 0.5;
+      const dist = (lerp(5.2, 4.1, easeIO(seg(k, 0, 0.3))) + fly * 2.5) * narrow - Math.max(0, exit) * 2.2 + Math.max(0, -enter) * 0.5;
       camera.position.set(focus.x * 0.3 + fly * 2.2, 0.25 + focus.y * 0.3 + fly * -0.4, dist);
       camera.lookAt(focus.multiplyScalar(0.35)); camera.fov = 36 + Math.max(0, exit) * 24; camera.updateProjectionMatrix();
     },

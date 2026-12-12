@@ -34,7 +34,7 @@ export function build(ctx) {
   let shown = -1;
   return {
     steps: 3, goals: [0.35, 0.75, 1], scene, camera, assets: [], kRate: 1.2,
-    post: { bloom: 0.7, threshold: 0.7, radius: 0.6 },
+    post: { bloom: 0.35, threshold: 0.88, radius: 0.4 },
     copy: [
       { title: 'A request becomes a plan.', text: 'Work is written down as a task with an objective, the context it may use and short public steps.', pos: 'left' },
       { title: 'Tools and dependencies, decided up front.', text: 'Each agent may only use the tools allowed for its role. Steps that depend on others wait for them.', pos: 'left' },

@@ -49,7 +49,7 @@ export function build(ctx) {
     g.fillStyle = 'rgb(24,27,35)'; UI.rr(g, sim.ghost.x + 24, sim.ghost.y + 32, 150, 26, 13); g.fill(); g.fillStyle = PAL.pri; g.fillText('THOZHA · ' + sim.label, sim.ghost.x + 34, sim.ghost.y + 50);
   }, { depth: 0.05 });
   // curve the monitor: bend the screen plane
-  const pg = mon.screen.geometry; pg.dispose(); const cg = new THREE.PlaneGeometry(3.2, 1.8, 48, 1); const pa = cg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setZ(i, -(x * x) * 0.06); } cg.computeVertexNormals(); mon.screen.geometry = cg; mon.screen.position.z = 0.03;
+  const pg = mon.screen.geometry; pg.dispose(); const cg = new THREE.PlaneGeometry(3.2, 1.8, 48, 1); const pa = cg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setZ(i, 0 * x); } /* curvature removed: it pushed the screen edges inside the bezel body (screen was occluded) */ cg.computeVertexNormals(); mon.screen.geometry = cg; mon.screen.position.z = 0.03;
   mon.group.position.set(0, 1.55, 0); scene.add(mon.group);
   const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.62, 24), new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 1, roughness: 0.3 })); stand.position.set(0, 0.92, -0.12); scene.add(stand);
   const desk = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.05, 1.4), new THREE.MeshPhysicalMaterial({ color: '#21160f', roughness: 0.45, clearcoat: 0.5 })); desk.position.set(0, 0.6, 0.3); desk.receiveShadow = true; scene.add(desk);

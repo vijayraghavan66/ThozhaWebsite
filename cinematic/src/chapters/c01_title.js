@@ -48,7 +48,7 @@ export function build(ctx) {
         gl_Position = projectionMatrix * mv;
         float sz = (1.6 + aSeed.z * 3.2) * (1. + c * .6);
         gl_PointSize = min(sz * uPx * (18. / -mv.z), 12.);
-        vA = 0.6 * (.35 + .9 * f) * (0.6 + .4 * sin(uT * 1.7 + aSeed.y * 60.)) * (1. + push * 2.) * (1. - c * .75);
+        vA = 0.44 * (.35 + .9 * f) * (0.6 + .4 * sin(uT * 1.7 + aSeed.y * 60.)) * (1. + push * 2.) * (1. - c * .75);
         vC = mix(vec3(.62,.70,1.), vec3(1.,.86,.66), smoothstep(.85, 1., aSeed.z)) ;
         vC = mix(vC, vec3(.9,.95,1.), c);
       }`,
@@ -73,7 +73,7 @@ export function build(ctx) {
   let formed = false;
   return {
     steps: 2, scene, camera, assets: [], kRate: 1.4,
-    post: { bloom: 0.45, threshold: 0.7, radius: 0.4 },
+    post: { bloom: 0.22, threshold: 0.9, radius: 0.25 },
     isReady: () => built,
     copy: [
       { title: 'Thozha', text: 'Tamil for “friend”. A personal AI assistant that listens, understands and works your computer for you.', pos: 'center' },
