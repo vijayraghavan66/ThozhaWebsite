@@ -38,7 +38,7 @@ export function build(ctx) {
   const c1 = conduit(new THREE.CatmullRomCurve3([new THREE.Vector3(-2.4, 1.0, 0.3), new THREE.Vector3(-1.2, 0.5, 0.6), new THREE.Vector3(-0.5, 0.6, 0.4)]), PAL.pri, 0.008, 80); scene.add(c1);
   const c2 = conduit(new THREE.CatmullRomCurve3([new THREE.Vector3(0.5, 0.6, 0.4), new THREE.Vector3(1.2, 0.5, 0.6), new THREE.Vector3(2.4, 1.0, 0.3)]), PAL.pri, 0.008, 80); scene.add(c2);
   const sup = glowSprite('#ffffff', 0.5, 0.6); sup.position.set(0, 3.2, -0.6); scene.add(sup);
-  const sx = new Spring(25, 9); let lastPhase = -1;
+  const sx = new Spring(25, 9); let lastPhase = -1, lastDraw = -1, lastTyped = 0;
   return {
     steps: 3, goals: [0.33, 0.66, 1], scene, camera, assets: [], kRate: 0.9,
     post: { bloom: 0.7, threshold: 0.7, radius: 0.6 },
@@ -57,8 +57,12 @@ export function build(ctx) {
       sheets.forEach((s, i) => { const gather = st.r; const a = s.a + t * s.sp * (1 - gather); const home = new THREE.Vector3(-3 + (i % 4) * 0.02 - 0.4, 0.25 + i * 0.012, 0.5);
         const orb = new THREE.Vector3(-3 + Math.cos(a) * s.r, s.y + Math.sin(t + i) * 0.05, Math.sin(a) * s.r * 0.6);
         const g = ease(seg(gather, i / 14 * 0.8, i / 14 * 0.8 + 0.2)); s.m.position.lerpVectors(orb, home, g); s.m.rotation.set(lerp(Math.sin(t * 0.3 + i) * 0.4, -Math.PI / 2, g), a * (1 - g), 0); });
-      research.draw(t); coder.draw(t); verify.draw(t);
-      if (st.c > 0 && st.c < 1) ctx.audio.play('type');
+      if (t < lastDraw || t - lastDraw >= 1 / 16) {
+        research.draw(t); coder.draw(t); verify.draw(t); lastDraw = t;
+      }
+      const typed = Math.floor(st.c * CODE.length);
+      if (typed > lastTyped) ctx.audio.play('type');
+      lastTyped = typed;
       sx.t = pointer.x; const px = sx.step(dt);
       const narrow = camera.aspect < 1 ? 2.2 : 1; const focus = lerp(-3, 3, easeIO(seg(k, 0.15, 0.9)));
       camera.position.set(focus * 0.55 + px * 0.5, 2.0 + pointer.y * 0.15, 4.8 * narrow - Math.max(0, exit) * 2);

@@ -25,7 +25,8 @@ export function build(ctx) {
   ribbon.position.set(0, 1.55, 0.6); scene.add(ribbon);
   const bell = glowSprite('#73d4aa', 0.6, 0); scene.add(bell);
   const sx = new Spring(25, 9); let chatting = false, announced = [false, false];
-  const ask = () => { chatting = true; ctx.speech.play('mid_talk', 'Owner · sample voice', () => ctx.speech.play('mid_answer', 'Thozha · sample voice', () => (chatting = false))); };
+  let askTimer, lastDraw = -1;
+  const ask = () => { clearTimeout(askTimer); chatting = true; ctx.speech.play('mid_talk', 'Owner · sample voice', () => ctx.speech.play('mid_answer', 'Thozha · sample voice', () => (chatting = false))); };
   return {
     steps: 2, goals: [0.5, 1], scene, camera, assets: [], kRate: 1.0,
     post: { bloom: 0.75, threshold: 0.65, radius: 0.6 },
@@ -33,12 +34,14 @@ export function build(ctx) {
       { title: 'Keep talking while it works.', text: 'Starting a task returns at once. The work continues on its own threads, two tasks at a time.', pos: 'topright', badge: 'Grounded in the background-task engine. Progress here is simulated.' },
       { title: 'Interrupt, steer or cancel.', text: 'Ask something else mid-task. When work finishes, Thozha tells you — without stopping the conversation.', pos: 'topright' },
     ],
-    enter() { tasks.forEach((t) => (t.p = 0)); announced = [false, false]; chips(ctx, 'While the tasks run', ['Ask about the weather', 'Cancel task 2'], (i) => { if (i === 0) ask(); else { tasks[1].cancel = true; ctx.audio.play('reject'); ctx.live.textContent = 'Task 2 cancelled. Task 1 keeps running.'; } }); setTimeout(ask, 1500); },
-    exit() { ctx.speech.stop(); },
+    enter() { tasks.forEach((t) => { t.p = 0; t.cancel = false; }); lastDraw = -1; announced = [false, false]; chips(ctx, 'While the tasks run', ['Ask about the weather', 'Cancel task 2'], (i) => { if (i === 0) ask(); else { tasks[1].cancel = true; ctx.audio.play('reject'); ctx.live.textContent = 'Task 2 cancelled. Task 1 keeps running.'; } }); askTimer = setTimeout(ask, 1500); },
+    exit() { clearTimeout(askTimer); chatting = false; ctx.speech.stop(); },
     demo() { ask(); },
     update({ t, dt, k, pointer, exit, speech }) {
       S.tick(t); ribbonU.uT.value = t; ribbonU.uAmp.value = lerp(ribbonU.uAmp.value, speech.open * 0.9 + (chatting ? 0.05 : 0), 0.25);
-      tasks.forEach((tk, i) => { if (!tk.cancel) tk.p = Math.min(1, tk.p + dt * tk.sp * (0.5 + k)); const c = carts[i]; c.s.group.position.x = lerp(-3, 3, tk.p); c.s.group.position.y = 0.85 + (tk.cancel ? -0.3 : 0); c.s.draw(t); c.s.glow.intensity = tk.cancel ? 0 : 0.6;
+      const redraw = lastDraw < 0 || t - lastDraw >= 1 / 16;
+      if (redraw) lastDraw = t;
+      tasks.forEach((tk, i) => { if (!tk.cancel) tk.p = Math.min(1, tk.p + dt * tk.sp * (0.5 + k)); const c = carts[i]; c.s.group.position.x = lerp(-3, 3, tk.p); c.s.group.position.y = 0.85 + (tk.cancel ? -0.3 : 0); if (redraw) c.s.draw(t); c.s.glow.intensity = tk.cancel ? 0 : 0.6;
         if (tk.p >= 1 && !announced[i]) { announced[i] = true; ctx.audio.play('notify'); bell.position.set(3, 1.4, c.z); bell.material.opacity = 1; if (i === 0) ctx.live.textContent = 'Thozha: “Your portfolio is ready.”'; } });
       bell.material.opacity *= 0.97;
       sx.t = pointer.x; const px = sx.step(dt); const narrow = camera.aspect < 1 ? 2.2 : 1;
