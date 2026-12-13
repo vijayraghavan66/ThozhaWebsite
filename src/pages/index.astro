@@ -2,12 +2,13 @@
 import Base from '../layouts/Base.astro';
 
 const nav = [
-  ['Voice', '#voice'],
-  ['Routing', '#routing'],
-  ['Agents', '#agents'],
-  ['Desktop', '#desktop'],
-  ['Companion', '#companion'],
+  ['Talk', '#voice'],
+  ['Route', '#routing'],
+  ['Delegate', '#agents'],
+  ['Watch', '#desktop'],
+  ['Approve', '#companion'],
   ['Teach', '#teach'],
+  ['Check', '#verify'],
   ['Trust', '#trust'],
 ];
 const voices = ['Charon', 'Puck', 'Kore', 'Fenrir', 'Aoede'];
@@ -15,404 +16,400 @@ const keys = ['C', '±', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '
 const ops = ['÷', '×', '−', '+', '='];
 const security = [
   ['Local by default', 'Memory, routines, tasks and reports live in plain files on your own machine. No Thozha server, no telemetry, no account.'],
-  ['Confirmation the model cannot forge', 'Irreversible actions wait behind a gate whose token is issued by the interface — never by the model. Shutdown asks the owner first.'],
+  ['A gate the model can’t forge', 'Irreversible actions wait behind a confirmation whose token is issued by the interface — never by the model. Shutdown asks the owner first.'],
   ['Remote control is opt‑in', 'The phone listener is off by default and loopback‑only. The LAN dashboard starts only when you press it, under TLS and QR pairing.'],
-  ['Untrusted content stays untrusted', 'Web pages and tool output are wrapped as untrusted text. Fetches pass a private‑address and redirect guard.'],
+  ['Untrusted stays untrusted', 'Web pages and tool output are wrapped as untrusted text. Fetches pass a private‑address and redirect guard.'],
   ['Secrets are redacted', 'Labelled credentials and common token patterns are stripped before prompt use and never archived in history.'],
-  ['PIN as a salted hash', 'Face Lock’s unlock PIN is stored only as a salted PBKDF2 hash. The PIN itself is never written anywhere.'],
+  ['The PIN is never written', 'Face Lock’s unlock PIN is stored only as a salted PBKDF2 hash.'],
 ];
 const more = [
-  'Windows by app name', 'Routines & quiet hours', 'Spoken reminders', 'Searchable conversation history', 'Reviewed long‑term memory',
-  'Web & GitHub research', 'Screen & region understanding', 'Shared undo stack', 'Offline “Hey Jarvis” wake word', 'Local Whisper speech',
-  'Ollama & LM Studio models', 'Face Lock plugin', 'Weather from MET Norway', 'Push‑to‑talk chord', 'Plugin crash isolation', 'Seven‑language tool bench',
+  'Windows by app name', 'Routines & quiet hours', 'Spoken reminders', 'Searchable history', 'Reviewed long‑term memory',
+  'Web & GitHub research', 'Screen understanding', 'Shared undo stack', 'Offline wake word', 'Local Whisper speech',
+  'Ollama & LM Studio', 'Face Lock plugin', 'MET Norway weather', 'Push‑to‑talk chord', 'Plugin crash isolation', 'Seven‑language tool bench',
 ];
 ---
-<Base title="Thozha — a companion that listens, works and proves it" description="Thozha is a personal voice assistant for your computer: natural conversation, model routing, specialist agents, a visible ghost cursor, an Android companion and verified delivery.">
-  <!-- Navigation -->
-  <header id="nav" class="fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,border-color] duration-500 border-b border-transparent">
-    <nav class="wrap flex h-16 items-center justify-between" aria-label="Primary">
-      <a href="#top" class="flex items-center gap-2.5 font-semibold tracking-tight" aria-label="Thozha home">
-        <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="17" fill="none" stroke="#c8f0e4" stroke-width="3.5"/><path d="M20 32h5l3.5-8 7 16 3.5-8h5" fill="none" stroke="#7cf2c9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Thozha
+<Base title="Thozha — a friend at your desk" description="Thozha is a personal voice assistant for your computer: natural conversation, honest model routing, specialist agents, a visible ghost cursor, an Android companion and verified delivery.">
+  <div class="cursor" id="cursor" aria-hidden="true"></div>
+
+  <header id="nav" class="fixed inset-x-0 top-0 z-50 transition-transform duration-500">
+    <nav class="wrap flex h-16 items-center justify-between gap-6" aria-label="Primary">
+      <a href="#top" class="flex items-baseline gap-2" aria-label="Thozha home">
+        <span class="serif text-2xl tracking-tight" style="font-weight:420">Thozha</span>
+        <span class="tamil text-sm text-[var(--color-signal)]" lang="ta">தோழா</span>
       </a>
-      <ul class="hidden md:flex items-center gap-7">
-        {nav.map(([l, h]) => <li><a class="nav-link" href={h}>{l}</a></li>)}
+      <ul class="hidden min-[900px]:flex items-center gap-6 rounded-full bg-[var(--color-paper)]/85 px-5 py-2.5 backdrop-blur-sm border border-[var(--color-line)]">
+        {nav.map(([l, h]) => <li><a class="nav-link ul" href={h}>{l}</a></li>)}
       </ul>
-      <div class="flex items-center gap-3">
-        <a href="#meet" class="btn btn-primary !h-9 !px-4 text-sm hidden sm:inline-flex">Meet Thozha</a>
-        <button id="menuBtn" class="md:hidden btn btn-ghost !h-9 !px-3" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        </button>
-      </div>
+      <button id="menuBtn" class="btn btn-ink btn-sm" aria-expanded="false" aria-controls="mobileMenu">Menu</button>
     </nav>
-    <div id="mobileMenu" class="md:hidden hidden border-t border-[var(--color-line)] bg-[var(--color-ink)]/95 backdrop-blur-xl">
-      <ul class="wrap py-4 grid gap-1">
-        {nav.map(([l, h]) => <li><a class="block py-3 text-lg" href={h}>{l}</a></li>)}
-        <li><a class="block py-3 text-lg text-[var(--color-mint)]" href="#meet">Meet Thozha</a></li>
+    <div id="mobileMenu" class="hidden fixed inset-0 top-16 bg-[var(--color-ink)] text-[var(--color-paper)]">
+      <ul class="wrap py-8 grid">
+        {nav.map(([l, h], i) => <li class="border-b border-white/10"><a class="flex items-baseline justify-between py-4 serif text-4xl" href={h}>{l}<span class="mono text-xs text-white/40">0{i + 1}</span></a></li>)}
       </ul>
     </div>
   </header>
 
   <main id="main">
-    <!-- HERO -->
-    <section id="top" class="relative min-h-[100svh] pt-32 pb-20 overflow-hidden">
-      <div class="aurora" aria-hidden="true"></div>
-      <div class="absolute inset-0 grid-lines opacity-60" aria-hidden="true"></div>
-      <div class="wrap relative z-10 grid lg:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
-        <div>
-          <p class="eyebrow" data-reveal>தோழா · “friend” in Tamil</p>
-          <h1 class="display mt-6" data-split>A companion that <span class="gradient-text">listens, works</span> and proves it.</h1>
-          <p class="lede mt-7 max-w-xl" data-reveal>Thozha is a personal voice assistant for your computer. Talk naturally, hand off real work to specialist agents, watch every action through a ghost cursor — and get results that were checked before they reached you.</p>
-          <div class="mt-9 flex flex-wrap gap-3" data-reveal>
-            <a href="#voice" class="btn btn-primary">See it work
-              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m0 0l-6-6m6 6l6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-            </a>
-            <a href="#trust" class="btn btn-ghost">How it stays safe</a>
-          </div>
-          <dl class="mt-14 grid grid-cols-2 sm:grid-cols-3 max-w-lg gap-6 border-t border-[var(--color-line)] pt-6" data-stagger>
-            <div><dt class="muted text-xs mono uppercase tracking-wider">Voice</dt><dd class="mt-1 text-sm">Gemini Live</dd></div>
-            <div><dt class="muted text-xs mono uppercase tracking-wider">Fallback</dt><dd class="mt-1 text-sm">Codex + Whisper</dd></div>
-            <div><dt class="muted text-xs mono uppercase tracking-wider">Agents</dt><dd class="mt-1 text-sm">Research · Code · Verify</dd></div>
-          </dl>
+    <!-- ============ HERO ============ -->
+    <section id="top" class="relative min-h-[100svh] pt-28 md:pt-32 pb-10 flex flex-col overflow-hidden">
+      <div class="wrap relative z-10 grid grid-cols-12 gap-x-5 gap-y-8 flex-1">
+        <div class="col-span-12 lg:col-span-3 flex lg:flex-col justify-between gap-6 order-2 lg:order-1 lg:pt-4" data-fade>
+          <p class="label max-w-[16rem]">A personal voice assistant for your computer. Est. on one desk, for one person.</p>
+          <p class="label hidden lg:block"><span class="tamil normal-case text-base tracking-normal text-[var(--color-fg)]" lang="ta">தோழா</span><br />/ˈθoː.ɻaː/ — Tamil, “friend”</p>
         </div>
+        <h1 class="display col-span-12 lg:col-span-9 order-1 lg:order-2" data-lines>
+          <span class="ln"><span>A friend</span></span>
+          <span class="ln"><span class="lg:pl-[1.4em]">at your desk</span></span>
+          <span class="ln"><span>that <em>shows</em></span></span>
+          <span class="ln"><span class="lg:pl-[2.2em]">its work.</span></span>
+        </h1>
+      </div>
 
-        <!-- Hero orb: SVG listening core reacting to pointer -->
-        <div class="relative mx-auto w-full max-w-[520px] aspect-square" data-reveal>
-          <svg id="core" viewBox="0 0 500 500" class="w-full h-full" role="img" aria-label="Animated Thozha listening core">
-            <defs>
-              <radialGradient id="cg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7cf2c9" stop-opacity=".22"/><stop offset="1" stop-color="#7cf2c9" stop-opacity="0"/></radialGradient>
-              <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf2c9"/><stop offset=".55" stop-color="#a99bff"/><stop offset="1" stop-color="#7cf2c9" stop-opacity=".1"/></linearGradient>
-            </defs>
-            <circle cx="250" cy="250" r="230" fill="url(#cg)"/>
-            <g id="coreRings" fill="none">
-              <circle cx="250" cy="250" r="200" stroke="rgba(255,255,255,.06)"/>
-              <circle cx="250" cy="250" r="160" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 8"/>
-              <circle class="core-arc" cx="250" cy="250" r="200" stroke="url(#ring)" stroke-width="2" stroke-linecap="round" stroke-dasharray="320 937" transform="rotate(-90 250 250)"/>
-              <circle class="core-arc2" cx="250" cy="250" r="128" stroke="#a99bff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="90 714"/>
-            </g>
-            <path id="coreWave" d="" fill="none" stroke="#7cf2c9" stroke-width="2.4" stroke-linecap="round"/>
-            <path id="coreWave2" d="" fill="none" stroke="#a99bff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
-            <g id="orbitDots">
-              <circle r="4" fill="#7cf2c9"/><circle r="3" fill="#a99bff"/><circle r="2.5" fill="#ffc876"/>
-            </g>
-          </svg>
-          <div class="absolute left-1/2 bottom-[6%] -translate-x-1/2 panel !rounded-full px-4 py-2 flex items-center gap-2 text-xs mono whitespace-nowrap">
-            <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full rounded-full bg-[var(--color-mint)] opacity-60 animate-ping"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-mint)]"></span></span>
-            <span id="coreStatus">Listening</span>
-          </div>
+      <!-- The thread: one continuous line that listens to the pointer -->
+      <svg id="thread" class="relative w-full h-[150px] md:h-[200px] mt-6" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
+        <path id="threadPath" d="M0 100 L1600 100" fill="none" stroke="var(--color-ink)" stroke-width="1.4" vector-effect="non-scaling-stroke" />
+        <circle id="threadDot" r="6" cx="0" cy="100" fill="var(--color-signal)" />
+      </svg>
+
+      <div class="wrap relative z-10 grid grid-cols-12 gap-5 items-end mt-4">
+        <p class="col-span-12 md:col-span-6 lg:col-span-5 lg:col-start-4 text-lg md:text-xl leading-snug" data-fade>
+          Talk to it like a person. Hand it real work. Watch every click it makes — and get results that were checked before they reached you.
+        </p>
+        <div class="col-span-12 md:col-span-6 lg:col-span-4 flex md:justify-end gap-3 flex-wrap" data-fade>
+          <a href="#voice" class="btn btn-ink" data-magnetic>Start the conversation <span aria-hidden="true">↓</span></a>
         </div>
+        <p class="col-span-12 label flex items-center gap-3 pt-6"><span id="coreStatus" class="text-[var(--color-signal)]">Listening</span><span class="rule flex-1"></span><span>Scroll</span></p>
       </div>
     </section>
 
-    <!-- 01 VOICE -->
-    <section id="voice" class="relative py-28 md:py-40">
+    <!-- ============ 01 TALK ============ -->
+    <section id="voice" class="relative py-28 md:py-44">
       <div class="wrap">
-        <p class="eyebrow" data-reveal>01 — Conversation</p>
-        <div class="mt-5 grid lg:grid-cols-2 gap-10 items-end">
-          <h2 class="h2" data-split>Speak the way you speak. Interrupt whenever you like.</h2>
-          <p class="lede" data-reveal>Native audio streams in real time. An echo guard tells your voice from Thozha’s own, so you can cut in mid‑sentence and it hands the turn straight back to you. Push‑to‑talk and an offline wake word are there when you want them.</p>
+        <div class="chapter">
+          <span class="num" data-num>01</span>
+          <h2 class="h2" data-split>Speak the way you speak. <em>Interrupt</em> whenever you like.</h2>
+          <p class="lede" data-fade>Native audio streams in real time. An echo guard tells your voice from Thozha’s own, so you can cut in mid‑sentence and it hands the turn straight back. Push‑to‑talk and an offline wake word are there when you want them.</p>
         </div>
 
-        <div class="mt-16 grid lg:grid-cols-[1.25fr_0.75fr] gap-5">
-          <div class="panel spot overflow-hidden" data-reveal>
-            <div class="chrome"><i></i><i></i><i></i><b>thozha · live session</b><span class="ml-auto tag-sim">Illustrative simulation</span></div>
-            <div id="chat" class="h-[360px] md:h-[400px] overflow-hidden p-5 flex flex-col gap-3 justify-end" aria-live="polite"></div>
-            <div class="border-t border-[var(--color-line)] px-5 py-4 flex items-center gap-4">
+        <div class="mt-20 md:mt-28 grid grid-cols-12 gap-x-5 gap-y-14">
+          <div class="col-span-12 lg:col-span-8" data-wipe>
+            <div class="flex items-center justify-between border-b border-[var(--line)] pb-3">
+              <span class="label">Transcript · live session</span>
+              <span class="tag-sim">Illustrative simulation</span>
+            </div>
+            <div id="chat" class="h-[380px] md:h-[420px] overflow-hidden py-6 flex flex-col gap-5 justify-end" aria-live="polite"></div>
+            <div class="border-t border-[var(--line)] pt-4 flex items-center gap-5">
               <div id="wave" class="wave flex-1" aria-hidden="true"></div>
-              <span id="speaker" class="mono text-xs muted w-24 text-right">idle</span>
+              <span id="speaker" class="label w-32 text-right">idle</span>
             </div>
           </div>
 
-          <div class="panel spot p-6 flex flex-col" data-reveal>
-            <h3 class="text-lg font-semibold tracking-tight">Choose its voice</h3>
-            <p class="muted text-sm mt-2 leading-relaxed">Five Gemini voices ship in settings — plus your system voice for the fully local path.</p>
-            <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label="Voice">
-              {voices.map((v, i) => <button class="chip" data-voice={v} aria-pressed={i === 0 ? 'true' : 'false'}>{v}</button>)}
+          <aside class="col-span-12 lg:col-span-4 lg:pl-8 lg:border-l border-[var(--line)]" data-fade>
+            <p class="label">Its voice</p>
+            <p id="voiceName" class="serif text-6xl md:text-7xl mt-4 tracking-tight" style="font-weight:340">Charon</p>
+            <svg id="voiceSig" viewBox="0 0 300 80" class="w-full mt-6 overflow-visible" aria-hidden="true"><path d="" fill="none" stroke="#e0452a" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <div class="mt-6 grid" role="group" aria-label="Voice">
+              {voices.map((v, i) => <button class="opt border-t border-[var(--line)] !border-b-0 py-3" data-voice={v} aria-pressed={i === 0 ? 'true' : 'false'}>{v}</button>)}
             </div>
-            <div class="mt-8 rounded-2xl border border-[var(--color-line)] p-5 flex-1 flex flex-col justify-between">
-              <div class="flex items-center justify-between">
-                <span id="voiceName" class="text-2xl font-semibold tracking-tight">Charon</span>
-                <span class="tag-sim">Visual only</span>
-              </div>
-              <svg id="voiceSig" viewBox="0 0 300 80" class="w-full mt-6" aria-hidden="true"><path d="" fill="none" stroke="#7cf2c9" stroke-width="2" stroke-linecap="round"/></svg>
-              <p class="mono text-xs muted mt-4">No audio is played — the curve sketches each voice’s character.</p>
-            </div>
-          </div>
+            <p class="text-sm muted mt-6 leading-relaxed">Five Gemini voices ship in settings, plus your system voice for the fully local path. <span class="tag-sim ml-1">Visual only</span></p>
+          </aside>
         </div>
       </div>
     </section>
 
-    <!-- 02 ROUTING -->
-    <section id="routing" class="relative py-28 md:py-40 border-t border-[var(--color-line)]">
+    <!-- ============ 02 ROUTE (night) ============ -->
+    <section id="routing" class="night relative py-28 md:py-44" data-night>
       <div class="wrap">
-        <p class="eyebrow" data-reveal>02 — Routing</p>
-        <div class="mt-5 grid lg:grid-cols-2 gap-10 items-end">
-          <h2 class="h2" data-split>The right engine for the moment — and it tells you which.</h2>
-          <p class="lede" data-reveal>Gemini Live carries real‑time voice. Without a Gemini key, a signed‑in Codex CLI with local Whisper and your system voice takes over turn by turn. Local models via Ollama keep everything on the machine. Thozha never switches providers quietly.</p>
+        <div class="chapter">
+          <span class="num" data-num>02</span>
+          <h2 class="h2" data-split>The right engine for the moment — <em>and it tells you which.</em></h2>
+          <p class="lede" data-fade>Gemini Live carries real‑time voice. Without a Gemini key, a signed‑in Codex CLI with local Whisper and your system voice takes over turn by turn. Local models keep everything on the machine. Thozha never switches providers quietly.</p>
         </div>
 
-        <div class="mt-16 panel overflow-hidden" data-reveal>
-          <div class="chrome"><i></i><i></i><i></i><b>engine selection</b><span class="ml-auto tag-sim">Illustrative simulation</span></div>
-          <div class="p-5 md:p-8">
-            <div class="flex flex-wrap gap-2" role="group" aria-label="Choose a scenario">
-              <button class="chip" data-route="0" aria-pressed="true">Live voice chat</button>
-              <button class="chip" data-route="1" aria-pressed="false">No Gemini key</button>
-              <button class="chip" data-route="2" aria-pressed="false">Build a project</button>
-              <button class="chip" data-route="3" aria-pressed="false">Fully offline</button>
+        <div class="mt-20 md:mt-28 grid grid-cols-12 gap-x-5 gap-y-10">
+          <div class="col-span-12 lg:col-span-3" role="group" aria-label="Choose a scenario">
+            <p class="label mb-4">Pick a moment</p>
+            <div class="grid">
+              <button class="opt border-t border-[var(--line)] !border-b-0 py-4 text-sm" data-route="0" aria-pressed="true">Live voice chat</button>
+              <button class="opt border-t border-[var(--line)] !border-b-0 py-4 text-sm" data-route="1" aria-pressed="false">No Gemini key</button>
+              <button class="opt border-t border-[var(--line)] !border-b-0 py-4 text-sm" data-route="2" aria-pressed="false">Build a project</button>
+              <button class="opt border-y border-[var(--line)] py-4 text-sm" data-route="3" aria-pressed="false">Fully offline</button>
             </div>
-            <div class="mt-8 overflow-x-auto">
-              <svg id="routeSvg" viewBox="0 0 900 340" class="w-full min-w-[640px]" role="img" aria-label="Diagram routing a request to Gemini Live, Codex CLI or a local model">
+            <p id="routeNote" class="mt-8 text-sm muted leading-relaxed" aria-live="polite"></p>
+          </div>
+          <div class="col-span-12 lg:col-span-9" data-wipe>
+            <div class="flex justify-end mb-3"><span class="tag-sim">Illustrative simulation</span></div>
+            <div class="overflow-x-auto -mx-5 px-5">
+              <svg id="routeSvg" viewBox="0 0 900 340" class="w-full min-w-[620px]" role="img" aria-label="Switchboard routing a request to Gemini Live, Codex CLI or a local model">
                 <path class="route" d="M150 170 C 260 170, 280 170, 380 170"/>
                 <path class="route" d="M520 170 C 600 170, 600 60, 700 60"/>
                 <path class="route" d="M520 170 L 700 170"/>
                 <path class="route" d="M520 170 C 600 170, 600 280, 700 280"/>
-                <path class="route-live" id="rIn" stroke="#7cf2c9" d="M150 170 C 260 170, 280 170, 380 170"/>
-                <path class="route-live" data-out="0" stroke="#7cf2c9" d="M520 170 C 600 170, 600 60, 700 60"/>
-                <path class="route-live" data-out="1" stroke="#a99bff" d="M520 170 L 700 170"/>
-                <path class="route-live" data-out="2" stroke="#ffc876" d="M520 170 C 600 170, 600 280, 700 280"/>
-                <g font-family="JetBrains Mono Variable, monospace" font-size="13">
-                  <rect x="20" y="138" width="130" height="64" rx="14" fill="#0e1013" stroke="rgba(255,255,255,.12)"/>
-                  <text x="85" y="166" text-anchor="middle" fill="#eef0f2">You</text>
-                  <text id="rReq" x="85" y="186" text-anchor="middle" fill="#8a9099" font-size="11">voice</text>
-                  <rect x="380" y="120" width="140" height="100" rx="18" fill="#0e1013" stroke="rgba(124,242,201,.35)"/>
-                  <text x="450" y="162" text-anchor="middle" fill="#eef0f2">Provider</text>
-                  <text x="450" y="182" text-anchor="middle" fill="#8a9099" font-size="11">ladder</text>
-                  <g class="rnode" data-node="0"><rect x="700" y="30" width="180" height="60" rx="14" fill="#0e1013" stroke="rgba(255,255,255,.12)"/><text x="790" y="56" text-anchor="middle" fill="#eef0f2">Gemini Live</text><text x="790" y="75" text-anchor="middle" fill="#8a9099" font-size="11">native audio stream</text></g>
-                  <g class="rnode" data-node="1"><rect x="700" y="140" width="180" height="60" rx="14" fill="#0e1013" stroke="rgba(255,255,255,.12)"/><text x="790" y="166" text-anchor="middle" fill="#eef0f2">GPT · Codex CLI</text><text x="790" y="185" text-anchor="middle" fill="#8a9099" font-size="11">Whisper + system voice</text></g>
-                  <g class="rnode" data-node="2"><rect x="700" y="250" width="180" height="60" rx="14" fill="#0e1013" stroke="rgba(255,255,255,.12)"/><text x="790" y="276" text-anchor="middle" fill="#eef0f2">Local model</text><text x="790" y="295" text-anchor="middle" fill="#8a9099" font-size="11">Ollama · nothing leaves</text></g>
+                <path class="route-live" id="rIn" stroke="#e0452a" d="M150 170 C 260 170, 280 170, 380 170"/>
+                <path class="route-live" data-out="0" stroke="#e0452a" d="M520 170 C 600 170, 600 60, 700 60"/>
+                <path class="route-live" data-out="1" stroke="#efe9dd" d="M520 170 L 700 170"/>
+                <path class="route-live" data-out="2" stroke="#f0b545" d="M520 170 C 600 170, 600 280, 700 280"/>
+                <g font-family="JetBrains Mono Variable, monospace" font-size="12" letter-spacing="1">
+                  <circle cx="85" cy="170" r="62" fill="none" stroke="rgba(239,233,221,.25)"/>
+                  <text x="85" y="166" text-anchor="middle" fill="#efe9dd" font-family="Fraunces Variable, serif" font-size="26" font-style="italic" letter-spacing="0">You</text>
+                  <text id="rReq" x="85" y="190" text-anchor="middle" fill="#a39b8d" font-size="11">voice</text>
+                  <rect x="380" y="110" width="140" height="120" fill="#1e1b17" stroke="#e0452a"/>
+                  <text x="450" y="164" text-anchor="middle" fill="#efe9dd">PROVIDER</text>
+                  <text x="450" y="184" text-anchor="middle" fill="#a39b8d" font-size="11">ladder</text>
+                  <g class="rnode" data-node="0"><rect x="700" y="30" width="190" height="60" fill="#1e1b17" stroke="rgba(239,233,221,.2)"/><text x="716" y="56" fill="#efe9dd">GEMINI LIVE</text><text x="716" y="75" fill="#a39b8d" font-size="11">native audio stream</text></g>
+                  <g class="rnode" data-node="1"><rect x="700" y="140" width="190" height="60" fill="#1e1b17" stroke="rgba(239,233,221,.2)"/><text x="716" y="166" fill="#efe9dd">GPT · CODEX CLI</text><text x="716" y="185" fill="#a39b8d" font-size="11">Whisper + system voice</text></g>
+                  <g class="rnode" data-node="2"><rect x="700" y="250" width="190" height="60" fill="#1e1b17" stroke="rgba(239,233,221,.2)"/><text x="716" y="276" fill="#efe9dd">LOCAL MODEL</text><text x="716" y="295" fill="#a39b8d" font-size="11">Ollama · nothing leaves</text></g>
                 </g>
-                <circle id="rPulse" r="5" fill="#fff"/>
+                <circle id="rPulse" r="5" fill="#efe9dd"/>
               </svg>
             </div>
-            <p id="routeNote" class="mt-6 text-sm muted max-w-2xl" aria-live="polite"></p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 03 AGENTS -->
-    <section id="agents" class="relative py-28 md:py-40 border-t border-[var(--color-line)]">
+    <!-- ============ 03 DELEGATE ============ -->
+    <section id="agents" class="relative py-28 md:py-44">
       <div class="wrap">
-        <p class="eyebrow" data-reveal>03 — Planning, agents & background work</p>
-        <div class="mt-5 grid lg:grid-cols-2 gap-10 items-end">
-          <h2 class="h2" data-split>Hand off the work. Keep the conversation.</h2>
-          <p class="lede" data-reveal>Larger requests become durable background tasks with checkpoints, budgets and reports. Specialist agents — researcher, coder, verifier — run in dependency order, while you keep talking to Thozha about anything else.</p>
+        <div class="chapter">
+          <span class="num" data-num>03</span>
+          <h2 class="h2" data-split>Hand off the work. <em>Keep</em> the conversation.</h2>
+          <p class="lede" data-fade>Larger requests become durable background tasks with checkpoints, budgets and reports. Specialist agents — researcher, coder, verifier — run in dependency order while you keep talking about anything else.</p>
         </div>
 
-        <div class="mt-16 grid lg:grid-cols-[0.8fr_1.2fr] gap-5">
-          <div class="panel spot p-6" data-reveal>
-            <div class="flex items-center justify-between"><h3 class="font-semibold tracking-tight">Task plan</h3><span class="tag-sim">Illustrative</span></div>
-            <p class="mono text-xs muted mt-3">“Build a small notes CLI with tests and check it.”</p>
-            <ol id="plan" class="mt-6 grid gap-3 text-sm">
-              <li class="flex gap-3 items-start"><span class="mono text-xs muted mt-0.5">01</span><span>Research a minimal approach and storage format</span></li>
-              <li class="flex gap-3 items-start"><span class="mono text-xs muted mt-0.5">02</span><span>Write source and a <code class="mono text-xs">node:test</code> suite in an isolated workspace</span></li>
-              <li class="flex gap-3 items-start"><span class="mono text-xs muted mt-0.5">03</span><span>Independently verify on a copied snapshot</span></li>
-              <li class="flex gap-3 items-start"><span class="mono text-xs muted mt-0.5">04</span><span>Report with evidence, or say what is unverified</span></li>
+        <div class="mt-20 md:mt-28 grid grid-cols-12 gap-x-5 gap-y-12">
+          <div class="col-span-12 lg:col-span-4" data-fade>
+            <p class="label">The brief</p>
+            <p class="serif text-3xl md:text-4xl mt-4 leading-[1.05] italic" style="font-weight:320">“Build a small notes CLI with tests, and check it.”</p>
+            <ol id="plan" class="mt-10 grid text-sm">
+              <li class="grid grid-cols-[2.5rem_1fr] py-3 border-t border-[var(--line)]"><span class="mono text-xs muted pt-0.5">i.</span><span>Research a minimal approach and storage format</span></li>
+              <li class="grid grid-cols-[2.5rem_1fr] py-3 border-t border-[var(--line)]"><span class="mono text-xs muted pt-0.5">ii.</span><span>Write source and a <code class="mono text-xs">node:test</code> suite in an isolated workspace</span></li>
+              <li class="grid grid-cols-[2.5rem_1fr] py-3 border-t border-[var(--line)]"><span class="mono text-xs muted pt-0.5">iii.</span><span>Independently verify on a copied snapshot</span></li>
+              <li class="grid grid-cols-[2.5rem_1fr] py-3 border-y border-[var(--line)]"><span class="mono text-xs muted pt-0.5">iv.</span><span>Report with evidence, or say what is unverified</span></li>
             </ol>
             <div class="mt-8 flex flex-wrap gap-2">
-              <button id="agRun" class="btn btn-primary !h-10 text-sm">Run plan</button>
-              <button id="agSteer" class="btn btn-ghost !h-10 text-sm" disabled>Steer</button>
-              <button id="agCancel" class="btn btn-ghost !h-10 text-sm" disabled>Cancel</button>
+              <button id="agRun" class="btn btn-ink btn-sm" data-magnetic>Run plan</button>
+              <button id="agSteer" class="btn btn-line btn-sm" disabled>Steer</button>
+              <button id="agCancel" class="btn btn-line btn-sm" disabled>Cancel</button>
             </div>
           </div>
 
-          <div class="panel overflow-hidden" data-reveal>
-            <div class="chrome"><i></i><i></i><i></i><b>background tasks</b><span class="ml-auto tag-sim">Illustrative simulation</span></div>
-            <div id="lanes" class="p-5 md:p-6 grid gap-4"></div>
-            <div class="border-t border-[var(--color-line)] p-5 md:p-6">
-              <p class="mono text-xs muted mb-3">Meanwhile, in the conversation —</p>
-              <div id="sideChat" class="grid gap-2 min-h-[92px]"></div>
+          <div class="col-span-12 lg:col-span-8 lg:pl-10" data-wipe>
+            <div class="flex items-center justify-between border-b border-[var(--line)] pb-3">
+              <span class="label">The score · background tasks</span>
+              <span class="tag-sim">Illustrative simulation</span>
+            </div>
+            <div id="lanes" class="py-8 grid gap-9"></div>
+            <div class="border-t border-[var(--line)] pt-6">
+              <p class="label mb-4">Meanwhile, in the conversation</p>
+              <div id="sideChat" class="grid gap-3 min-h-[96px]"></div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 04 DESKTOP -->
-    <section id="desktop" class="relative py-28 md:py-40 border-t border-[var(--color-line)] overflow-hidden">
+    <!-- ============ 04 WATCH ============ -->
+    <section id="desktop" class="relative py-28 md:py-44 bg-[var(--color-paper-2)] overflow-hidden">
       <div class="wrap">
-        <p class="eyebrow" data-reveal>04 — HeyClicky & the ghost cursor</p>
-        <div class="mt-5 grid lg:grid-cols-2 gap-10 items-end">
-          <h2 class="h2" data-split>See every action it takes on your screen.</h2>
-          <p class="lede" data-reveal>When Thozha operates an app, a passive ghost cursor traces each real dispatched action. It never steals your pointer, prefers native accessibility over screenshots, and reads the result back from the system before saying “done”.</p>
+        <div class="chapter">
+          <span class="num" data-num>04</span>
+          <h2 class="h2" data-split>See every move it makes <em>on your screen.</em></h2>
+          <p class="lede" data-fade>HeyClicky’s ghost cursor traces each real dispatched action. It never steals your pointer, prefers native accessibility over screenshots, and reads the result back from the system before saying “done”.</p>
         </div>
 
-        <div class="mt-16 panel overflow-hidden" data-reveal>
-          <div class="chrome"><i></i><i></i><i></i><b>desktop</b><span class="ml-auto tag-sim">Illustrative simulation</span></div>
-          <div id="desk" class="relative h-[460px] md:h-[500px] grid-lines" style="background-color:#0a0b0e">
-            <svg id="ghost" class="ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#7cf2c9" fill-opacity=".9" stroke="#08090b" stroke-width="1.2" stroke-linejoin="round"/></svg>
-            <div class="absolute left-4 right-4 md:left-8 md:right-auto top-6 md:w-[340px] panel !rounded-2xl p-4 text-sm" style="background:#111317">
-              <p class="mono text-[11px] muted">You said</p>
-              <p id="deskSay" class="mt-1">“Open Calculator and work out 128 × 7.”</p>
-              <div id="deskLog" class="mt-3 grid gap-1 mono text-[11px] muted min-h-[68px]"></div>
+        <div class="mt-20 md:mt-28" data-wipe>
+          <div class="flex items-center justify-between border-b border-[var(--line)] pb-3">
+            <span class="label">Desktop</span>
+            <span class="tag-sim">Illustrative simulation</span>
+          </div>
+          <div id="desk" class="relative h-[680px] md:h-[540px]">
+            <svg id="ghost" class="ghost" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="none" stroke="#e0452a" stroke-width="1" stroke-dasharray="2 3"/><path d="M8 5l13 8-5.6 1.3L12.6 20z" fill="#e0452a" stroke="#efe9dd" stroke-width="1" stroke-linejoin="round"/></svg>
+            <div class="absolute left-0 right-0 md:right-auto top-8 md:w-[420px]">
+              <p class="label">You said</p>
+              <p id="deskSay" class="serif italic text-2xl md:text-3xl mt-2 leading-tight" style="font-weight:320">“Open Calculator and work out 128 × 7.”</p>
+              <div id="deskLog" class="mt-6 grid gap-1.5 mono text-[11px] muted min-h-[80px]"></div>
             </div>
-            <div id="calcWin" class="absolute right-4 md:right-16 bottom-6 w-[230px] md:w-[260px] rounded-2xl border border-[var(--color-line)] p-3.5 shadow-2xl" style="background:#15171b">
-              <div class="flex gap-1.5 mb-3"><i class="w-2.5 h-2.5 rounded-full bg-white/15"></i><i class="w-2.5 h-2.5 rounded-full bg-white/15"></i><i class="w-2.5 h-2.5 rounded-full bg-white/15"></i><span class="ml-2 mono text-[10px] muted">Calculator</span></div>
-              <div id="calcOut" class="text-right text-3xl font-light tracking-tight h-11 mb-3 tabular-nums">0</div>
+            <div id="calcWin" class="absolute right-0 md:right-[8%] bottom-8 w-[236px] md:w-[270px] rounded-[20px] p-4 bg-[#f7f3ea] shadow-[0_40px_60px_-30px_rgba(21,19,16,.45)] border border-[var(--line)]">
+              <div class="flex gap-1.5 mb-3"><i class="w-2.5 h-2.5 rounded-full bg-black/15"></i><i class="w-2.5 h-2.5 rounded-full bg-black/15"></i><i class="w-2.5 h-2.5 rounded-full bg-black/15"></i><span class="ml-2 mono text-[10px] muted">Calculator</span></div>
+              <div id="calcOut" class="text-right serif text-4xl h-12 mb-3 tabular-nums" style="font-weight:340">0</div>
               <div class="calc">{keys.map((k) => <button tabindex="-1" class={ops.includes(k) ? 'op' : ''} data-k={k}>{k}</button>)}</div>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-4 px-5 py-4 border-t border-[var(--color-line)]">
+          <div class="flex items-center justify-between gap-4 pt-4 border-t border-[var(--line)]">
             <p class="text-xs muted">Calculator arithmetic and focused text fields use native accessibility routes on macOS.</p>
-            <button id="deskReplay" class="btn btn-ghost !h-9 text-sm shrink-0">Replay</button>
+            <button id="deskReplay" class="btn btn-line btn-sm shrink-0">Replay</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 05 COMPANION -->
-    <section id="companion" class="relative py-28 md:py-40 border-t border-[var(--color-line)]">
-      <div class="wrap grid lg:grid-cols-2 gap-16 items-center">
-        <div>
-          <p class="eyebrow" data-reveal>05 — Android companion & approvals</p>
-          <h2 class="h2 mt-5" data-split>You stay in charge, even from your pocket.</h2>
-          <p class="lede mt-6" data-reveal>Pair an Android phone over USB loopback. Approve or reject what needs your say, watch task progress, and cancel anything — one task or every task on the device. Development access is a separate scope you can revoke without touching ordinary tasks.</p>
-          <ul class="mt-10 grid gap-4 text-sm" data-stagger>
-            <li class="flex gap-3"><span class="text-[var(--color-mint)]">◆</span><span><strong class="font-semibold">Approve</strong> <span class="muted">— the action proceeds, and its result is verified.</span></span></li>
-            <li class="flex gap-3"><span class="text-[var(--color-rose)]">◆</span><span><strong class="font-semibold">Reject</strong> <span class="muted">— nothing happens; Thozha tells you it stopped.</span></span></li>
-            <li class="flex gap-3"><span class="text-[var(--color-amber)]">◆</span><span><strong class="font-semibold">Cancel</strong> <span class="muted">— running work halts at the next checkpoint.</span></span></li>
-          </ul>
-          <p class="mt-8 text-xs muted">The companion is optional; the desktop works without a phone.</p>
+    <!-- ============ 05 APPROVE (night) ============ -->
+    <section id="companion" class="night relative py-28 md:py-44 overflow-hidden" data-night>
+      <div class="wrap grid grid-cols-12 gap-x-5 gap-y-16 items-center">
+        <div class="col-span-12 lg:col-span-7">
+          <span class="num text-[clamp(4rem,9vw,8rem)]" data-num>05</span>
+          <p class="display mt-6 !leading-[0.86]" aria-label="Yes. No. Stop.">
+            <span class="ln"><span class="say" data-say="0">Yes.</span></span>
+            <span class="ln"><span class="say lg:pl-[1.2em]" data-say="1">No.</span></span>
+            <span class="ln"><span class="say lg:pl-[2.4em]" data-say="2">Stop.</span></span>
+          </p>
+          <h2 class="serif text-2xl md:text-3xl mt-10 max-w-xl leading-tight" style="font-weight:340" data-fade>You stay in charge, even from your pocket.</h2>
+          <p class="lede mt-5" data-fade>Pair an Android phone over USB loopback. Approve or reject what needs your say, watch progress, and cancel one task or every task on the device. Development access is a separate scope you can revoke on its own.</p>
+          <dl class="mt-10 grid sm:grid-cols-3 gap-6 text-sm" data-fade>
+            <div class="border-t border-[var(--line)] pt-3"><dt class="label !text-[var(--color-signal)]">Approve</dt><dd class="mt-2 muted">The action proceeds, and its result is verified.</dd></div>
+            <div class="border-t border-[var(--line)] pt-3"><dt class="label">Reject</dt><dd class="mt-2 muted">Nothing happens. Thozha tells you it stopped.</dd></div>
+            <div class="border-t border-[var(--line)] pt-3"><dt class="label">Cancel</dt><dd class="mt-2 muted">Running work halts at the next checkpoint.</dd></div>
+          </dl>
         </div>
-        <div class="flex justify-center" data-reveal>
-          <div class="relative">
+        <div class="col-span-12 lg:col-span-5 flex justify-center" data-rise>
+          <div class="relative pb-14">
             <div class="phone">
               <div class="phone-screen">
                 <div class="flex justify-between px-6 pt-3 text-[10px] mono muted"><span>9:41</span><span>Thozha</span></div>
                 <div class="px-5 pt-6">
                   <p class="text-[11px] mono muted">Paired · desktop</p>
-                  <p class="text-lg font-semibold tracking-tight mt-1">Tasks</p>
+                  <p class="serif text-2xl mt-1" style="font-weight:380">Tasks</p>
                 </div>
-                <div class="px-4 mt-4 grid gap-2.5">
-                  <div class="rounded-2xl border border-[var(--color-line)] p-3">
+                <div class="px-4 mt-4">
+                  <div class="border-t border-[var(--line)] pt-3 pb-1">
                     <div class="flex justify-between items-center"><span class="text-xs">Research: laptop prices</span><span id="phTaskPill" class="pill run">running</span></div>
-                    <div class="bar mt-3"><i id="phBar" style="--c:var(--color-mint)"></i></div>
+                    <div class="bar mt-3"><i id="phBar" style="--c:var(--color-signal)"></i></div>
                   </div>
                 </div>
-                <div id="approval" class="mx-4 mt-3 rounded-2xl p-4 border border-[rgb(255_200_118/.35)]" style="background:rgb(255 200 118 / .06)">
-                  <p class="text-[10px] mono text-[var(--color-amber)] uppercase tracking-wider">Approval needed</p>
+                <div id="approval" class="mx-4 mt-4 rounded-2xl p-4 bg-[var(--color-ink)] text-[var(--color-paper)]">
+                  <p class="text-[10px] mono text-[var(--color-signal)] uppercase tracking-wider">Approval needed</p>
                   <p class="text-sm mt-2 leading-snug">Send a message to <strong>“Family”</strong>: “Reaching in 20 minutes.”</p>
                   <div class="mt-4 grid grid-cols-2 gap-2">
-                    <button id="phReject" class="h-9 rounded-xl text-sm border border-[var(--color-line)]">Reject</button>
-                    <button id="phApprove" class="h-9 rounded-xl text-sm bg-[var(--color-paper)] text-[var(--color-ink)] font-medium">Approve</button>
+                    <button id="phReject" class="h-9 rounded-xl text-sm border border-white/25 hover:border-white/60 transition-colors">Reject</button>
+                    <button id="phApprove" class="h-9 rounded-xl text-sm bg-[var(--color-signal)] text-white font-medium hover:brightness-110">Approve</button>
                   </div>
                 </div>
                 <div id="phResult" class="mx-4 mt-3 text-xs mono muted min-h-[40px]" aria-live="polite"></div>
-                <div class="mt-auto p-4"><button id="phCancel" class="w-full h-10 rounded-xl text-sm border border-[rgb(255_138_138/.35)] text-[var(--color-rose)]">Cancel all tasks</button></div>
+                <div class="mt-auto p-4"><button id="phCancel" class="w-full h-10 rounded-xl text-sm border border-[var(--color-rose)] text-[var(--color-rose)]">Cancel all tasks</button></div>
               </div>
             </div>
-            <span class="tag-sim absolute -top-3 -right-4">Interactive mock</span>
-            <button id="phReset" class="absolute -bottom-12 left-1/2 -translate-x-1/2 text-xs mono muted hover:text-white">reset demo</button>
+            <span class="tag-sim absolute -top-3 -right-6 !text-[var(--color-signal)] bg-[var(--color-ink)]">Interactive mock</span>
+            <button id="phReset" class="absolute bottom-0 left-1/2 -translate-x-1/2 label ul">reset demo</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 06 TEACH -->
-    <section id="teach" class="relative py-28 md:py-40 border-t border-[var(--color-line)]">
+    <!-- ============ 06 TEACH ============ -->
+    <section id="teach" class="relative py-28 md:py-44">
       <div class="wrap">
-        <p class="eyebrow" data-reveal>06 — Teach Mode</p>
-        <div class="mt-5 grid lg:grid-cols-2 gap-10 items-end">
-          <h2 class="h2" data-split>Show it once. Review it. Then it’s yours.</h2>
-          <p class="lede" data-reveal>Teach Mode observes only the apps you select, for a session you time. It records meaning, not keystrokes or screenshots, and turns what it saw into proposed steps you edit — saved as a disabled draft until you approve it.</p>
+        <div class="chapter">
+          <span class="num" data-num>06</span>
+          <h2 class="h2" data-split>Show it once. Review it. <em>Then it’s yours.</em></h2>
+          <p class="lede" data-fade>Teach Mode observes only the apps you select, for a session you time. It records meaning — not keystrokes or screenshots — and turns what it saw into steps you edit, saved as a disabled draft until you approve.</p>
         </div>
 
-        <div class="mt-16 grid lg:grid-cols-3 gap-5">
-          <div class="panel spot p-6" data-reveal>
-            <p class="mono text-xs muted">1 · Consent</p>
-            <label class="mt-4 flex items-center gap-3 text-sm cursor-pointer"><input id="tConsent" type="checkbox" class="accent-[var(--color-mint)] w-4 h-4" /> I allow a teach session</label>
-            <p class="mono text-xs muted mt-6">Apps in scope</p>
-            <div class="mt-2 flex flex-wrap gap-2"><span class="chip" aria-pressed="true">Safari</span><span class="chip" aria-pressed="true">Notes</span><span class="chip">Mail</span></div>
-            <p class="mono text-xs muted mt-6">Session length</p>
-            <input id="tLen" type="range" min="30" max="600" step="30" value="120" class="w-full mt-2 accent-[var(--color-mint)]" aria-label="Session length in seconds" />
-            <p class="mono text-xs mt-1"><span id="tLenOut">120</span>s · allowed 30–600s</p>
-            <button id="tStart" class="btn btn-primary !h-10 text-sm mt-6 w-full justify-center" disabled>Start observing</button>
+        <div class="mt-20 md:mt-28 grid lg:grid-cols-3 border-t border-[var(--line)]" data-steps>
+          <div class="py-8 lg:pr-8 lg:border-r border-[var(--line)]">
+            <p class="flex items-baseline gap-3"><span class="num text-5xl">i</span><span class="label">Consent</span></p>
+            <label class="mt-8 flex items-center gap-3 text-sm cursor-pointer"><input id="tConsent" type="checkbox" class="accent-[var(--color-signal)] w-4 h-4" /> I allow a teach session</label>
+            <p class="label mt-8">Apps in scope</p>
+            <div class="mt-3 flex flex-wrap gap-2"><span class="chip" aria-pressed="true">Safari</span><span class="chip" aria-pressed="true">Notes</span><span class="chip">Mail</span></div>
+            <p class="label mt-8">Session length</p>
+            <input id="tLen" type="range" min="30" max="600" step="30" value="120" class="w-full mt-3 accent-[var(--color-signal)]" aria-label="Session length in seconds" />
+            <p class="mono text-xs mt-2"><span id="tLenOut" class="serif text-2xl not-italic">120</span>s <span class="muted">· allowed 30–600s</span></p>
+            <button id="tStart" class="btn btn-ink btn-sm mt-8 w-full justify-center" disabled>Start observing</button>
           </div>
-          <div class="panel p-6" data-reveal>
-            <div class="flex justify-between"><p class="mono text-xs muted">2 · Observed events</p><span class="tag-sim">Illustrative</span></div>
-            <ul id="tEvents" class="mt-4 grid gap-2 text-sm min-h-[220px]"></ul>
-            <p class="text-xs muted mt-4">Never read: field values, window titles, keystrokes, coordinates. Stops at secure fields, lock or Secure Input.</p>
+          <div class="py-8 lg:px-8 lg:border-r border-t lg:border-t-0 border-[var(--line)]">
+            <div class="flex justify-between items-baseline"><p class="flex items-baseline gap-3"><span class="num text-5xl">ii</span><span class="label">Observed</span></p><span class="tag-sim">Illustrative</span></div>
+            <ul id="tEvents" class="mt-8 grid gap-2 text-sm min-h-[220px]"></ul>
+            <p class="text-xs muted mt-4 leading-relaxed">Never read: field values, window titles, keystrokes, coordinates. Stops at secure fields, lock or Secure Input.</p>
           </div>
-          <div class="panel p-6" data-reveal>
-            <p class="mono text-xs muted">3 · Proposed workflow</p>
-            <ol id="tSteps" class="mt-4 grid gap-2 text-sm min-h-[150px]"></ol>
-            <button id="tSave" class="btn btn-ghost !h-10 text-sm mt-6 w-full justify-center" disabled>Save as disabled draft</button>
-            <p id="tSaved" class="mono text-xs mt-3 text-[var(--color-mint)]" aria-live="polite"></p>
+          <div class="py-8 lg:pl-8 border-t lg:border-t-0 border-[var(--line)]">
+            <p class="flex items-baseline gap-3"><span class="num text-5xl">iii</span><span class="label">Proposed workflow</span></p>
+            <ol id="tSteps" class="mt-8 grid gap-2 text-sm min-h-[150px]"></ol>
+            <button id="tSave" class="btn btn-line btn-sm mt-8 w-full justify-center" disabled>Save as disabled draft</button>
+            <p id="tSaved" class="mono text-xs mt-3 text-[var(--color-signal)]" aria-live="polite"></p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 07 VERIFY -->
-    <section id="verify" class="relative py-28 md:py-40 border-t border-[var(--color-line)]">
-      <div class="wrap grid lg:grid-cols-[0.9fr_1.1fr] gap-14 items-center">
-        <div>
-          <p class="eyebrow" data-reveal>07 — Verification & delivery</p>
-          <h2 class="h2 mt-5" data-split>“Done” means checked — not claimed.</h2>
-          <p class="lede mt-6" data-reveal>A separate verifier reviews a copied snapshot in a network‑disabled sandbox and runs the candidate’s tests with hard limits. If something fails, the supervisor fixes it and the verifier runs again. And when tests are thin, Thozha says so.</p>
-          <div class="mt-10 grid grid-cols-2 gap-4 max-w-md" data-stagger>
-            <div class="border-t border-[var(--color-line)] pt-4"><p class="text-2xl font-semibold tracking-tight">Isolated</p><p class="text-xs muted mt-1">fresh workspace, no network</p></div>
-            <div class="border-t border-[var(--color-line)] pt-4"><p class="text-2xl font-semibold tracking-tight">Hashed</p><p class="text-xs muted mt-1">source must stay unchanged</p></div>
-          </div>
-        </div>
-        <div class="panel overflow-hidden" data-reveal>
-          <div class="chrome"><i></i><i></i><i></i><b>verifier · sandbox</b><span class="ml-auto tag-sim">Illustrative simulation</span></div>
-          <pre id="term" class="term p-5 md:p-6 h-[380px] overflow-hidden" aria-live="off"></pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- 08 TRUST -->
-    <section id="trust" class="relative py-28 md:py-40 border-t border-[var(--color-line)]">
+    <!-- ============ 07 CHECK (night) ============ -->
+    <section id="verify" class="night relative py-28 md:py-44" data-night>
       <div class="wrap">
-        <p class="eyebrow" data-reveal>08 — Privacy & security</p>
-        <div class="mt-5 grid lg:grid-cols-2 gap-10 items-end">
-          <h2 class="h2" data-split>Your machine. Your data. Your call.</h2>
-          <p class="lede" data-reveal>The voice session streams to the provider you chose while it’s open. Choose local engines and nothing leaves at all — no audio, no transcript, no key.</p>
+        <span class="num text-[clamp(4rem,9vw,8rem)]" data-num>07</span>
+        <p class="display mt-6" aria-label="Done means checked, not claimed.">
+          <span class="ln"><span>“Done” means</span></span>
+          <span class="ln"><span class="lg:pl-[1.5em]"><em>checked.</em></span></span>
+          <span class="ln"><span class="relative inline-block text-[#5b544a]">Not claimed.<svg class="absolute left-0 top-[52%] w-full h-[0.2em] overflow-visible" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path id="strike" d="M0 6 C 30 2, 60 9, 100 4" fill="none" stroke="#e0452a" stroke-width="1.6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg></span></span>
+        </p>
+
+        <div class="mt-20 md:mt-28 grid grid-cols-12 gap-x-5 gap-y-12 items-start">
+          <div class="col-span-12 lg:col-span-4" data-fade>
+            <h2 class="serif text-2xl md:text-3xl leading-tight" style="font-weight:340">A separate verifier, in a sandbox with no network.</h2>
+            <p class="lede mt-5">It reviews a copied snapshot and runs the candidate’s tests under hard limits. If something fails, the supervisor fixes it and the verifier runs again. When tests are thin, Thozha says so.</p>
+            <div class="mt-10 grid grid-cols-2 gap-5">
+              <div class="border-t border-[var(--line)] pt-3"><p class="serif text-3xl italic" style="font-weight:320">Isolated</p><p class="text-xs muted mt-1">fresh workspace, no network</p></div>
+              <div class="border-t border-[var(--line)] pt-3"><p class="serif text-3xl italic" style="font-weight:320">Hashed</p><p class="text-xs muted mt-1">source must stay unchanged</p></div>
+            </div>
+          </div>
+          <div class="col-span-12 lg:col-span-8 inst" data-wipe>
+            <div class="inst-bar"><span>verifier · sandbox</span><span class="ml-auto tag-sim">Illustrative simulation</span></div>
+            <pre id="term" class="term p-5 md:p-7 h-[400px] overflow-hidden" aria-live="off"></pre>
+          </div>
         </div>
-        <div class="mt-16 grid sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-[var(--color-line)]" data-stagger>
+      </div>
+    </section>
+
+    <!-- ============ 08 TRUST ============ -->
+    <section id="trust" class="relative py-28 md:py-44">
+      <div class="wrap">
+        <div class="chapter">
+          <span class="num" data-num>08</span>
+          <h2 class="h2" data-split>Your machine. Your data. <em>Your call.</em></h2>
+          <p class="lede" data-fade>The voice session streams to the provider you chose while it’s open. Choose local engines and nothing leaves at all — no audio, no transcript, no key.</p>
+        </div>
+        <div class="mt-20 md:mt-28 border-b border-[var(--line)]" data-rows>
           {security.map(([t, d], i) => (
-            <div class="spot p-7 md:p-8 border-r border-b border-[var(--color-line)]">
-              <span class="mono text-xs muted">{String(i + 1).padStart(2, '0')}</span>
-              <h3 class="mt-5 text-lg font-semibold tracking-tight">{t}</h3>
-              <p class="mt-3 text-sm muted leading-relaxed">{d}</p>
+            <div class="row">
+              <span class="mono text-xs muted pt-2">§{i + 1}</span>
+              <h3 class="serif text-2xl md:text-4xl leading-tight tracking-tight" style="font-weight:360">{t}</h3>
+              <p class="col-start-2 min-[900px]:col-start-auto text-base muted leading-relaxed max-w-xl md:pt-2">{d}</p>
             </div>
           ))}
         </div>
       </div>
     </section>
 
-    <!-- 09 MORE -->
-    <section class="py-24 border-t border-[var(--color-line)] overflow-hidden" aria-labelledby="moreTitle">
-      <div class="wrap"><p id="moreTitle" class="eyebrow" data-reveal>09 — And everything else it already does</p></div>
-      <div class="mt-10 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
-        <ul class="marquee text-2xl md:text-4xl font-semibold tracking-tight text-white/80">
-          {[...more, ...more].map((m, i) => <li aria-hidden={i >= more.length ? 'true' : undefined} class="whitespace-nowrap flex items-center gap-12">{m}<span class="text-[var(--color-mint)] text-xl">✦</span></li>)}
+    <!-- ============ 09 MORE ============ -->
+    <section class="py-20 md:py-28 border-t border-[var(--line)] overflow-hidden" aria-labelledby="moreTitle">
+      <div class="wrap flex items-baseline gap-4"><span class="num text-5xl">09</span><p id="moreTitle" class="label">And everything else it already does</p></div>
+      <div class="mt-10 overflow-hidden">
+        <ul class="marquee serif text-4xl md:text-6xl tracking-tight" style="font-weight:320">
+          {[...more, ...more].map((m, i) => <li aria-hidden={i >= more.length ? 'true' : undefined} class={`whitespace-nowrap flex items-center gap-14 ${i % 2 ? 'italic text-[var(--color-fog)]' : ''}`}>{m}<span class="text-[var(--color-signal)] text-2xl not-italic">/</span></li>)}
         </ul>
       </div>
     </section>
 
-    <!-- 10 MEET -->
-    <section id="meet" class="relative py-32 md:py-48 border-t border-[var(--color-line)] overflow-hidden">
-      <div class="aurora !top-[10%] opacity-70" aria-hidden="true"></div>
-      <div class="wrap relative z-10 text-center">
-        <svg id="finalMark" viewBox="0 0 64 64" class="w-20 h-20 mx-auto" aria-hidden="true"><circle cx="32" cy="32" r="17" fill="none" stroke="#c8f0e4" stroke-width="2.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path d="M20 32h5l3.5-8 7 16 3.5-8h5" fill="none" stroke="#7cf2c9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>
-        <h2 class="display mt-10 max-w-4xl mx-auto" data-split>Meet <span class="gradient-text">Thozha.</span> The friend that gets things done.</h2>
-        <p class="lede mt-8 max-w-2xl mx-auto" data-reveal>Natural voice. Honest routing. Agents that work in the background and a verifier that keeps them truthful — with you approving what matters.</p>
-        <div class="mt-10 flex justify-center gap-3 flex-wrap" data-reveal>
-          <a href="#top" class="btn btn-primary">Back to the start</a>
-          <a href="#voice" class="btn btn-ghost">Replay the tour</a>
+    <!-- ============ 10 MEET (night) ============ -->
+    <section id="meet" class="night relative pt-32 md:pt-48 pb-16 overflow-hidden" data-night>
+      <div class="wrap">
+        <p class="label" data-fade>Meet</p>
+        <h2 class="mt-6 serif leading-[0.82] tracking-[-0.05em] text-[clamp(5rem,22vw,22rem)]" style="font-weight:340;font-variation-settings:'opsz' 144" data-lines>
+          <span class="ln"><span>Thozha<em class="text-[var(--color-signal)] not-italic">.</em></span></span>
+        </h2>
+        <svg id="sign" viewBox="0 0 1200 120" class="w-full h-auto mt-4" aria-hidden="true"><path d="M0 70 C 120 70, 160 30, 230 60 S 330 100, 400 60 S 520 20, 560 70 C 590 105, 640 20, 690 60 S 780 90, 840 55 C 900 20, 950 90, 1010 60 S 1120 50, 1200 60" fill="none" stroke="#e0452a" stroke-width="2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>
+        <div class="mt-12 grid grid-cols-12 gap-5 items-end">
+          <p class="col-span-12 md:col-span-6 lg:col-span-5 text-xl md:text-2xl leading-snug serif" style="font-weight:340" data-fade>Natural voice. Honest routing. Agents that work in the background and a verifier that keeps them truthful — with you approving what matters.</p>
+          <div class="col-span-12 md:col-span-6 lg:col-span-7 flex md:justify-end gap-3 flex-wrap" data-fade>
+            <a href="#top" class="btn btn-ink" data-magnetic>Back to the start ↑</a>
+            <a href="#voice" class="btn btn-line" data-magnetic>Replay the tour</a>
+          </div>
         </div>
       </div>
+      <footer class="wrap mt-28 pt-8 border-t border-[var(--line)] flex flex-col md:flex-row gap-4 justify-between text-xs muted">
+        <p>© Thozha. Personal, non‑commercial project built on Mark LVIII by FatihMakes (CC BY‑NC 4.0).</p>
+        <p>Every demonstration on this page is a browser‑local simulation. None connect to the assistant.</p>
+      </footer>
     </section>
   </main>
-
-  <footer class="border-t border-[var(--color-line)] py-10 text-xs muted">
-    <div class="wrap flex flex-col md:flex-row gap-4 justify-between">
-      <p>© Thozha. Personal, non‑commercial project built on Mark LVIII by FatihMakes (CC BY‑NC 4.0).</p>
-      <p>Demonstrations on this page are browser‑local simulations. They do not connect to the assistant.</p>
-    </div>
-  </footer>
 
   <script>
     import '../scripts/main.ts';

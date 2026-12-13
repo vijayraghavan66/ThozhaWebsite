@@ -36,7 +36,7 @@ export function initDemos(reduced: boolean) {
     if (!chatVis.on) return;
     wt += 0.08;
     const amp = talker === 'idle' ? 0.08 : talker === 'you' ? 0.7 : 0.9;
-    wave.style.setProperty('--wave', talker === 'tz' ? 'var(--color-iris)' : 'var(--color-mint)');
+    wave.style.setProperty('--wave', talker === 'tz' ? 'var(--color-signal)' : 'var(--color-ink)');
     for (let i = 0; i < nBars; i++) {
       const n = Math.abs(Math.sin(i * 0.45 + wt * 1.7) * Math.sin(i * 0.13 - wt) + Math.sin(i * 0.9 + wt * 3.1) * 0.3);
       bars[i].style.height = `${Math.max(8, Math.min(100, (0.12 + n * amp) * 100))}%`;
@@ -79,7 +79,7 @@ export function initDemos(reduced: boolean) {
   const sig = $<SVGPathElement>('#voiceSig path');
   const vname = $('#voiceName');
   const sigParams: Record<string, [number, number, string]> = {
-    Charon: [0.06, 18, '#7cf2c9'], Puck: [0.16, 26, '#ffc876'], Kore: [0.1, 14, '#a99bff'], Fenrir: [0.045, 30, '#ff8a8a'], Aoede: [0.12, 22, '#9fe7ff'],
+    Charon: [0.06, 18, '#e0452a'], Puck: [0.16, 26, '#c48a17'], Kore: [0.1, 14, '#3346a8'], Fenrir: [0.045, 30, '#151310'], Aoede: [0.12, 22, '#b3261e'],
   };
   const drawSig = (v: string) => {
     const [f, a, c] = sigParams[v];
@@ -119,7 +119,8 @@ export function initDemos(reduced: boolean) {
     $('#rReq').textContent = r.req;
     $('#routeNote').textContent = r.note;
     outs.forEach((p, k) => (p.style.opacity = k === r.out ? '1' : '0'));
-    nodes.forEach((n, k) => n.querySelector('rect')!.setAttribute('stroke', k === r.out ? '#7cf2c9' : 'rgba(255,255,255,.12)'));
+    nodes.forEach((n, k) => n.querySelector('rect')!.setAttribute('stroke', k === r.out ? '#e0452a' : 'rgba(239,233,221,.2)'));
+    if (!reduced) gsap.fromTo(nodes[r.out], { x: -10 }, { x: 0, duration: 0.9, ease: 'elastic.out(1,0.5)' });
     pulseTween?.kill();
     if (reduced) { pulse.style.display = 'none'; return; }
     const path = outs[r.out];
@@ -141,10 +142,9 @@ export function initDemos(reduced: boolean) {
     { id: 'verifier', c: 'var(--color-amber)', dep: 'after coder', task: 't1207…f73' },
   ];
   lanesEl.innerHTML = agents.map((a) => `
-    <div class="grid gap-2" data-lane="${a.id}">
-      <div class="flex items-center gap-3 text-sm">
-        <span class="w-2 h-2 rounded-full" style="background:${a.c}"></span>
-        <span class="font-medium capitalize">${a.id}</span>
+    <div class="grid gap-3" data-lane="${a.id}">
+      <div class="flex items-baseline gap-4">
+        <span class="serif text-3xl md:text-4xl capitalize" style="font-weight:340">${a.id}</span>
         <span class="mono text-[11px] muted hidden sm:inline">${a.task}${a.dep ? ' · ' + a.dep : ''}</span>
         <span class="pill ml-auto" data-st>queued</span>
       </div>
@@ -164,7 +164,7 @@ export function initDemos(reduced: boolean) {
       },
     };
   };
-  const sideSay = (who: 'you' | 'tz', t: string) => { const m = document.createElement('div'); m.className = `msg ${who} !text-[13px] !py-2`; m.textContent = t; side.append(m); pop(m); while (side.children.length > 2) side.firstElementChild!.remove(); };
+  const sideSay = (who: 'you' | 'tz', t: string) => { const m = document.createElement('div'); m.className = `msg ${who}`; m.textContent = t; side.append(m); pop(m); while (side.children.length > 2) side.firstElementChild!.remove(); };
   async function progress(tok: number, id: string, notes: string[], ms: number) {
     const L = lane(id);
     for (let i = 1; i <= 20; i++) {
@@ -290,12 +290,12 @@ export function initDemos(reduced: boolean) {
     for (const [k, v, step] of evs) {
       await sleep(reduced ? 50 : 750);
       const li = document.createElement('li');
-      li.className = 'flex justify-between gap-3 border-b border-[var(--color-line)] pb-2';
+      li.className = 'flex justify-between gap-3 border-b border-[var(--line)] pb-2';
       li.innerHTML = `<span class="mono text-xs ${k.startsWith('secure') ? 'text-[var(--color-amber)]' : 'muted'}">${esc(k)}</span><span>${esc(v)}</span>`;
       ul.append(li); pop(li);
       if (step) {
         const s = document.createElement('li');
-        s.className = 'flex items-center gap-3 rounded-xl border border-[var(--color-line)] px-3 py-2';
+        s.className = 'flex items-center gap-3 border-b border-[var(--line)] py-2.5';
         s.innerHTML = `<span class="mono text-xs muted">${ol.children.length + 1}</span><span contenteditable="true" spellcheck="false" class="outline-none flex-1" aria-label="Editable step">open_app · ${esc(v)}</span>`;
         ol.append(s); pop(s);
       }
