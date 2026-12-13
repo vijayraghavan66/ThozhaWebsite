@@ -79,7 +79,7 @@ export function initDemos(reduced: boolean) {
   const sig = $<SVGPathElement>('#voiceSig path');
   const vname = $('#voiceName');
   const sigParams: Record<string, [number, number, string]> = {
-    Charon: [0.06, 18, '#e0452a'], Puck: [0.16, 26, '#c48a17'], Kore: [0.1, 14, '#3346a8'], Fenrir: [0.045, 30, '#151310'], Aoede: [0.12, 22, '#b3261e'],
+    Charon: [0.06, 18, '#b8f000'], Puck: [0.16, 26, '#e8c200'], Kore: [0.1, 14, '#00b3a4'], Fenrir: [0.045, 30, '#0b0e10'], Aoede: [0.12, 22, '#ff3d6e'],
   };
   const drawSig = (v: string) => {
     const [f, a, c] = sigParams[v];
@@ -119,7 +119,7 @@ export function initDemos(reduced: boolean) {
     $('#rReq').textContent = r.req;
     $('#routeNote').textContent = r.note;
     outs.forEach((p, k) => (p.style.opacity = k === r.out ? '1' : '0'));
-    nodes.forEach((n, k) => n.querySelector('rect')!.setAttribute('stroke', k === r.out ? '#e0452a' : 'rgba(239,233,221,.2)'));
+    nodes.forEach((n, k) => n.querySelector('rect')!.setAttribute('stroke', k === r.out ? '#b8f000' : 'rgba(231,234,228,.2)'));
     if (!reduced) gsap.fromTo(nodes[r.out], { x: -10 }, { x: 0, duration: 0.9, ease: 'elastic.out(1,0.5)' });
     pulseTween?.kill();
     if (reduced) { pulse.style.display = 'none'; return; }

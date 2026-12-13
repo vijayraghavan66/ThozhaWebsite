@@ -61,7 +61,7 @@ const meta = $<HTMLMetaElement>('meta[name="theme-color"]');
 $$('[data-night]').forEach((sec) =>
   ScrollTrigger.create({ trigger: sec, start: 'top 32px', end: 'bottom 32px', onToggle: (s) => {
     nav.classList.toggle('text-[var(--color-paper)]', s.isActive);
-    meta?.setAttribute('content', s.isActive ? '#151310' : '#efe9dd');
+    meta?.setAttribute('content', s.isActive ? '#0b0e10' : '#e7eae4');
   } }),
 );
 
@@ -88,7 +88,7 @@ function split(el: HTMLElement) {
 
 /* ---------- Motion system ---------- */
 if (!reduced) {
-  // Headlines: words rise out of their masks with a slight rotation — like type settling into a forme.
+  // Headlines: words rise out of their masks with a slight rotation â€” like type settling into a forme.
   $$('[data-split]').forEach((el) => {
     const words = split(el);
     gsap.set(words, { yPercent: 115, rotate: 4, transformOrigin: '0% 100%' });
@@ -129,11 +129,11 @@ if (!reduced) {
     const tl = gsap.timeline({ scrollTrigger: { trigger: row, start: 'top 88%' } });
     tl.from(row.children, { y: 30, autoAlpha: 0, duration: 1, ease: SETTLE, stagger: 0.06 });
   });
-  // "Yes. No. Stop." — each word ignites in sequence as you scroll past.
+  // "Yes. No. Stop." â€” each word ignites in sequence as you scroll past.
   const says = $$('.say');
-  gsap.set(says, { color: '#4b453c' });
+  gsap.set(says, { color: '#4a524d' });
   const sayTl = gsap.timeline({ scrollTrigger: { trigger: '#companion', start: 'top 60%', end: 'center 40%', scrub: 0.6 } });
-  says.forEach((s, i) => sayTl.to(s, { color: i === 0 ? '#e0452a' : '#efe9dd', duration: 1 }, i));
+  says.forEach((s, i) => sayTl.to(s, { color: i === 0 ? '#b8f000' : '#e7eae4', duration: 1 }, i));
   // Strike-through on "Not claimed."
   gsap.to('#strike', { strokeDashoffset: 0, duration: 1, ease: 'power3.inOut', scrollTrigger: { trigger: '#strike', start: 'top 75%' }, delay: 0.6 });
   // Signature line under the final name, drawn with scroll.

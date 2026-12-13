@@ -1,33 +1,33 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
-@import '@fontsource-variable/fraunces/opsz.css';
-@import '@fontsource-variable/fraunces/opsz-italic.css';
-@import '@fontsource-variable/noto-serif-tamil';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource/noto-sans-tamil/400.css';
 
 /*
-  THOZHA — "A friend at the desk"
+  THOZHA â€” "A friend at the desk"
   Paper & ink editorial identity. One signal colour (kumkum vermilion),
   turmeric and ultramarine as quiet accents. The brand motif is the thread:
-  a single continuous line — a conversation — that runs through the page.
+  a single continuous line â€” a conversation â€” that runs through the page.
 */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-  --font-serif: 'Fraunces Variable', 'Noto Serif Tamil Variable', Georgia, serif;
-  --font-tamil: 'Noto Serif Tamil Variable', serif;
-  --color-paper: #efe9dd;
-  --color-paper-2: #e6dfd0;
-  --color-ink: #151310;
-  --color-ink-2: #1e1b17;
-  --color-fog: #6c655a;
-  --color-line: rgb(21 19 16 / 0.14);
-  --color-signal: #e0452a;
+  --font-serif: 'Space Grotesk Variable', 'Noto Sans Tamil', ui-sans-serif, sans-serif;
+  --font-tamil: 'Noto Sans Tamil', sans-serif;
+  --color-signal-ink: #3f6600;
+  --color-paper: #e7eae4;
+  --color-paper-2: #dadfd7;
+  --color-ink: #0b0e10;
+  --color-ink-2: #14181b;
+  --color-fog: #5d6560;
+  --color-line: rgb(11 14 16 / 0.14);
+  --color-signal: #b8f000;
   /* legacy names used by demo scripts, remapped to the new palette */
-  --color-mint: #e0452a;
-  --color-iris: #3346a8;
-  --color-amber: #c48a17;
-  --color-rose: #b3261e;
+  --color-mint: #b8f000;
+  --color-iris: #00b3a4;
+  --color-amber: #e8c200;
+  --color-rose: #ff3d6e;
 }
 
 @layer components {
@@ -44,20 +44,21 @@ body { font-family: var(--font-sans); overflow-x: clip; }
 .wrap > *, .wrap > * > * { min-width: 0; }
 
 /* Inverted (night) chapters */
-.night { background: var(--color-ink); color: var(--color-paper); --line: rgb(239 233 221 / 0.13); --fg: var(--color-paper); --sub: #a39b8d; }
-.night .muted { color: #a39b8d; }
+.night { background: var(--color-ink); color: var(--color-paper); --line: rgb(231 234 228 / 0.13); --fg: var(--color-paper); --sub: #9aa39d; }
+.night .muted { color: #9aa39d; }
 
 /* Typography */
 .serif { font-family: var(--font-serif); font-optical-sizing: auto; }
 .tamil { font-family: var(--font-tamil); }
-.display { font-family: var(--font-serif); font-size: clamp(3.1rem, 9.6vw, 9.5rem); line-height: 0.9; letter-spacing: -0.035em; font-weight: 380; font-variation-settings: 'opsz' 144; }
-.h2 { font-family: var(--font-serif); font-size: clamp(2.4rem, 6vw, 5.6rem); line-height: 0.95; letter-spacing: -0.03em; font-weight: 360; font-variation-settings: 'opsz' 144; }
-.display em, .h2 em { font-style: italic; font-weight: 300; color: var(--color-signal); }
+.display { font-family: var(--font-serif); font-size: clamp(3.1rem, 9.6vw, 9.5rem); line-height: 0.9; letter-spacing: -0.035em; font-weight: 380;  }
+.h2 { font-family: var(--font-serif); font-size: clamp(2.4rem, 6vw, 5.6rem); line-height: 0.95; letter-spacing: -0.03em; font-weight: 360;  }
+.display em, .h2 em { font-style: normal; font-weight: 300; color: var(--color-signal-ink); }
+.night .display em, .night .h2 em, .night .num { color: var(--color-signal); }
 .lede { font-size: clamp(1.05rem, 1.35vw, 1.22rem); line-height: 1.6; color: var(--sub); max-width: 34em; }
 .label { font: 500 0.7rem/1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sub); }
 .muted { color: var(--color-fog); }
 .mono { font-family: var(--font-mono); }
-.num { font-family: var(--font-serif); font-style: italic; font-weight: 300; font-variation-settings: 'opsz' 144; line-height: 0.8; color: var(--color-signal); }
+.num { font-family: var(--font-mono); font-style: normal; font-weight: 300; line-height: 0.8; color: var(--color-signal-ink); }
 
 /* Line masks for split text */
 .ln { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
@@ -77,7 +78,7 @@ body { font-family: var(--font-sans); overflow-x: clip; }
 }
 .rule { height: 1px; background: var(--line); transform-origin: left; }
 
-/* Buttons — magnetic, text-swap on hover */
+/* Buttons â€” magnetic, text-swap on hover */
 .btn { position: relative; display: inline-flex; align-items: center; gap: 0.6rem; height: 48px; padding: 0 1.4rem; border-radius: 99px; font-weight: 520; font-size: 0.95rem; letter-spacing: -0.01em; overflow: hidden; isolation: isolate; transition: color .45s cubic-bezier(.2,.8,.2,1); }
 .btn::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--color-signal); transform: translateY(101%); transition: transform .55s cubic-bezier(.2,.8,.2,1); }
 .btn:hover::before, .btn:focus-visible::before { transform: translateY(0); }
@@ -97,11 +98,11 @@ body { font-family: var(--font-sans); overflow-x: clip; }
 .opt { font: 500 0.8rem var(--font-mono); padding: 0.55rem 0; color: var(--sub); border-bottom: 1px solid transparent; transition: color .3s, border-color .3s; cursor: pointer; text-align: left; }
 .opt:hover { color: var(--fg); }
 .opt[aria-pressed='true'] { color: var(--fg); border-color: var(--color-signal); }
-.opt[aria-pressed='true']::before { content: '→ '; color: var(--color-signal); }
+.opt[aria-pressed='true']::before { content: 'â†’ '; color: var(--color-signal); }
 .chip { font: 500 0.74rem var(--font-mono); padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--sub); }
 .chip[aria-pressed='true'] { color: var(--fg); border-color: var(--fg); }
 
-/* Simulation stamp — rubber-stamp, not pill */
+/* Simulation stamp â€” rubber-stamp, not pill */
 .tag-sim { display: inline-flex; align-items: center; gap: 6px; font: 600 0.62rem var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-signal); border: 1px solid currentColor; padding: 3px 7px; border-radius: 2px; white-space: nowrap; transform: rotate(-1.5deg); }
 .tag-sim::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
@@ -114,10 +115,10 @@ body { font-family: var(--font-sans); overflow-x: clip; }
 .wave { display: flex; align-items: center; gap: 3px; height: 54px; }
 .wave span { flex: 1; max-width: 4px; border-radius: 2px; background: var(--wave, var(--color-signal)); height: 12%; transition: height .12s linear, background .4s; }
 
-/* Transcript (chat) — screenplay style */
+/* Transcript (chat) â€” screenplay style */
 .msg { position: relative; max-width: 100%; padding: 0 0 0 6.5rem; font-size: 1.02rem; line-height: 1.5; }
 .msg::before { position: absolute; left: 0; top: .2em; font: 600 0.66rem var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
-.msg.you { font-family: var(--font-serif); font-size: 1.28rem; font-style: italic; font-weight: 340; letter-spacing: -0.01em; }
+.msg.you { font-family: var(--font-serif); font-size: 1.2rem; font-style: normal; font-weight: 340; letter-spacing: -0.01em; }
 .msg.you::before { content: 'You'; color: var(--sub); }
 .msg.tz::before { content: 'Thozha'; color: var(--color-signal); }
 .msg.sys { font: 500 0.72rem var(--font-mono); color: var(--color-signal); padding-left: 6.5rem; }
@@ -137,24 +138,24 @@ body { font-family: var(--font-sans); overflow-x: clip; }
 .pill { font: 600 0.62rem var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sub); }
 .pill.run { color: var(--color-signal); }
 .pill.done { color: var(--fg); }
-.pill.done::before { content: '✓ '; color: var(--color-signal); }
+.pill.done::before { content: 'âœ“ '; color: var(--color-signal); }
 .pill.wait { color: var(--color-amber); }
 .pill.fail { color: var(--color-rose); text-decoration: line-through; }
 
 /* Calculator mock */
 .calc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.calc button { height: 40px; border-radius: 8px; background: rgb(21 19 16 / 0.06); font-weight: 500; font-size: .95rem; transition: background .15s, transform .15s, color .15s; }
+.calc button { height: 40px; border-radius: 8px; background: rgb(11 14 16 / 0.06); font-weight: 500; font-size: .95rem; transition: background .15s, transform .15s, color .15s; }
 .calc button.op { background: var(--color-ink); color: var(--color-paper); }
 .calc button.hit { background: var(--color-signal); color: var(--color-paper); transform: scale(.92); }
 .ghost { position: absolute; left: 0; top: 0; width: 28px; height: 28px; pointer-events: none; z-index: 5; will-change: transform; }
 
 /* Phone */
-.phone { width: 272px; aspect-ratio: 9 / 19; border-radius: 44px; padding: 9px; background: var(--color-ink); box-shadow: 0 60px 80px -50px rgb(21 19 16 / .6); }
-.phone-screen { height: 100%; border-radius: 36px; background: #f7f3ea; color: var(--color-ink); overflow: hidden; position: relative; display: flex; flex-direction: column; --line: rgb(21 19 16 / .12); --sub: #6c655a; --fg: var(--color-ink); }
+.phone { width: 272px; aspect-ratio: 9 / 19; border-radius: 44px; padding: 9px; background: var(--color-ink); box-shadow: 0 60px 80px -50px rgb(11 14 16 / .6); }
+.phone-screen { height: 100%; border-radius: 36px; background: #f3f6f0; color: var(--color-ink); overflow: hidden; position: relative; display: flex; flex-direction: column; --line: rgb(11 14 16 / .12); --sub: #5d6560; --fg: var(--color-ink); }
 
 /* Terminal */
-.term { font: 400 0.8rem/1.75 var(--font-mono); color: #d8d1c3; white-space: pre-wrap; word-break: break-word; }
-.term .ok { color: #9fd49a; } .term .bad { color: #ff7a63; } .term .dim { color: #7a7266; } .term .warn { color: #f0b545; }
+.term { font: 400 0.8rem/1.75 var(--font-mono); color: #d6dcd6; white-space: pre-wrap; word-break: break-word; }
+.term .ok { color: #9fd49a; } .term .bad { color: #ff7a63; } .term .dim { color: #6f7873; } .term .warn { color: #ffd23d; }
 
 /* Marquee */
 .marquee { display: flex; gap: 3.5rem; width: max-content; animation: marq 55s linear infinite; }
