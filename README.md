@@ -1,35 +1,17 @@
-# THOZHA — The Hall / V4
+# Thozha — premium static website
 
-A scroll-directed short film about asking a personal assistant to build a photography portfolio. Follow the request from the first greeting through delegation, concurrent conversation, a failed mobile check, a fix, and the handoff. This site uses a deterministic, fictional browser task; it does not connect to Thozha, a provider, a microphone, or your desktop.
+Astro + TypeScript + Tailwind CSS 4 + GSAP + Lenis. No 3D, no backend.
 
-```sh
-cd /Users/vijay-25589/Documents/Thozha_Website
+```bash
 npm ci
-npm run dev -- --host 127.0.0.1 --port 4193
+npm run dev       # http://localhost:4321/ThozhaWebsite/
+npm run build     # astro check + static build to dist/
+npm run verify    # checks base-relative paths for GitHub Pages
+npm run preview
 ```
 
-Open <http://127.0.0.1:4193>. For the production preview and Chrome acceptance:
-
-```sh
-npm run build
-npm run preview -- --host 127.0.0.1 --port 4195
-# In another terminal:
-THOZHA_URL=http://127.0.0.1:4195 npm test
-npm run record
-```
-
-Use Node 22.15+ and installed Google Chrome; recording also requires FFmpeg. Play, pause, replay, or scroll. Sound is opt-in. The Index contains all chapters, volume, still mode and the transcript. `?graphics=off` forces still mode; `?quality=low|high` fixes the particle budget and `?profile` enables renderer telemetry. Preview the deliverable directly at `/portfolio/index.html` or download the self-contained `field-notes.zip` at handoff.
-
-- [V3 production, public source review, licenses and evidence](docs/v3-production.md)
-- [V3 Chrome acceptance and performance](docs/v3-performance.md)
-- [V2 environment, character and renderer](docs/v2-production.md)
-- [Inherited asset and license ledger](docs/v2-assets.md)
-
-The `v2-chamber-one` tag and `artifacts/thozha-v2-recovery.bundle` preserve V2 at `c21fea7`. `backup/v1-659b682` and the sibling `Thozha_Website-v1.bundle` still preserve V1. Existing acceptance captures and recordings remain in `artifacts/`. No files in the assistant application were changed.
-
-## V4 — The Hall
-Monochrome obsidian nave of instanced titanium fins, a single horizon slit, polished floor with cursor ripples and cursor-parted dust. Skinned occlusion shell under the particle figure; dark irises instead of glowing eyes. Headlines removed: dialogue subtitles carry the story, with world-anchored labels and per-scene layouts (code wall, over-the-shoulder desktop, phones, hand-launched reveal). Sculta `aperture/loom/iris` GLBs form the two minds and agent satellites.
-- Acceptance: `npm test` (tests/v4.mjs) — screenshots in `artifacts/v4/acceptance/`
-- Film: `npm run record` → `artifacts/v4/film/the-hall.mp4`
-- Per-scene stills: `node tools/shots-v4.mjs <url> <dir>`
-- V3 recoverable at tag `v3-one-request`.
+- Base path `/ThozhaWebsite` is set in `astro.config.mjs`.
+- `.github/workflows/deploy.yml` is **manual (workflow_dispatch) only**. Enable Pages
+  (Settings → Pages → Source: GitHub Actions) and run it once approved.
+- Every product demo is a browser-local simulation that is clearly labelled. Claims are
+  taken from the markthozha `docs/THOZHA_3_FEATURE_MATRIX.md` and README.

@@ -1,29 +1,27 @@
 {
-  "name": "thozha-experience",
+  "name": "thozha-website",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "type": "module",
+  "description": "Thozha — premium static product website (Astro, GitHub Pages)",
   "scripts": {
-    "test": "npm run build && node tests/v4.mjs",
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "research": "node tools/references-v2.mjs",
-    "assets": "node tools/skin.mjs",
-    "record": "node tools/record-v4.mjs", "speech": "node tools/speech-v3.mjs"
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "verify": "node tools/verify-dist.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
-    "three": "^0.187.0"
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@tailwindcss/vite": "^4.1.0",
+    "astro": "^5.0.0",
+    "gsap": "^3.13.0",
+    "lenis": "^1.3.0",
+    "tailwindcss": "^4.1.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/three": "^0.187.0",
-    "playwright": "^1.65.2",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "@astrojs/check": "^0.9.4",
+    "@astrojs/language-server": "^2.15.4",
+    "typescript": "^5.8.0"
   }
 }
